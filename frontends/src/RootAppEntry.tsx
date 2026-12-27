@@ -1,7 +1,12 @@
 import React from 'react';
 import { detectUiRuntime, type UiRuntime } from '@/platform/runtime';
-import { App as WebApp } from '@/apps/webui/App';
-import { Launcher as TauriLauncher } from '@/apps/launcher/Launcher';
+
+const WebApp = React.lazy(() =>
+  import('@/apps/webui/App').then((m) => ({ default: m.App })),
+);
+const TauriLauncher = React.lazy(() =>
+  import('@/apps/launcher/Launcher').then((m) => ({ default: m.Launcher })),
+);
 
 export function RootAppEntry() {
   const [runtime, setRuntime] = React.useState<UiRuntime>(() => detectUiRuntime());
@@ -30,7 +35,9 @@ export function RootAppEntry() {
   return (
     <>
       <div data-testid="root-app-runtime" data-runtime={runtime} data-entry="RootAppEntry" hidden />
-      {runtime === 'tauri' ? <TauriLauncher /> : <WebApp />}
+      <React.Suspense fallback={null}>
+        {runtime === 'tauri' ? <TauriLauncher /> : <WebApp />}
+      </React.Suspense>
     </>
   );
 }

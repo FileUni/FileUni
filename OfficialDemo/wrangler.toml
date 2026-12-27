@@ -5,7 +5,8 @@ compatibility_date = "2025-04-07"
 [assets]
 directory = "./.build/assets"
 binding = "ASSETS"
-run_worker_first = true
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/status.php", "/index.php/*", "/ocs/*", "/login/*", "/apps/*", "/core/*", "/s/*", "/remote.php/*", "/public.php/*", "/officialdemo/*"]
 
 [observability]
 enabled = false

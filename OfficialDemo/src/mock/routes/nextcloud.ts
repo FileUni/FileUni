@@ -883,7 +883,7 @@ export const handleNextcloudRequest = async (pathname: string, request: Request,
   }
 
   if (pathname === '/index.php/login/flow' && request.method === 'GET') {
-    return Response.redirect('/#mod=public&page=nextcloud-login&mode=legacy', 302);
+    return Response.redirect(`${origin}/#mod=public&page=nextcloud-login&mode=legacy`, 302);
   }
 
   if (pathname === '/index.php/login/flow' && request.method === 'POST') {
@@ -925,7 +925,7 @@ export const handleNextcloudRequest = async (pathname: string, request: Request,
   if ((pathname.startsWith('/index.php/login/v2/flow/') || pathname.startsWith('/login/v2/flow/')) && request.method === 'GET') {
     const token = pathname.split('/').at(-1) ?? '';
     if (!loginV2Store.has(token)) return new Response('Not Found', { status: 404 });
-    return Response.redirect(`/#mod=public&page=nextcloud-login&mode=v2&token=${encodeURIComponent(token)}`, 302);
+    return Response.redirect(`${origin}/#mod=public&page=nextcloud-login&mode=v2&token=${encodeURIComponent(token)}`, 302);
   }
 
   if ((pathname.startsWith('/index.php/login/v2/flow/') || pathname.startsWith('/login/v2/flow/')) && request.method === 'POST') {
@@ -1003,7 +1003,7 @@ export const handleNextcloudRequest = async (pathname: string, request: Request,
     if (!session) return new Response('Not Found', { status: 404 });
 
     if (tail.length === 0) {
-      return Response.redirect(`/#mod=public&page=nextcloud-direct-editing&token=${encodeURIComponent(token)}`, 302);
+      return Response.redirect(`${origin}/#mod=public&page=nextcloud-direct-editing&token=${encodeURIComponent(token)}`, 302);
     }
 
     if (tail[0] === 'state') {
@@ -1149,7 +1149,7 @@ export const handleNextcloudRequest = async (pathname: string, request: Request,
     const share = getShareById(token);
     if (!share) return new Response('Not Found', { status: 404 });
     recordShareView(share.id);
-    return Response.redirect(`/#mod=file-manager&page=share&token=${encodeURIComponent(token)}`, 302);
+    return Response.redirect(`${origin}/#mod=file-manager&page=share&token=${encodeURIComponent(token)}`, 302);
   }
 
   if ((pathname === '/ocs/v1.php/apps/dav/api/v1/direct' || pathname === '/ocs/v2.php/apps/dav/api/v1/direct') && request.method === 'POST') {

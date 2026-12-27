@@ -3,11 +3,20 @@ import { useTranslation } from "react-i18next";
 import { AppRouter } from "./Router";
 import { Navbar } from "@/components/public/components/Navbar.tsx";
 import { ToastContainer, ToastI18nContext } from "@/components/ui/Toast";
-import { GlobalAudioPlayer } from "@/components/file-manager/components";
 import { useAuthStore } from "@/stores/auth";
 import { useAuthzStore } from "@/stores/authz";
 import { useConfigStore } from "@/stores/config";
-import { MustChangePasswordModal } from "@/components/public/components/MustChangePasswordModal.tsx";
+
+const GlobalAudioPlayer = React.lazy(() =>
+  import("@/components/file-manager/components/GlobalAudioPlayer").then((m) => ({
+    default: m.GlobalAudioPlayer,
+  })),
+);
+const MustChangePasswordModal = React.lazy(() =>
+  import("@/components/public/components/MustChangePasswordModal.tsx").then((m) => ({
+    default: m.MustChangePasswordModal,
+  })),
+);
 
 const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -51,8 +60,16 @@ export const App: React.FC = () => {
       <main className="flex-1 flex flex-col">
         <AppRouter />
       </main>
-      {canInitFeatures && <GlobalAudioPlayer />}
-      {canInitFeatures && <MustChangePasswordModal />}
+      {canInitFeatures && (
+        <React.Suspense fallback={null}>
+          <GlobalAudioPlayer />
+        </React.Suspense>
+      )}
+      {canInitFeatures && (
+        <React.Suspense fallback={null}>
+          <MustChangePasswordModal />
+        </React.Suspense>
+      )}
     </>
   );
 

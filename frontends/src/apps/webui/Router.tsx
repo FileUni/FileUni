@@ -5,9 +5,21 @@ import { useAuthStore } from "@/stores/auth";
 import { useAuthzStore } from "@/stores/authz";
 import { useTranslation } from "react-i18next";
 import { renderNextcloudPublicPage } from "./nextcloud-routes";
-import { DashboardLayout } from "@/components/user-center/components/DashboardLayout";
-import { FileSidebar } from "@/components/file-manager/components/FileSidebar";
-import { PluginEmbeddedView } from '@/components/plugin/PluginEmbeddedView';
+const DashboardLayout = lazy(() =>
+  import("@/components/user-center/components/DashboardLayout").then((m) => ({
+    default: m.DashboardLayout,
+  })),
+);
+const FileSidebar = lazy(() =>
+  import("@/components/file-manager/components/FileSidebar").then((m) => ({
+    default: m.FileSidebar,
+  })),
+);
+const PluginEmbeddedView = lazy(() =>
+  import('@/components/plugin/PluginEmbeddedView').then((m) => ({
+    default: m.PluginEmbeddedView,
+  })),
+);
 const ChatBuiltInApp = lazy(() =>
   import('@/components/chat-built-in/ChatBuiltInApp').then((m) => ({
     default: m.ChatBuiltInApp,
