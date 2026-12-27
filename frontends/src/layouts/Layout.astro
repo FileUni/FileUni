@@ -1,0 +1,106 @@
+---
+import '../styles/globals.css';
+import '@/lib/i18n.ts';
+import { buildThemeHeadBootstrap, LANGUAGE_STORAGE_KEY } from '@/i18n/core';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+const themeHeadBootstrap = buildThemeHeadBootstrap({
+  storage: {
+    type: 'zustand-local-storage',
+    key: 'fileuni-theme',
+    autoValues: ['system'],
+  },
+  mode: {
+    type: 'class-pair',
+    darkClass: 'dark',
+    lightClass: 'light',
+  },
+  lightBackground: 'hsl(210 40% 98%)',
+  darkBackground: 'hsl(222 47% 4%)',
+  lightText: 'hsl(222.2 84% 4.9%)',
+  darkText: 'hsl(210 40% 98%)',
+});
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<style is:inline set:html={themeHeadBootstrap.style}></style>
+		<script is:inline set:html={themeHeadBootstrap.script}></script>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="theme-color" content="#0082c9" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		<script is:inline define:vars={{ fileuniLanguageStorageKey: LANGUAGE_STORAGE_KEY }}>
+			const detectFileUniLocale = (value) => {
+				if (typeof value !== 'string') return null;
+				const normalized = value.trim().toLowerCase().replace(/_/g, '-');
+				if (!normalized) return null;
+				if (
+					normalized === 'zh-hant' ||
+					normalized === 'zh-tw' ||
+					normalized === 'zh-hk' ||
+					normalized === 'zh-mo' ||
+					normalized.startsWith('zh-hant-')
+				) return 'zh-Hant';
+				if (
+					normalized === 'zh' ||
+					normalized === 'zh-cn' ||
+					normalized === 'zh-sg' ||
+					normalized === 'zh-hans' ||
+					normalized.startsWith('zh-cn-') ||
+					normalized.startsWith('zh-sg-') ||
+					normalized.startsWith('zh-hans-')
+				) return 'zh-CN';
+				if (normalized.startsWith('zh-')) return 'zh-Hant';
+				if (normalized === 'en' || normalized.startsWith('en-')) return 'en';
+				if (normalized === 'es' || normalized.startsWith('es-')) return 'es';
+				if (normalized === 'de' || normalized.startsWith('de-')) return 'de';
+				if (normalized === 'fr' || normalized.startsWith('fr-')) return 'fr';
+				if (normalized === 'ru' || normalized.startsWith('ru-')) return 'ru';
+				if (normalized === 'ja' || normalized.startsWith('ja-')) return 'ja';
+				return null;
+			};
+
+			const detectNavigatorLocale = () => {
+				const candidates = Array.isArray(navigator.languages)
+					? navigator.languages
+					: [navigator.language];
+				for (const candidate of candidates) {
+					const detected = detectFileUniLocale(candidate);
+					if (detected) return detected;
+				}
+				return 'en';
+			};
+
+			const lang = (() => {
+				if (typeof localStorage !== 'undefined') {
+					try {
+						const state = localStorage.getItem(fileuniLanguageStorageKey);
+						if (state) {
+							const parsed = JSON.parse(state);
+							const value = parsed?.state?.language;
+							const normalized = detectFileUniLocale(value);
+							if (normalized) return normalized;
+							if (value === 'auto') return detectNavigatorLocale();
+						}
+					} catch (_error) {
+						void _error;
+					}
+				}
+				return detectNavigatorLocale();
+			})();
+
+			document.documentElement.lang = lang;
+		</script>
+	</head>
+	<body class="bg-background text-foreground transition-colors duration-300 min-h-screen flex flex-col">
+		<slot />
+	</body>
+</html>

@@ -1,0 +1,8 @@
+.cache/
+.build/
+.synced-frontends-types/
+!public/demo-assets/thumbnails/*.png
+!public/demo-assets/thumbnails/*.jpg
+!public/demo-assets/images/*.jpg
+!public/demo-assets/audio/*.mp3
+!public/demo-assets/video/*.mp4

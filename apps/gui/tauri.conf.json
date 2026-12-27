@@ -1,0 +1,68 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FileUni UI",
+  "version": "0.1.13",
+  "identifier": "com.fileuni.ui",
+  "build": {
+    "beforeDevCommand": "bun run --cwd ../../frontends dev:tauri",
+    "beforeBuildCommand": "echo 'frontend already built by build script'",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../../frontends/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "FileUni Launcher",
+        "width": 1040,
+        "height": 760,
+        "minWidth": 400,
+        "minHeight": 500,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "capabilities": [
+        {
+          "identifier": "default",
+          "description": "Default capabilities",
+          "local": true,
+          "windows": ["main"],
+          "permissions": [
+            "core:default",
+            "core:event:default",
+            "core:event:allow-listen",
+            "core:window:default",
+            "core:window:allow-show",
+            "core:window:allow-hide",
+            "core:window:allow-close",
+            "core:window:allow-minimize",
+            "core:window:allow-maximize",
+            "core:window:allow-unmaximize",
+            "core:window:allow-start-dragging",
+            "core:tray:default",
+            "shell:default",
+            "shell:allow-open",
+            "os:default",
+            "process:default",
+            "opener:default",
+            "dialog:default",
+            "dialog:allow-open",
+            "dialog:allow-save",
+            "yh-tauri-storage-picker:allow-pick-directory"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.png"]
+  },
+  "plugins": {
+    "shell": {
+      "open": true
+    }
+  }
+}

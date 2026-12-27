@@ -1,0 +1,136 @@
+---
+export const prerender = false;
+
+import Layout from '../../../layouts/Layout.astro';
+import { getUserIdFromSessionToken, type Env } from '../../../lib/auth';
+import { ArrowLeft, MessageCircle, Download, User, ShieldCheck } from 'lucide-react';
+import { getAuthUrl, getLangFromUrl, getUserUrl } from '../../../i18n/routing';
+import { getFeedbackDetailCopy } from '../../../i18n/user';
+
+const lang = getLangFromUrl(Astro.url);
+const { id } = Astro.params;
+
+const env = (Astro.locals as any).runtime.env as Env;
+const sessionToken = Astro.cookies.get('auth_token')?.value;
+const userId = sessionToken ? await getUserIdFromSessionToken(env, sessionToken) : null;
+
+if (!userId) {
+  Astro.response.status = 302;
+  Astro.response.headers.set('Location', getAuthUrl('login', lang));
+  return;
+}
+
+const feedback: any = await env.DB.prepare(
+  "SELECT * FROM feedbacks WHERE id = ? AND user_id = ?"
+)
+  .bind(id, userId)
+  .first();
+
+if (!feedback) {
+  Astro.response.status = 302;
+  Astro.response.headers.set('Location', getUserUrl(lang, 'feedback'));
+  return;
+}
+
+const attachmentsResult = await env.DB.prepare(
+  "SELECT * FROM feedback_attachments WHERE feedback_id = ?"
+).bind(id).all();
+
+const attachments: any[] = attachmentsResult.results;
+
+const repliesResult = await env.DB.prepare(`
+  SELECT r.*, u.username, u.role
+  FROM feedback_replies r
+  JOIN users u ON r.user_id = u.id
+  WHERE r.feedback_id = ?
+  ORDER BY r.created_at ASC
+`).bind(id).all();
+
+const replies: any[] = repliesResult.results;
+
+const copy = getFeedbackDetailCopy(lang);
+---
+
+<Layout title={feedback.title} lang={lang}>
+  <div class="max-w-4xl mx-auto py-12 px-4">
+    <a href={getUserUrl(lang, 'feedback')} class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-8 transition-colors">
+      <ArrowLeft className="h-4 w-4" /> {copy.backToList}
+    </a>
+
+    <div class="p-8 border rounded-3xl bg-card shadow-sm mb-8">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h1 class="text-2xl font-bold mb-2">{feedback.title}</h1>
+          <div class="flex items-center gap-3 text-sm text-muted-foreground">
+                <span class="flex items-center gap-1 font-medium text-primary bg-primary/5 px-2 py-0.5 rounded">
+                <User className="h-3.5 w-3.5" /> {copy.you}
+              </span>
+             <span>{new Date(feedback.created_at).toLocaleString()}</span>
+          </div>
+        </div>
+        <span class={`px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wider ${
+          feedback.status === 'replied' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
+          feedback.status === 'closed' ? 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400' :
+          'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+        }`}>
+          {feedback.status === 'replied' ? copy.replied : feedback.status === 'closed' ? copy.closed : copy.open}
+        </span>
+      </div>
+
+      <div class="prose dark:prose-invert max-w-none mb-8 p-4 bg-muted/30 rounded-xl border border-dashed">
+        <p class="whitespace-pre-wrap">{feedback.content}</p>
+      </div>
+
+      {attachments.length > 0 && (
+        <div class="mb-8">
+          <h4 class="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-4">{copy.attachments}</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {attachments.map(a => (
+              <div class="p-3 border rounded-xl bg-background flex flex-col items-center gap-2">
+                <div class="w-full aspect-square bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                   {a.file_name.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                     <img src={`/api/feedback/attachment?key=${a.r2_key}`} alt={a.file_name} class="object-cover w-full h-full" />
+                   ) : (
+                     <MessageCircle className="h-8 w-8 text-muted-foreground" />
+                   )}
+                </div>
+                <span class="text-sm truncate w-full text-center font-medium">{a.file_name}</span>
+                <a href={`/api/feedback/attachment?key=${a.r2_key}`} download={a.file_name} class="p-1 hover:text-primary transition-colors flex items-center gap-1 text-sm">
+                  <Download className="h-3 w-3" /> {copy.download}
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div class="border-t pt-8">
+        <h4 class="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-6">{copy.conversation}</h4>
+        <div class="space-y-6">
+          {replies.map(r => (
+            <div class={`p-4 rounded-2xl ${r.role !== 'admin' ? 'bg-muted/50 ml-0 mr-12' : 'bg-primary/5 ml-12 mr-0 border border-primary/10'}`}>
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-bold flex items-center gap-1">
+                  {r.role === 'admin' ? (
+                    <>
+                      <ShieldCheck className="h-3 w-3 text-primary" />
+                      {copy.admin}
+                    </>
+                  ) : (
+                    <>
+                      <User className="h-3 w-3" />
+                      {copy.you}
+                    </>
+                  )}
+                </span>
+                <span class="text-sm text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
+              </div>
+              <p class="text-sm whitespace-pre-wrap">{r.content}</p>
+            </div>
+          ))}
+          {replies.length === 0 && <p class="text-center text-sm text-muted-foreground py-8 italic">{copy.noReplies}</p>}
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>

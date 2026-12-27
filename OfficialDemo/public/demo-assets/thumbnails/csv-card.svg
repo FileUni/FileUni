@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <rect width="256" height="256" rx="48" fill="#E2E8F0"/>
+  <path d="M70 50h80l46 46v100c0 11-9 20-20 20H70c-11 0-20-9-20-20V70c0-11 9-20 20-20z" fill="#FFFFFF"/>
+  <path d="M150 50v46h46L150 50z" fill="#F8FAFC"/>
+  <rect x="70" y="116" width="90" height="14" rx="7" fill="#1E3A8A" fill-opacity="0.2"/>
+  <rect x="70" y="146" width="116" height="12" rx="6" fill="#1E3A8A" fill-opacity="0.1"/>
+  <rect x="70" y="171" width="100" height="12" rx="6" fill="#1E3A8A" fill-opacity="0.1"/>
+  <text x="128" y="215" fill="#1E3A8A" font-size="34" font-family="Arial, sans-serif" font-weight="900" text-anchor="middle">CSV</text>
+</svg>

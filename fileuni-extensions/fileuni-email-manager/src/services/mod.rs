@@ -1,0 +1,10 @@
+#[path = "cache_service.rs"]
+pub mod plugin_mail_cache;
+#[path = "crypto.rs"]
+pub mod plugin_secret_crypto;
+#[path = "imap_service.rs"]
+pub mod plugin_mail_imap;
+#[path = "smtp_service.rs"]
+pub mod plugin_mail_smtp;
+#[path = "sync_service.rs"]
+pub mod plugin_mail_sync;

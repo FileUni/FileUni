@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FileUni Email</title>
+    <style>
+      :root { color-scheme: dark; --bg:#0b1020; --panel:rgba(17,24,39,.92); --panel2:rgba(15,23,42,.92); --border:rgba(148,163,184,.18); --text:#e5e7eb; --muted:#94a3b8; --accent:#60a5fa; --ok:#22c55e; --danger:#f87171; }
+      * { box-sizing: border-box; }
+      body { margin:0; font-family:Inter,system-ui,sans-serif; background:radial-gradient(circle at top left, rgba(96,165,250,.2), transparent 24%), radial-gradient(circle at top right, rgba(34,197,94,.12), transparent 18%), var(--bg); color:var(--text); }
+      .shell { min-height:100vh; display:grid; grid-template-columns:280px 280px minmax(320px,1fr); }
+      .column, .content { min-height:100vh; }
+      .column { border-right:1px solid var(--border); background:var(--panel); backdrop-filter:blur(18px); }
+      .content { background:linear-gradient(180deg, rgba(15,23,42,.94), rgba(2,6,23,.98)); }
+      .section { padding:18px; border-bottom:1px solid var(--border); }
+      .list { display:flex; flex-direction:column; gap:10px; padding:14px; }
+      .stack { display:flex; flex-direction:column; gap:10px; }
+      .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+      .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+      .card { padding:14px; border:1px solid var(--border); border-radius:16px; background:var(--panel2); cursor:pointer; }
+      .card.active { border-color:rgba(96,165,250,.45); box-shadow:inset 0 0 0 1px rgba(96,165,250,.25); }
+      .meta { color:var(--muted); font-size:13px; margin-top:6px; }
+      .badge { display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 8px; border-radius:999px; background:rgba(96,165,250,.18); color:#bfdbfe; font-size:12px; }
+      .detail { padding:22px; white-space:pre-wrap; line-height:1.6; }
+      .empty { padding:32px 18px; color:var(--muted); }
+      h1,h2,h3,p { margin:0; }
+      h1 { font-size:22px; }
+      h2 { font-size:15px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
+      button,input,textarea,select { font:inherit; border-radius:12px; border:1px solid var(--border); }
+      button { min-height:36px; padding:0 14px; background:rgba(30,41,59,.9); color:var(--text); cursor:pointer; }
+      button.primary { background:linear-gradient(135deg, var(--accent), #2563eb); }
+      button.success { background:linear-gradient(135deg, var(--ok), #16a34a); }
+      button.danger { background:linear-gradient(135deg, var(--danger), #dc2626); }
+      input,textarea,select { width:100%; padding:10px 12px; background:rgba(15,23,42,.9); color:var(--text); }
+      textarea { min-height:160px; resize:vertical; }
+      .status { padding:12px 18px; color:#bfdbfe; font-size:14px; }
+      .dangerText { color:#fecaca; }
+      .formGrid { display:grid; gap:10px; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+      .full { grid-column:1 / -1; }
+      @media (max-width: 1100px) { .shell { grid-template-columns:1fr; } .column,.content { min-height:auto; } }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="column">
+        <div class="section">
+          <h1>Email</h1>
+          <p class="meta">Pluginized receive and send workspace</p>
+          <div class="actions">
+            <button id="addAccountBtn" class="primary">Add account</button>
+            <button id="composeBtn">Compose</button>
+          </div>
+        </div>
+        <div class="section"><h2>Accounts</h2></div>
+        <div id="accounts" class="list"></div>
+      </aside>
+
+      <aside class="column">
+        <div class="section row"><h2>Folders</h2><button id="syncBtn" class="success">Sync</button></div>
+        <div id="folders" class="list"></div>
+        <div class="section">
+          <h2>Drafts</h2>
+          <div id="drafts" class="stack" style="margin-top:12px;"></div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="section">
+          <input id="searchInput" type="search" placeholder="Search current folder" />
+          <div id="status" class="status"></div>
+        </div>
+        <div class="section row"><h2>Messages</h2><div class="actions"><button id="refreshMessagesBtn">Refresh</button><button id="markReadBtn">Toggle read</button></div></div>
+        <div id="messages" class="list"></div>
+      </main>
+    </div>
+
+    <dialog id="accountDialog">
+      <form method="dialog" class="stack" style="min-width:min(92vw,720px); background:#0f172a; color:var(--text); padding:20px; border:1px solid var(--border); border-radius:18px;">
+        <div class="row"><h3>Add email account</h3><button value="cancel">Close</button></div>
+        <div class="formGrid">
+          <input id="accountEmail" class="full" placeholder="Email address" />
+          <input id="accountDisplayName" placeholder="Display name" />
+          <input id="accountPassword" type="password" placeholder="Password" />
+          <input id="imapHost" placeholder="IMAP host" />
+          <input id="imapPort" type="number" value="993" placeholder="IMAP port" />
+          <select id="imapSecurity"><option value="SslTls">SSL/TLS</option><option value="StartTls">STARTTLS</option><option value="None">None</option></select>
+          <input id="smtpHost" placeholder="SMTP host" />
+          <input id="smtpPort" type="number" value="465" placeholder="SMTP port" />
+          <select id="smtpSecurity"><option value="SslTls">SSL/TLS</option><option value="StartTls">STARTTLS</option><option value="None">None</option></select>
+        </div>
+        <div class="actions"><button id="testConnectionBtn" type="button">Test connection</button><button id="saveAccountBtn" type="button" class="primary">Save account</button></div>
+        <div id="accountStatus" class="meta"></div>
+      </form>
+    </dialog>
+
+    <dialog id="composeDialog">
+      <form method="dialog" class="stack" style="min-width:min(92vw,860px); background:#0f172a; color:var(--text); padding:20px; border:1px solid var(--border); border-radius:18px;">
+        <div class="row"><h3>Compose</h3><button value="cancel">Close</button></div>
+        <div class="formGrid">
+          <select id="composeAccount" class="full"></select>
+          <input id="composeTo" class="full" placeholder="To: recipient@example.com, another@example.com" />
+          <input id="composeCc" class="full" placeholder="CC" />
+          <input id="composeBcc" class="full" placeholder="BCC" />
+          <input id="composeSubject" class="full" placeholder="Subject" />
+          <textarea id="composeBody" class="full" placeholder="Message"></textarea>
+        </div>
+        <div class="actions"><button id="saveDraftBtn" type="button">Save draft</button><button id="sendBtn" type="button" class="primary">Send</button></div>
+        <div id="composeStatus" class="meta"></div>
+      </form>
+    </dialog>
+
+    <script>
+      (() => {
+      const state = { accounts: [], folders: [], drafts: [], messages: [], selectedAccountId: null, selectedFolderId: null, selectedMessageId: null, selectedMessageDetail: null, loadingMessageId: null, selectedDraftId: null };
+      const $ = (id) => document.getElementById(id);
+      const currentUrl = new URL(window.location.href);
+      const pathName = currentUrl.pathname;
+      const pluginApiPath = pathName.includes('/ui')
+        ? pathName.replace(/\/ui(?:\/.*)?$/, '/api')
+        : pathName.replace(/\/api(?:\/embedded-ui)?(?:\/.*)?$/, '/api');
+      const proxyApiBase = `${currentUrl.origin}${pluginApiPath}`;
+      const directApiBase = `${currentUrl.protocol}//127.0.0.1:39131/api`;
+      let activeApiBase = proxyApiBase;
+
+      function setStatus(message, isError = false) {
+        const el = $('status');
+        el.textContent = message || '';
+        el.className = isError ? 'status dangerText' : 'status';
+      }
+
+      function getAccessToken() {
+        try {
+          const raw = window.localStorage.getItem('fileuni-auth');
+          if (!raw) return '';
+          const parsed = JSON.parse(raw);
+          return parsed?.state?.currentUserData?.access_token || '';
+        } catch (_error) {
+          return '';
+        }
+      }
+
+      async function api(path, init = {}, allowFallback = true) {
+        const token = getAccessToken();
+        const request = async (base) => fetch(`${base}${path}`, {
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(init.headers || {}),
+          },
+          ...init,
+        });
+        let response = await request(activeApiBase);
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+        if (!response.ok && allowFallback && activeApiBase === proxyApiBase) {
+          const message = data?.error || `Request failed with ${response.status}`;
+          if (message.includes('missing forwarded user headers') || response.status === 404 || response.status === 401) {
+            activeApiBase = directApiBase;
+            return api(path, init, false);
+          }
+        }
+        if (!response.ok) throw new Error(data?.error || `Request failed with ${response.status}`);
+        return data;
+      }
+
+      function attachmentUrl(messageId, attachmentId) {
+        return `${activeApiBase}/messages/${messageId}/attachments/${attachmentId}`;
+      }
+
+      function escapeHtml(value) {
+        return String(value || '').replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[char] || char));
+      }
+
+      function renderComposeAccounts() {
+        const select = $('composeAccount');
+        select.innerHTML = '';
+        state.accounts.forEach((account) => {
+          const option = document.createElement('option');
+          option.value = account.id;
+          option.textContent = account.display_name || account.email_address;
+          select.appendChild(option);
+        });
+        if (state.selectedAccountId) select.value = state.selectedAccountId;
+      }
+
+      function renderAccounts() {
+        const root = $('accounts');
+        root.innerHTML = '';
+        if (state.accounts.length === 0) {
+          root.innerHTML = '<div class="empty">No accounts yet. Add one to start syncing mail.</div>';
+          return;
+        }
+        state.accounts.forEach((account) => {
+          const div = document.createElement('div');
+          div.className = `card ${state.selectedAccountId === account.id ? 'active' : ''}`;
+          div.setAttribute('role', 'button');
+          div.tabIndex = 0;
+          div.innerHTML = `<div class="row"><strong>${account.display_name || account.email_address}</strong><span class="badge">${account.unread_count || 0}</span></div><div class="meta">${account.email_address}</div><div class="meta">IMAP ${account.imap_host}:${account.imap_port} • SMTP ${account.smtp_host}:${account.smtp_port}</div><div class="actions"><button data-action="edit">Edit</button><button data-action="delete" class="danger">Delete</button></div>`;
+          div.addEventListener('click', async (event) => {
+            const action = event.target?.dataset?.action;
+            if (action === 'delete') { event.stopPropagation(); await api(`/accounts/${account.id}`, { method: 'DELETE' }); await loadAccounts(true); return; }
+            if (action === 'edit') { event.stopPropagation(); $('accountEmail').value = account.email_address; $('accountDisplayName').value = account.display_name || ''; $('imapHost').value = account.imap_host; $('imapPort').value = account.imap_port; $('smtpHost').value = account.smtp_host; $('smtpPort').value = account.smtp_port; $('accountDialog').dataset.editId = account.id; $('accountDialog').showModal(); return; }
+            state.selectedAccountId = account.id; state.selectedFolderId = null; state.selectedMessageId = null; state.selectedMessageDetail = null; renderAccounts(); await loadFolders();
+          });
+          div.addEventListener('keydown', async (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            state.selectedAccountId = account.id; state.selectedFolderId = null; state.selectedMessageId = null; state.selectedMessageDetail = null; renderAccounts(); await loadFolders();
+          });
+          root.appendChild(div);
+        });
+        renderComposeAccounts();
+      }
+
+      function renderFolders() {
+        const root = $('folders');
+        root.innerHTML = '';
+        if (!state.selectedAccountId) { root.innerHTML = '<div class="empty">Select an account to load folders.</div>'; return; }
+        if (state.folders.length === 0) { root.innerHTML = '<div class="empty">Run a sync to fetch folders.</div>'; return; }
+        state.folders.forEach((folder) => {
+          const div = document.createElement('div');
+          div.className = `card ${state.selectedFolderId === folder.id ? 'active' : ''}`;
+          div.setAttribute('role', 'button');
+          div.tabIndex = 0;
+          div.innerHTML = `<div class="row"><strong>${folder.display_name || folder.name}</strong><span class="badge">${folder.unread_count}</span></div><div class="meta">${folder.message_count} message(s)</div>`;
+          div.addEventListener('click', async () => { state.selectedFolderId = folder.id; state.selectedMessageId = null; state.selectedMessageDetail = null; renderFolders(); await loadMessages(); });
+          div.addEventListener('keydown', async (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); state.selectedFolderId = folder.id; state.selectedMessageId = null; state.selectedMessageDetail = null; renderFolders(); await loadMessages(); } });
+          root.appendChild(div);
+        });
+      }
+
+      function renderMessages() {
+        const root = $('messages');
+        root.innerHTML = '';
+        if (!state.selectedFolderId) { root.innerHTML = '<div class="empty">Select a folder to list messages.</div>'; return; }
+        if (state.messages.length === 0) { root.innerHTML = '<div class="empty">No cached messages in this folder.</div>'; return; }
+        state.messages.forEach((message) => {
+          const div = document.createElement('div');
+          div.className = `card ${state.selectedMessageId === message.id ? 'active' : ''}`;
+          div.setAttribute('role', 'button');
+          div.tabIndex = 0;
+          const isExpanded = state.selectedMessageId === message.id;
+          const detail = isExpanded ? state.selectedMessageDetail : null;
+          const detailMarkup = isExpanded ? `
+            <div class="stack" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border); cursor:default;">
+              ${state.loadingMessageId === message.id ? '<div class="meta">Loading message…</div>' : ''}
+              ${detail ? `<div class="meta">From: ${escapeHtml(detail.from_addr || 'Unknown')}</div><div class="meta">To: ${escapeHtml(detail.to_addr || 'Unknown')}</div><div class="meta">${escapeHtml(detail.date || '')}</div><div style="margin-top:8px; white-space:pre-wrap; line-height:1.6;">${escapeHtml(detail.body_text || 'No plain text body.')}</div>${detail.body_html ? `<details><summary>HTML body</summary><div style="margin-top:12px; overflow:auto;">${detail.body_html}</div></details>` : ''}${detail.attachments && detail.attachments.length ? `<div style="margin-top:16px;"><div class="meta">Attachments</div><div class="stack" style="margin-top:10px;">${detail.attachments.map((item) => `<div class="card" style="cursor:default;"><div class="row"><strong>${escapeHtml(item.filename)}</strong><span class="meta">${escapeHtml(item.content_type)}</span></div><div class="actions"><a href="${attachmentUrl(detail.id, item.id)}" download="${escapeHtml(item.filename)}"><button type="button">Download</button></a><button type="button" data-save-attachment="${item.id}" data-filename="${escapeHtml(item.filename)}">Save to My Files</button></div></div>`).join('')}</div></div>` : ''}` : ''}
+            </div>` : '';
+          div.innerHTML = `<div class="row"><strong>${escapeHtml(message.subject || '(No subject)')}</strong>${message.is_read ? '' : '<span class="badge">new</span>'}</div><div class="meta">${escapeHtml(message.from_addr || '')}</div><div class="meta">${escapeHtml(message.preview_text || 'No preview available.')}</div>${detailMarkup}`;
+          div.addEventListener('click', async () => {
+            if (state.selectedMessageId === message.id) {
+              state.selectedMessageId = null;
+              state.selectedMessageDetail = null;
+              state.loadingMessageId = null;
+              renderMessages();
+              return;
+            }
+            state.selectedMessageId = message.id;
+            state.selectedMessageDetail = null;
+            state.loadingMessageId = message.id;
+            renderMessages();
+            await loadMessageDetail();
+          });
+          div.addEventListener('keydown', async (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); div.click(); } });
+          root.appendChild(div);
+        });
+        root.querySelectorAll('[data-save-attachment]').forEach((button) => {
+          button.addEventListener('click', async (event) => {
+            event.stopPropagation();
+            try {
+              await saveAttachment(state.selectedMessageId, Number(button.dataset.saveAttachment), button.dataset.filename || 'attachment');
+            } catch (error) {
+              setStatus(error.message, true);
+            }
+          });
+        });
+      }
+
+      function renderDrafts() {
+        const root = $('drafts');
+        root.innerHTML = '';
+        if (state.drafts.length === 0) { root.innerHTML = '<div class="meta">No saved drafts.</div>'; return; }
+        state.drafts.forEach((draft) => {
+          const button = document.createElement('button');
+          button.textContent = draft.subject || draft.to_addr || 'Untitled draft';
+          button.addEventListener('click', () => { state.selectedDraftId = draft.id; $('composeAccount').value = draft.account_id || state.selectedAccountId || ''; $('composeTo').value = draft.to_addr || ''; $('composeSubject').value = draft.subject || ''; $('composeStatus').textContent = `Loaded draft from ${new Date(draft.updated_at).toLocaleString()}`; $('composeDialog').showModal(); });
+          root.appendChild(button);
+        });
+      }
+
+      async function loadAccounts(selectFirst = false) {
+        state.accounts = await api('/accounts');
+        if (selectFirst && state.accounts.length > 0) state.selectedAccountId = state.accounts[0].id;
+        renderAccounts();
+        await loadDrafts();
+        if (state.selectedAccountId) await loadFolders();
+      }
+
+      async function loadFolders() {
+        if (!state.selectedAccountId) { state.folders = []; renderFolders(); return; }
+        state.folders = await api(`/accounts/${state.selectedAccountId}/folders`);
+        if (!state.selectedFolderId && state.folders.length > 0) {
+          const preferredFolder = state.folders.find((folder) => {
+            const name = (folder.display_name || folder.name || '').trim().toUpperCase();
+            return name === 'INBOX';
+          }) || state.folders.find((folder) => folder.message_count > 0) || state.folders[0];
+          state.selectedFolderId = preferredFolder.id;
+        }
+        renderFolders();
+        if (state.selectedFolderId) await loadMessages();
+      }
+
+      async function loadMessages() {
+        if (!state.selectedFolderId) { state.messages = []; state.selectedMessageId = null; state.selectedMessageDetail = null; renderMessages(); return; }
+        const search = encodeURIComponent($('searchInput').value.trim());
+        const suffix = search ? `?search=${search}` : '';
+        const payload = await api(`/folders/${state.selectedFolderId}/messages${suffix}`);
+        state.messages = payload.items || [];
+        if (state.selectedMessageId && !state.messages.some((item) => item.id === state.selectedMessageId)) {
+          state.selectedMessageId = null;
+          state.selectedMessageDetail = null;
+          state.loadingMessageId = null;
+        }
+        renderMessages();
+      }
+
+      async function saveAttachment(messageId, attachmentId, filename) {
+        const target = window.prompt('Save attachment to path', `/attachments/${filename}`);
+        if (!target) return;
+        await api(`/messages/${messageId}/attachments/${attachmentId}/save`, { method: 'POST', body: JSON.stringify({ target_path: target }) });
+        setStatus(`Saved attachment to ${target}`);
+      }
+
+      async function loadMessageDetail() {
+        if (!state.selectedMessageId) { return; }
+        const detail = await api(`/messages/${state.selectedMessageId}`);
+        state.selectedMessageDetail = detail;
+        state.loadingMessageId = null;
+        renderMessages();
+      }
+
+      async function loadDrafts() { state.drafts = await api('/drafts'); renderDrafts(); }
+
+      $('addAccountBtn').addEventListener('click', () => { $('accountDialog').dataset.editId = ''; $('accountEmail').value = ''; $('accountDisplayName').value = ''; $('accountPassword').value = ''; $('imapHost').value = ''; $('imapPort').value = 993; $('smtpHost').value = ''; $('smtpPort').value = 465; $('accountStatus').textContent = ''; $('accountDialog').showModal(); });
+      $('composeBtn').addEventListener('click', () => { state.selectedDraftId = null; $('composeTo').value = ''; $('composeCc').value = ''; $('composeBcc').value = ''; $('composeSubject').value = ''; $('composeBody').value = ''; $('composeStatus').textContent = ''; renderComposeAccounts(); $('composeDialog').showModal(); });
+
+      $('testConnectionBtn').addEventListener('click', async () => {
+        try {
+          const payload = { email_address: $('accountEmail').value, password: $('accountPassword').value, imap_host: $('imapHost').value, imap_port: Number($('imapPort').value), imap_security: $('imapSecurity').value, smtp_host: $('smtpHost').value, smtp_port: Number($('smtpPort').value), smtp_security: $('smtpSecurity').value };
+          const result = await api('/accounts/test', { method: 'POST', body: JSON.stringify(payload) });
+          $('accountStatus').textContent = `IMAP: ${result.imap_ok ? 'ok' : result.imap_error} | SMTP: ${result.smtp_ok ? 'ok' : result.smtp_error}`;
+        } catch (error) { $('accountStatus').textContent = error.message; }
+      });
+
+      $('saveAccountBtn').addEventListener('click', async () => {
+        const payload = { email_address: $('accountEmail').value, password: $('accountPassword').value, display_name: $('accountDisplayName').value || null, imap_host: $('imapHost').value, imap_port: Number($('imapPort').value), imap_security: $('imapSecurity').value, smtp_host: $('smtpHost').value, smtp_port: Number($('smtpPort').value), smtp_security: $('smtpSecurity').value };
+        const editId = $('accountDialog').dataset.editId;
+        await api(editId ? `/accounts/${editId}` : '/accounts', { method: editId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+        $('accountDialog').close();
+        setStatus('Account saved.');
+        await loadAccounts(true);
+      });
+
+      $('syncBtn').addEventListener('click', async () => {
+        if (!state.selectedAccountId) return;
+        setStatus('Syncing account...');
+        const result = await api(`/accounts/${state.selectedAccountId}/sync`, { method: 'POST' });
+        setStatus(`Sync completed: ${result.messages_synced} message(s) updated.`);
+        await loadAccounts();
+      });
+
+      $('refreshMessagesBtn').addEventListener('click', () => loadMessages());
+      $('searchInput').addEventListener('change', () => loadMessages());
+      $('searchInput').addEventListener('input', () => loadMessages());
+      $('markReadBtn').addEventListener('click', async () => {
+        const current = state.messages.find((item) => item.id === state.selectedMessageId);
+        if (!current) return;
+        await api(`/messages/${current.id}/read`, { method: 'PUT', body: JSON.stringify({ is_read: !current.is_read }) });
+        await loadMessages();
+        await loadAccounts();
+      });
+
+      $('saveDraftBtn').addEventListener('click', async () => {
+        const payload = { id: state.selectedDraftId, account_id: $('composeAccount').value || null, to_addr: $('composeTo').value || null, cc_addr: $('composeCc').value || null, bcc_addr: $('composeBcc').value || null, subject: $('composeSubject').value || null, body_html: $('composeBody').value || null };
+        const saved = await api('/drafts', { method: 'POST', body: JSON.stringify(payload) });
+        state.selectedDraftId = saved.id;
+        $('composeStatus').textContent = `Draft saved at ${new Date(saved.updated_at).toLocaleString()}`;
+        await loadDrafts();
+      });
+
+      $('sendBtn').addEventListener('click', async () => {
+        const payload = { from_account_id: $('composeAccount').value, to: $('composeTo').value.split(',').map((item) => item.trim()).filter(Boolean), cc: $('composeCc').value.split(',').map((item) => item.trim()).filter(Boolean), bcc: $('composeBcc').value.split(',').map((item) => item.trim()).filter(Boolean), subject: $('composeSubject').value, body_text: $('composeBody').value, body_html: null };
+        const response = await api('/messages/send', { method: 'POST', body: JSON.stringify(payload) });
+        $('composeStatus').textContent = `Sent with message id ${response.message_id}`;
+        await loadAccounts();
+      });
+
+      loadAccounts(true).catch((error) => setStatus(error.message, true));
+      })();
+    </script>
+  </body>
+</html>

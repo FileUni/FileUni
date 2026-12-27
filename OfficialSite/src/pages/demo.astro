@@ -1,0 +1,12 @@
+---
+import DemoPageContent from '../components/DemoPageContent.astro';
+import Layout from '../layouts/Layout.astro';
+import { getDemoPageCopy } from '../i18n/demo-page';
+
+const lang = 'en' as const;
+const copy = getDemoPageCopy(lang);
+---
+
+<Layout title={copy.metaTitle} description={copy.metaDescription}>
+  <DemoPageContent lang={lang} />
+</Layout>

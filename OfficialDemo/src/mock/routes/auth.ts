@@ -1,0 +1,436 @@
+import type { DemoSession } from '../session';
+import { fail, ok } from '../response';
+import { getAuthorizedUser, getDefaultDemoCredentials, loginAsDemoUser, refreshAccessToken } from '../session';
+import { getAdminEntitlements, getDemoUserById, listDemoUsers, toUserResponse, verifyDemoLogin } from '../adminData';
+
+const svgCaptcha = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="56" viewBox="0 0 160 56"><rect width="160" height="56" fill="#0f172a" rx="8"/><text x="80" y="35" font-size="24" text-anchor="middle" fill="#f8fafc" font-family="monospace">D3MO</text></svg>`;
+const captchaBase64 = `data:image/svg+xml;base64,${btoa(svgCaptcha)}`;
+const DEMO_VERIFICATION_CODE = '123456';
+const DEMO_SECURITY_QUESTION = 'What is the demo recovery word?';
+const DEMO_SECURITY_ANSWER = 'fileuni';
+
+const findUserByIdentifier = (identifier: string) => {
+  const normalized = identifier.trim().toLowerCase();
+  return listDemoUsers('', true).find((record) => {
+    return !record.is_deleted
+      && record.status === 'active'
+      && [
+        record.username,
+        record.email ?? '',
+        record.phone ?? '',
+        record.id,
+      ].some((value) => value.toLowerCase() === normalized);
+  }) ?? null;
+};
+
+const issueChallenge = (
+  session: DemoSession,
+  payload: {
+    scene: string;
+    target?: string | null;
+    target_type: string;
+    user_id?: string | null;
+  },
+) => {
+  const token = `verify-${crypto.randomUUID()}`;
+  session.verificationChallenges[token] = {
+    code: DEMO_VERIFICATION_CODE,
+    expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    scene: payload.scene,
+    target: payload.target ?? null,
+    target_type: payload.target_type,
+    user_id: payload.user_id ?? null,
+  };
+  return token;
+};
+
+const verifyChallenge = (session: DemoSession, token: string, code: string) => {
+  const challenge = session.verificationChallenges[token];
+  if (!challenge) return null;
+  if (challenge.expires_at < new Date().toISOString()) return null;
+  if (challenge.code !== code.trim()) return null;
+  delete session.verificationChallenges[token];
+  return challenge;
+};
+
+const issueResetToken = (session: DemoSession, userId: string) => {
+  const token = `reset-${crypto.randomUUID()}`;
+  session.passwordResetTokens[token] = {
+    user_id: userId,
+    expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+  };
+  return token;
+};
+
+const buildSessionList = (session: DemoSession, userId: string) => {
+  const userSessions = session.authSessions.filter((item) => item.user_id === userId);
+  const maxDevices = 3;
+  return {
+    can_add_more: userSessions.length < maxDevices,
+    max_devices: maxDevices,
+    total: userSessions.length,
+    sessions: userSessions,
+  };
+};
+
+const buildUserResponse = (session: DemoSession) => {
+  const user = session.currentUser;
+  if (!user) return null;
+  const record = getDemoUserById(user.id);
+  if (!record) return null;
+  const override = session.profileOverrides[user.id] ?? {};
+  return {
+    ...toUserResponse(record),
+    ...override,
+    full_name: override.full_name ?? user.full_name ?? record.full_name,
+    email: override.email ?? user.email ?? record.email,
+    email_verified: override.email_verified ?? record.email_verified,
+    phone_verified: override.phone_verified ?? record.phone_verified,
+    security_question: override.security_question ?? DEMO_SECURITY_QUESTION,
+    security_answer: override.security_answer ?? DEMO_SECURITY_ANSWER,
+    updated_at: override.updated_at ?? record.updated_at,
+  };
+};
+
+export const handleAuthRequest = async (
+  pathname: string,
+  request: Request,
+  session: DemoSession,
+): Promise<Response | null> => {
+  if (pathname === '/api/v1/users/public/captcha/policy') {
+    return ok({
+      require_captcha: false,
+      deny_request: false,
+      risk_level: 'Low',
+      difficulty: 'Easy',
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/captcha') {
+    return ok({
+      token: `captcha-${session.id}`,
+      image_base64: captchaBase64,
+      captcha_type: 'image:svg',
+      turnstile_site_key: null,
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/login') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : getDefaultDemoCredentials().username;
+    const password = typeof body.password === 'string' ? body.password : '';
+    const loggedIn = await loginAsDemoUser(session, identifier, password);
+    if (!loggedIn) {
+      return fail(40101, 'Invalid demo credentials. Sign in with fileuni / fileuni888.', 'INVALID_CREDENTIALS', { status: 401 });
+    }
+    return ok({
+      user: buildUserResponse(session),
+      tokens: {
+        access_token: session.accessToken,
+        refresh_token: session.refreshToken,
+        token_type: 'Bearer',
+        expires_in: 3600,
+      },
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/refresh-token') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const refreshToken = typeof body.refresh_token === 'string' ? body.refresh_token : '';
+    const tokens = await refreshAccessToken(session, refreshToken);
+    if (!tokens) {
+      return fail(40101, 'Session expired. Please sign in again.', 'SESSION_EXPIRED', { status: 401 });
+    }
+    return ok({
+      tokens: {
+        access_token: tokens.accessToken,
+        refresh_token: tokens.refreshToken,
+        token_type: 'Bearer',
+        expires_in: 3600,
+      },
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/sessions/list' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const user = verifyDemoLogin(identifier, password);
+    if (!user) {
+      return fail(40101, 'Invalid demo credentials.', 'INVALID_CREDENTIALS', { status: 401 });
+    }
+    session.authSessions = session.authSessions.map((item) => ({ ...item, user_id: user.id }));
+    return ok(buildSessionList(session, user.id));
+  }
+
+  if (pathname === '/api/v1/users/public/sessions/delete' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const sessionId = typeof body.session_id === 'string' ? body.session_id : '';
+    const user = verifyDemoLogin(identifier, password);
+    if (!user) {
+      return fail(40101, 'Invalid demo credentials.', 'INVALID_CREDENTIALS', { status: 401 });
+    }
+    session.authSessions = session.authSessions.filter((item) => item.id !== sessionId || item.is_current);
+    return ok({ success: true });
+  }
+
+  if (pathname === '/api/v1/users/public/sessions/delete-all' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const user = verifyDemoLogin(identifier, password);
+    if (!user) {
+      return fail(40101, 'Invalid demo credentials.', 'INVALID_CREDENTIALS', { status: 401 });
+    }
+    session.authSessions = session.authSessions.filter((item) => item.is_current);
+    session.authSessions = session.authSessions.map((item) => ({ ...item, user_id: user.id }));
+    return ok({ success: true });
+  }
+
+  if (pathname === '/api/v1/users/public/send-code' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const target = typeof body.target === 'string' ? body.target.trim() : '';
+    const targetType = typeof body.target_type === 'string' ? body.target_type : 'email';
+    const scene = typeof body.scene === 'string' ? body.scene : 'demo';
+    const userId = typeof body.user_id === 'string' ? body.user_id : null;
+    const token = issueChallenge(session, {
+      scene,
+      target,
+      target_type: targetType,
+      user_id: userId,
+    });
+    return ok({
+      token,
+      target: target || null,
+    });
+  }
+
+  const verifyContactMatch = pathname.match(/^\/api\/v1\/users\/public\/([^/]+)\/(verify-email|verify-phone)$/);
+  if (verifyContactMatch && request.method === 'POST') {
+    const userId = verifyContactMatch[1] ?? '';
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const token = typeof body.token === 'string' ? body.token : '';
+    const code = typeof body.code === 'string' ? body.code : '';
+    const challenge = verifyChallenge(session, token, code);
+    if (!challenge || challenge.user_id !== userId) {
+      return fail(40023, 'Verification code is invalid or expired.', 'INVALID_VERIFICATION_CODE', { status: 400 });
+    }
+    const isEmail = verifyContactMatch[2] === 'verify-email';
+    const override = session.profileOverrides[userId] ?? {};
+    session.profileOverrides[userId] = {
+      ...override,
+      ...(isEmail ? { email: challenge.target ?? override.email ?? '' } : { phone: challenge.target ?? override.phone ?? '' }),
+      ...(isEmail ? { email_verified: true } : { phone_verified: true }),
+      updated_at: new Date().toISOString(),
+    };
+    if (session.currentUser?.id === userId) {
+      session.currentUser = {
+        ...session.currentUser,
+        ...(isEmail ? { email: challenge.target ?? session.currentUser.email } : {}),
+      };
+    }
+    return ok(isEmail
+      ? { email: challenge.target ?? null }
+      : { phone: challenge.target ?? null });
+  }
+
+  if (pathname === '/api/v1/users/public/forgot-password/options' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : '';
+    const user = findUserByIdentifier(identifier);
+    if (!user) {
+      return fail(40404, 'Demo account not found.', 'USER_NOT_FOUND', { status: 404 });
+    }
+    const override = session.profileOverrides[user.id] ?? {};
+    return ok({
+      user_id: user.id,
+      username: user.username,
+      email: override.email ?? user.email ?? undefined,
+      phone: override.phone ?? user.phone ?? undefined,
+      has_security_question: true,
+      security_question: override.security_question ?? DEMO_SECURITY_QUESTION,
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/forgot-password/verify-security' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : '';
+    const answer = typeof body.security_answer === 'string' ? body.security_answer.trim().toLowerCase() : '';
+    const user = findUserByIdentifier(identifier);
+    if (!user || answer !== DEMO_SECURITY_ANSWER) {
+      return fail(40024, 'Security answer is invalid.', 'INVALID_SECURITY_ANSWER', { status: 400 });
+    }
+    const token = issueResetToken(session, user.id);
+    return ok({
+      success: true,
+      user_id: user.id,
+      message: 'Security answer accepted in OfficialDemo.',
+      token,
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/forgot-password/verify-code' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const token = typeof body.token === 'string' ? body.token : '';
+    const code = typeof body.code === 'string' ? body.code : '';
+    const challenge = verifyChallenge(session, token, code);
+    if (!challenge || !challenge.user_id) {
+      return fail(40023, 'Verification code is invalid or expired.', 'INVALID_VERIFICATION_CODE', { status: 400 });
+    }
+    return ok({
+      token: issueResetToken(session, challenge.user_id),
+    });
+  }
+
+  if (pathname === '/api/v1/users/public/reset-password-by-security' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const identifier = typeof body.username_or_email_or_phone_or_uid === 'string'
+      ? body.username_or_email_or_phone_or_uid
+      : '';
+    const answer = typeof body.security_answer === 'string' ? body.security_answer.trim().toLowerCase() : '';
+    const newPassword = typeof body.new_password === 'string' ? body.new_password : '';
+    const user = findUserByIdentifier(identifier);
+    if (!user || answer !== DEMO_SECURITY_ANSWER || newPassword.length < 6) {
+      return fail(40025, 'Password reset request is invalid.', 'INVALID_PASSWORD_RESET', { status: 400 });
+    }
+    return ok({ success: true });
+  }
+
+  if (pathname === '/api/v1/users/public/forgot-password/reset' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const token = typeof body.token === 'string' ? body.token : '';
+    const newPassword = typeof body.new_password === 'string' ? body.new_password : '';
+    const reset = session.passwordResetTokens[token];
+    if (!reset || reset.expires_at < new Date().toISOString() || newPassword.length < 6) {
+      return fail(40025, 'Password reset request is invalid.', 'INVALID_PASSWORD_RESET', { status: 400 });
+    }
+    delete session.passwordResetTokens[token];
+    return ok({ success: true });
+  }
+
+  if (pathname === '/api/v1/users/public/register' && request.method === 'POST') {
+    return fail(40308, 'Registration is disabled in the official demo.', 'DEMO_REGISTRATION_DISABLED', { status: 403 });
+  }
+
+  if (pathname === '/api/v1/users/auth/me') {
+    await getAuthorizedUser(request, session);
+    const user = buildUserResponse(session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    return ok(user);
+  }
+
+  if (pathname === '/api/v1/users/auth/me/entitlements') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    return ok(getAdminEntitlements(user));
+  }
+
+  if (pathname === '/api/v1/users/auth/sessions' && request.method === 'GET') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    return ok(buildSessionList(session, user.id));
+  }
+
+  const sessionDeleteMatch = pathname.match(/^\/api\/v1\/users\/auth\/sessions\/([^/]+)$/);
+  if (sessionDeleteMatch && request.method === 'DELETE') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const sessionId = sessionDeleteMatch[1] ?? '';
+    const target = session.authSessions.find((item) => item.id === sessionId && item.user_id === user.id);
+    if (!target) {
+      return fail(40404, 'Session not found.', 'SESSION_NOT_FOUND', { status: 404 });
+    }
+    if (target.is_current) {
+      return fail(40021, 'The current demo browser session cannot be removed.', 'CURRENT_SESSION_PROTECTED', { status: 400 });
+    }
+    session.authSessions = session.authSessions.filter((item) => item.id !== sessionId);
+    return ok({ success: true, session_id: sessionId });
+  }
+
+  if (pathname === '/api/v1/users/auth/sessions/batch-delete' && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const sessionIds = Array.isArray(body.session_ids)
+      ? body.session_ids.filter((item): item is string => typeof item === 'string')
+      : [];
+    session.authSessions = session.authSessions.filter((item) => {
+      if (item.user_id !== user.id) return true;
+      if (item.is_current) return true;
+      return !sessionIds.includes(item.id);
+    });
+    return ok({ success: true, removed: sessionIds.length });
+  }
+
+  const profileMatch = pathname.match(/^\/api\/v1\/users\/auth\/([^/]+)\/profile$/);
+  if (profileMatch && request.method === 'PUT') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user || profileMatch[1] !== user.id) {
+      return fail(40301, 'You can only edit the active demo account.', 'FORBIDDEN', { status: 403 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const current = session.profileOverrides[user.id] ?? {};
+    const updatedAt = new Date().toISOString();
+    session.profileOverrides[user.id] = {
+      ...current,
+      ...(typeof body.full_name === 'string' ? { full_name: body.full_name } : {}),
+      ...(typeof body.nickname === 'string' ? { nickname: body.nickname } : {}),
+      ...(typeof body.bio === 'string' ? { bio: body.bio } : {}),
+      ...(typeof body.email === 'string' ? { email: body.email } : {}),
+      ...(typeof body.phone === 'string' ? { phone: body.phone } : {}),
+      ...(Array.isArray(body.other_phones)
+        ? { other_phones: body.other_phones.filter((item): item is string => typeof item === 'string') }
+        : {}),
+      updated_at: updatedAt,
+    };
+    session.currentUser = {
+      ...user,
+      full_name: session.profileOverrides[user.id].full_name ?? user.full_name,
+      email: session.profileOverrides[user.id].email ?? user.email,
+    };
+    return ok(buildUserResponse(session));
+  }
+
+  const passwordMatch = pathname.match(/^\/api\/v1\/users\/auth\/([^/]+)\/change-password$/);
+  if (passwordMatch && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user || passwordMatch[1] !== user.id) {
+      return fail(40301, 'You can only update the active demo account password.', 'FORBIDDEN', { status: 403 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const newPassword = typeof body.new_password === 'string' ? body.new_password : '';
+    if (newPassword.length < 6) {
+      return fail(40022, 'Password must be at least 6 characters long.', 'PASSWORD_TOO_SHORT', { status: 400 });
+    }
+    return ok({
+      success: true,
+      message: 'Password updated in the current OfficialDemo session.',
+    });
+  }
+
+  return null;
+};

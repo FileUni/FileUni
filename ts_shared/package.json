@@ -1,0 +1,37 @@
+{
+  "name": "@fileuni/ts-shared",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "external-link",
+    "form-fields",
+    "language-menu",
+    "modal-shell",
+    "localization",
+    "password-fields",
+    "theme-system",
+    "theme-toggle",
+    "toast-ui"
+  ],
+  "exports": {
+    "./external-link": "./external-link/index.ts",
+    "./form-fields": "./form-fields/index.ts",
+    "./language-menu": "./language-menu/index.ts",
+    "./modal-shell": "./modal-shell/index.ts",
+    "./localization": "./localization/index.ts",
+    "./password-fields": "./password-fields/index.ts",
+    "./theme-system": "./theme-system/index.ts",
+    "./theme-toggle": "./theme-toggle/index.ts",
+    "./toast-ui": "./toast-ui/index.ts"
+  },
+  "peerDependencies": {
+    "clsx": ">=2.1.1",
+    "lucide-react": ">=0.474.0",
+    "react": ">=19.0.0",
+    "tailwind-merge": ">=3.0.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FileUni/ts_shared.git"
+  }
+}

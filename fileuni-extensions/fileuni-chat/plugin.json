@@ -1,0 +1,90 @@
+{
+  "id": "com.fileuni.chat",
+  "name": "FileUni Chat",
+  "version": "0.1.0",
+  "summary": "Chat plugin migration skeleton",
+  "description": "A first migration skeleton for FileUni chat as a wasm plugin, prepared for WebSocket, external MQTT, and WebRTC based handshakes.",
+  "author": "FileUni",
+  "runtime": {
+    "kind": "wasm-component",
+    "artifact": "runtime/fileuni-chat.wasm",
+    "entrypoint": null,
+    "component": true,
+    "args": [],
+    "base_url": "http://127.0.0.1:39130",
+    "env": {
+      "PORT": "39130",
+      "FILEUNI_CHAT_TRANSPORT_MODE": "ws+p2p",
+      "FILEUNI_CHAT_PERSISTENCE_MODE": "client-only"
+    },
+    "network": {
+      "mode": "proxy"
+    }
+  },
+  "permissions": [
+    "auth-read",
+    "user-lookup",
+    "user-permission-check",
+    "kv-read",
+    "kv-write",
+    "db-shared-read",
+    "db-shared-write",
+    "db-sqlite",
+    "web-api",
+    "web-socket",
+    "scheduler",
+    "network"
+  ],
+  "tags": [
+    "chat",
+    "webrtc",
+    "mqtt",
+    "nextcloud"
+  ],
+  "ui": {
+    "root": "index.html",
+    "mount_path": "/chat",
+    "sandboxed": true
+  },
+  "market": {
+    "keywords": [
+      "chat",
+      "webrtc",
+      "mqtt",
+      "nextcloud",
+      "messaging",
+      "real-time"
+    ],
+    "screenshots": [],
+    "homepage_url": "https://github.com/FileUni/fileuni-chat",
+    "repository_url": "https://github.com/FileUni/fileuni-chat"
+  },
+  "homepage_url": "https://github.com/FileUni/fileuni-chat",
+  "repository_url": "https://github.com/FileUni/fileuni-chat",
+  "checksum_sha256": null,
+  "install_commands": [
+    {
+      "action": "chmod",
+      "dest": "runtime/fileuni-chat.wasm",
+      "mode": "644"
+    },
+    {
+      "action": "mkdir",
+      "dest": "data"
+    }
+  ],
+  "upgrade_commands": [
+    {
+      "action": "chmod",
+      "dest": "runtime/fileuni-chat.wasm",
+      "mode": "644"
+    }
+  ],
+  "uninstall_commands": [
+    {
+      "action": "remove",
+      "dest": "data"
+    }
+  ],
+  "config_schema": {}
+}

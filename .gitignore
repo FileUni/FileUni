@@ -1,0 +1,334 @@
+# ============================================================
+# FileUni Workspace .gitignore
+# Supports: Rust, Zig, Go, npm, bun, Python, Flutter, etc.
+# ============================================================
+# ===== AI & special ======
+CLAUDE.md
+GEMINI.md
+IFLOW.md
+fileuni-script
+**/othe-opensource/
+*/config/
+*/appdata/
+/*.png
+/*.jpg
+/*.jpeg
+/.worktrees/
+/other_ddnsgo_lego_acmesh/
+# ===== Rust =====
+/target/
+**/target/
+**/*.rs.bk
+*.rs.bk
+*.rlib
+*.rmeta
+.cargo/config.toml.local
+rust-toolchain.toml.local
+
+# ===== Zig =====
+/zig-out/
+**/zig-out/
+/zig-cache/
+**/zig-cache/
+/.zig-cache/
+/.zig-local-cache/
+**/.zig-cache/
+**/.zig-local-cache/
+.zig-version
+
+# ===== Go =====
+/bin/
+**/bin/
+!**/src/bin/
+!**/src/bin/**
+/pkg/
+vendor/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+go.work.sum
+/go.sum
+/go.mod.bak
+*.go.bak
+
+# ===== Node.js / npm / bun =====
+**/node_modules/
+node_modules/
+.npm
+.npmrc
+.eslintcache
+.stylelintcache
+.node_repl_history
+*.tgz
+.yarn-integrity
+.yarn/
+.yarnrc
+.pnp.*
+.pnp.js
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+# bun
+/.bun/
+/.bun_tmp/
+**/.bun/
+**/.bun_tmp/
+bunfig.toml
+.bun-install/
+
+# ===== Python =====
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.py[cod]
+*$py.class
+build/
+develop-eggs/
+dist/
+downloads/
+!OfficialSite/src/pages/api/downloads/
+!OfficialSite/src/pages/api/downloads/*.ts
+eggs/
+.eggs/REPLACE_WITH_YOUR_DOCKER_TOKEN
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+venv/
+ENV/
+env/
+.envrc
+.pyenv/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+**/.ruff_cache/
+pip-log.txt
+pip-delete-this-directory.txt
+*.manifest
+*.spec
+
+# ===== Flutter / Dart =====
+.dart_tool/
+**/.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+*.ipr
+*.iws
+.idea/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig
+*.swp
+*.swo
+*~
+.DS_Store
+.atom/
+.buildlog/
+.history/
+.svn/
+.fvm/
+.fvmrc
+.pubspec.lock
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/pubspec.lock
+coverage/
+.test_coverage.dart
+.test_coverage/
+
+# ===== Astro =====
+**/.astro/
+.astro/
+astro.config.mjs.bak
+OfficialSite/fix_*.mjs
+OfficialSite/update_*.mjs
+OfficialSite/update_*.ts
+
+# ===== Next.js / React =====
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# ===== Build outputs =====
+/dist/
+**/dist/
+/release_artifacts/
+/release_bin/
+/out/
+**/coverage/
+**/.nyc_output/
+
+# ===== Dependencies / caches =====
+**/.cache/
+.cache/
+.parcel-cache/
+**/.parcel-cache/
+.sccache/
+.turbo/
+
+# ===== Runtime / temporary =====
+*.log
+**/*.log
+*.tmp
+*.temp
+*.pid
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*core.db
+*core.db*
+backup_rs_core_*.tar.gz
+config-rs-core.toml.*
+/data/
+/tmp/
+/test-filemanager/
+/tklogsize.txt
+**/tklogsize.txt
+
+# ===== Secrets / local env =====
+.env
+.env.*
+!.env.example
+.env.local
+.env.*.local
+.direnv/
+*.local
+*.secret
+secrets/
+*.pem
+*.key
+*.p12
+*.p8
+*.jks
+*.mobileprovision
+credentials.json
+service-account.json
+
+# ===== IDE / Editor =====
+.vscode/
+.idea/
+.zed/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+*.sublime-project
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.iml
+
+# ===== OS =====
+.DS_Store
+**/.DS_Store
+Thumbs.db
+**/Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.stackdump
+[Dd]esktop.ini
+[Rr]ecycle.bin/
+
+# ===== Docker =====
+docker-compose.override.yml
+.docker/
+
+# ===== Kubernetes =====
+*.kubeconfig
+kubeconfig
+
+# ===== Terraform =====
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform.lock.hcl
+
+# ===== Testing =====
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+junit.xml
+*.lcov
+
+# ===== Documentation =====
+docs/_build/
+site/
+
+# ===== Cloudflare =====
+.wrangler/
+**/.wrangler/
+.wrangler-home
+wrangler.toml.bak
+
+# ===== Misc =====
+*.bak
+*.backup
+*.orig
+*.patch
+*.diff
+*.log.*
+
+# ===== Workspace local notes =====
+CLAUDE.md
+GEMINI.md
+IFLOW.md
+
+# ===== Claude / Codex dirs =====
+.claude/
+.codex/
+
+# ===== Subtree targets =====
+# Keep subtree prefixes tracked in workspace (do NOT ignore).
+/tmp/
+/zig-out/
+/_TmpData/
+
+# ===== Demo Online =====
+demo-online/runtime-dir/
+demo-online/image/bin/
+demo-online/image/runtime-seed/
+.projectile
+/result

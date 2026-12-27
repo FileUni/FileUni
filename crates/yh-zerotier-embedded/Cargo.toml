@@ -1,0 +1,31 @@
+[package]
+name = "yh-zerotier-embedded"
+version = "0.1.13"
+edition = "2024"
+
+[dependencies]
+arc-swap = "1.7.1"
+axum = { version = "0.8", features = ["macros"] }
+once_cell = "1.21"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["fs", "sync", "time"] }
+utoipa = { version = "5", features = ["axum_extras"] }
+
+libzt = { version = "0.1.2", optional = true }
+rand = "0.9"
+hex = "0.4"
+yh-config-infra = { path = "../yh-config-infra" }
+yh-response = { path = "../yh-response" }
+yh-config-macros = { path = "../yh-config-macros" }
+yh-file-manager-serv-s3 = { path = "../yh-file-manager-serv-s3" }
+yh-file-manager-serv-sftp = { path = "../yh-file-manager-serv-sftp" }
+yh-file-manager-serv-ftp = { path = "../yh-file-manager-serv-ftp" }
+yh-file-manager-serv-webdav = { path = "../yh-file-manager-serv-webdav" }
+yh-console-log = { path = "../yh-console-log" }
+
+[features]
+default = []
+libzt-runtime = ["dep:libzt"]
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

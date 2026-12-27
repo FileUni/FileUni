@@ -1,0 +1,67 @@
+# FileUni Workspace .gitattributes
+
+# Auto-detect text files and normalize to LF
+* text=auto eol=lf
+
+# Source code
+*.rs text diff=rust
+*.toml text
+*.zig text
+*.go text diff=golang
+*.js text
+*.ts text
+*.jsx text
+*.tsx text
+*.astro text
+*.json text
+*.mjs text
+*.cjs text
+*.md text
+*.html text
+*.css text
+*.scss text
+*.py text diff=python
+
+# Config files
+*.yml text
+*.yaml text
+*.conf text
+*.config text
+Dockerfile text
+*.dockerfile text
+
+# Shell scripts
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Windows scripts (CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.svg text
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.otf binary
+*.pdf binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.bz2 binary
+*.xz binary
+*.7z binary
+*.mp3 binary
+*.mp4 binary
+*.webm binary
+*.ogg binary
+*.wav binary
+*.flac binary

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" rx="32" fill="#111827"/>
+  <rect x="72" y="72" width="1136" height="656" rx="24" fill="#0F172A" stroke="#374151" stroke-width="2"/>
+  <text x="120" y="166" fill="#93C5FD" font-size="46" font-family="Arial, sans-serif" font-weight="700">Markdown Demo</text>
+  <text x="120" y="240" fill="#F8FAFC" font-size="72" font-family="Arial, sans-serif" font-weight="700"># FileUni Official Demo</text>
+  <text x="120" y="320" fill="#CBD5E1" font-size="32" font-family="Arial, sans-serif">Static cover image for markdown preview.</text>
+  <circle cx="140" cy="420" r="10" fill="#60A5FA"/>
+  <text x="172" y="430" fill="#E2E8F0" font-size="30" font-family="Arial, sans-serif">login</text>
+  <circle cx="140" cy="492" r="10" fill="#60A5FA"/>
+  <text x="172" y="502" fill="#E2E8F0" font-size="30" font-family="Arial, sans-serif">file listing</text>
+  <circle cx="140" cy="564" r="10" fill="#60A5FA"/>
+  <text x="172" y="574" fill="#E2E8F0" font-size="30" font-family="Arial, sans-serif">preview coverage</text>
+</svg>

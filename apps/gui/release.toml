@@ -1,0 +1,3 @@
+pre-release-replacements = [
+  { file = "tauri.conf.json", search = '"version"\s*:\s*"[^"]+"', replace = '"version": "{{version}}"', prerelease = true, exactly = 1 },
+]

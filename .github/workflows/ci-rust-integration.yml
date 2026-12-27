@@ -1,0 +1,1072 @@
+name: Rust Integration CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      workspace_ref:
+        description: "Source ref (branch/tag/sha). Default: main"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-rust-integration-single-flight
+  cancel-in-progress: true
+
+env:
+  WORKSPACE_REPO: FileUni/FileUni
+  SMOKE_BUNDLE_ARTIFACT: rust-integration-smoke-bundle
+
+jobs:
+  prepare-smoke-bundle:
+    name: Prepare smoke bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      workspace_ref: ${{ steps.resolve-ref.outputs.ref }}
+    steps:
+      - name: Resolve workspace ref
+        id: resolve-ref
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ref="${{ github.event.inputs.workspace_ref }}"
+          echo "ref=${ref:-main}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ steps.resolve-ref.outputs.ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Sync favicon
+        run: bash workspace/script/fileSync.sh
+
+      - name: Setup Bun
+        id: setup-bun-prepare
+        uses: oven-sh/setup-bun@v2
+        continue-on-error: true
+
+      - name: Fallback install Bun via npm
+        if: steps.setup-bun-prepare.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g bun@1.3.12
+          bun --version
+
+      - name: Cache Bun
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bun/install/cache
+            workspace/frontends/node_modules
+          key: rust-ci-bun-${{ runner.os }}-${{ hashFiles('workspace/frontends/bun.lock', 'workspace/ts_shared/package.json', 'workspace/ts_shared/i18n-core/**', 'workspace/ts_shared/opencc-js.d.ts') }}
+          restore-keys: |
+            rust-ci-bun-${{ runner.os }}-
+
+      - name: Build frontend assets
+        working-directory: workspace/frontends
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          test -f dist/index.html
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set default Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup default stable
+
+      - name: Show toolchain info
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Rust version: $(rustc --version)"
+          echo "Cargo version: $(cargo --version)"
+          cat rust-toolchain.toml 2>/dev/null || echo "No rust-toolchain.toml found"
+
+      - name: Install system dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config clang mold
+
+      - name: Disable workspace local linker overrides in CI
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f .cargo/config.toml .cargo/config
+
+      - name: Normalize Linux build environment for smoke bundle
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NIX_CC NIX_CFLAGS_COMPILE NIX_LDFLAGS NIX_LD NIX_BINTOOLS_WRAPPER_TARGET_HOST_x86_64_unknown_linux_gnu || true
+          unset CC CXX CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER RUSTFLAGS || true
+          printf 'cc=' && command -v cc || true
+          printf 'clang=' && command -v clang || true
+          printf 'ldd=' && command -v ldd || true
+          ldd --version | sed -n '1,2p' || true
+
+      - name: Verify linker
+        shell: bash
+        run: |
+          set -euo pipefail
+          which clang && clang --version
+          which mold && mold --version
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            workspace -> target
+
+      - name: Build smoke bundle
+        working-directory: workspace
+        shell: bash
+        env:
+          RUST_BACKTRACE: full
+        run: |
+          set -euo pipefail
+
+          bundle_dir="$PWD/.ci/smoke-bundle"
+          mkdir -p "$bundle_dir"
+
+          echo "=== Building fileuni ==="
+          cargo build --locked -p fileuni --bin fileuni --message-format=json 2>&1 \
+            > "$bundle_dir/build.jsonl" || {
+              echo "=== Build failed ==="
+              cat "$bundle_dir/build.jsonl"
+              exit 1
+            }
+          echo "=== Building fileuni_test_server ==="
+          cargo build --locked -p fileuni-integration-tests --bin fileuni_test_server --message-format=json 2>&1 \
+            >> "$bundle_dir/build.jsonl" || {
+              echo "=== Build failed ==="
+              cat "$bundle_dir/build.jsonl"
+              exit 1
+            }
+          echo "=== Building tests ==="
+          cargo build --locked -p fileuni-integration-tests --tests --message-format=json 2>&1 \
+            >> "$bundle_dir/build.jsonl" || {
+              echo "=== Build failed ==="
+              cat "$bundle_dir/build.jsonl"
+              exit 1
+            }
+
+          install_compiler_artifact() {
+            local target_name="$1"
+            local destination_path="$2"
+            local executable_path
+
+            executable_path="$(jq -rs --arg target_name "$target_name" '
+              map(
+                select(
+                  .reason == "compiler-artifact"
+                  and .target.name == $target_name
+                  and (.target.kind[]? == "bin")
+                  and .profile.test == false
+                  and .executable != null
+                )
+                | .executable
+              )
+              | first // empty
+            ' "$bundle_dir/build.jsonl")"
+
+            test -n "$executable_path"
+            install -m 755 "$executable_path" "$destination_path"
+          }
+
+          install_compiler_artifact fileuni "$bundle_dir/fileuni"
+          install_compiler_artifact fileuni_test_server "$bundle_dir/fileuni_test_server"
+
+          jq -r 'select(.reason == "compiler-artifact" and .profile.test == true and (.target.kind[]? == "test") and .executable != null) | [.target.name, .executable] | @tsv' "$bundle_dir/build.jsonl" \
+            | while IFS=$'\t' read -r test_name executable_path; do
+                install -m 755 "$executable_path" "$bundle_dir/$test_name"
+              done
+
+          find apps/integration-tests/tests -maxdepth 1 -type f -name '*.rs' -printf '%f\n' \
+            | sed 's/\.rs$//' \
+            | while IFS= read -r test_name; do
+                test -x "$bundle_dir/$test_name"
+              done
+
+      - name: Verify smoke bundle ELF interpreter
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          bundle_dir="$PWD/.ci/smoke-bundle"
+          for binary in "$bundle_dir/fileuni" "$bundle_dir/cli_runtime_smoke" "$bundle_dir/web_api_smoke"; do
+            file "$binary"
+            interpreter="$(readelf -l "$binary" | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p')"
+            test -n "$interpreter"
+            printf 'interpreter=%s\n' "$interpreter"
+            test -e "$interpreter"
+          done
+
+      - name: Verify embedded frontend entry
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          bundle_dir="$PWD/.ci/smoke-bundle"
+          log_path="$bundle_dir/frontend-entry-verify.log"
+          runtime_dir="$PWD/.ci/frontend-entry-verify-runtime"
+          rm -rf "$runtime_dir"
+          mkdir -p "$runtime_dir"
+
+
+          "$bundle_dir/fileuni" -R "$runtime_dir" >"$log_path" 2>&1 &
+          bootstrap_pid=$!
+          sleep 3
+          kill "$bootstrap_pid" >/dev/null 2>&1 || true
+          wait "$bootstrap_pid" >/dev/null 2>&1 || true
+
+          config_path="$runtime_dir/config.toml"
+          test -f "$config_path"
+          python3 - "$config_path" <<'PY'
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          text = path.read_text(encoding="utf-8")
+          import re
+          text = re.sub(r'(?m)^main_port\s*=\s*\d+', 'main_port = 4011', text, count=1)
+          path.write_text(text, encoding="utf-8")
+          PY
+
+          "$bundle_dir/fileuni" -R "$runtime_dir" >>"$log_path" 2>&1 &
+          server_pid=$!
+
+          cleanup() {
+            kill "$server_pid" >/dev/null 2>&1 || true
+            wait "$server_pid" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for _ in $(seq 1 120); do
+            if curl -fsS "http://127.0.0.1:4011/api/v1/ping" >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          root_html="$(curl -fsS "http://127.0.0.1:4011/")"
+          case "$root_html" in
+            *"<html"*|*"<!doctype html"*|*"<!DOCTYPE html"*)
+              ;;
+            *)
+              printf '%s\n' "$root_html"
+              exit 1
+              ;;
+          esac
+
+      - name: Upload smoke bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: workspace/.ci/smoke-bundle/
+          retention-days: 1
+
+  base-smoke:
+    name: ${{ matrix.job_name }}
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - job_name: web-api-smoke
+            test_name: web_api_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: cli-runtime-smoke
+            test_name: cli_runtime_smoke
+            fileuni_binary: fileuni
+          - job_name: cli-edge-smoke
+            test_name: cli_edge_smoke
+            fileuni_binary: fileuni
+          - job_name: runtime-context-smoke
+            test_name: runtime_context_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: runtime-action-matrix-smoke
+            test_name: runtime_action_matrix_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: backup-cli-smoke
+            test_name: backup_cli_smoke
+            fileuni_binary: fileuni
+          - job_name: gui-shared-commands-smoke
+            test_name: gui_shared_commands_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: service-manager-smoke
+            test_name: service_manager_smoke
+            fileuni_binary: fileuni
+          - job_name: web-api-frontend-contract-smoke
+            test_name: web_api_frontend_contract_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: web-api-postgres-contract-smoke
+            test_name: web_api_postgres_contract_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: archive-wal-amplification-smoke
+            test_name: archive_wal_amplification_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: web-api-boundary-smoke
+            test_name: web_api_boundary_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: user-account-smoke
+            test_name: user_account_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: externalize-net-website-manager-smoke
+            test_name: externalize_net_website_manager_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: externalize-net-acme-ddns-smoke
+            test_name: externalize_net_acme_ddns_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: acme-ddns-callback-smoke
+            test_name: acme_ddns_callback_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: externalize-net-website-manager-proxy-smoke
+            test_name: externalize_net_website_manager_proxy_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: webdav-smoke
+            test_name: webdav_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: nextcloud-smoke
+            test_name: nextcloud_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: nextcloud-chunked-smoke
+            test_name: nextcloud_chunked_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: s3-smoke
+            test_name: s3_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: s3-multipart-smoke
+            test_name: s3_multipart_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: wal-recovery-smoke
+            test_name: wal_recovery_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: sftp-smoke
+            test_name: sftp_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: ftp-smoke
+            test_name: ftp_smoke
+            fileuni_binary: fileuni_test_server
+          - job_name: public-share-nextcloud-contract-smoke
+            test_name: public_share_nextcloud_contract_smoke
+            fileuni_binary: fileuni_test_server
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Install 7z
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+          7z i | sed -n '1,12p'
+
+      - name: Diagnose smoke binary launch
+        if: matrix.test_name == 'cli_edge_smoke' || matrix.test_name == 'runtime_context_smoke' || matrix.test_name == 'cli_runtime_smoke' || matrix.test_name == 'service_manager_smoke' || matrix.test_name == 'externalize_net_website_manager_smoke' || matrix.test_name == 'web_api_smoke'
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_TEST_CLI_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni
+        run: |
+          set -euo pipefail
+
+          export FILEUNI_TEST_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni_test_server"
+          export FILEUNI_TEST_CLI_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni"
+          printf 'pwd=%s\n' "$PWD"
+          uname -a || true
+          printf 'FILEUNI_TEST_BINARY=%s\n' "$FILEUNI_TEST_BINARY"
+          printf 'FILEUNI_TEST_CLI_BINARY=%s\n' "$FILEUNI_TEST_CLI_BINARY"
+          env | sort | grep -E '^(CI|GITHUB|RUNNER|RUST|FILEUNI)_' || true
+
+          ls -lah smoke-bundle || true
+          file "smoke-bundle/${{ matrix.test_name }}" "$FILEUNI_TEST_BINARY" || true
+          readelf -l "smoke-bundle/${{ matrix.test_name }}" | grep -i interpreter || true
+          readelf -l "$FILEUNI_TEST_BINARY" | grep -i interpreter || true
+          ldd "smoke-bundle/${{ matrix.test_name }}" || true
+          ldd "$FILEUNI_TEST_BINARY" || true
+
+          chmod +x "$FILEUNI_TEST_BINARY" "$FILEUNI_TEST_CLI_BINARY" "smoke-bundle/${{ matrix.test_name }}"
+
+          set +e
+          "$FILEUNI_TEST_BINARY" --help > /tmp/fileuni-help.log 2>&1
+          fileuni_help_status=$?
+          "smoke-bundle/${{ matrix.test_name }}" --help > /tmp/${{ matrix.test_name }}-help.log 2>&1
+          test_help_status=$?
+          set -e
+
+          printf 'fileuni --help exit=%s\n' "$fileuni_help_status"
+          sed -n '1,120p' /tmp/fileuni-help.log || true
+          printf '%s --help exit=%s\n' "${{ matrix.test_name }}" "$test_help_status"
+          sed -n '1,120p' /tmp/${{ matrix.test_name }}-help.log || true
+
+      - name: Run smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_TEST_CLI_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          export FILEUNI_TEST_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni_test_server"
+          export FILEUNI_TEST_CLI_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni"
+          printf 'FILEUNI_TEST_BINARY=%s\n' "$FILEUNI_TEST_BINARY"
+          printf 'FILEUNI_TEST_CLI_BINARY=%s\n' "$FILEUNI_TEST_CLI_BINARY"
+          chmod +x "$FILEUNI_TEST_BINARY" "$FILEUNI_TEST_CLI_BINARY" "smoke-bundle/${{ matrix.test_name }}"
+          test -x "$FILEUNI_TEST_BINARY"
+          test -x "$FILEUNI_TEST_CLI_BINARY"
+          "smoke-bundle/${{ matrix.test_name }}" --no-capture 2>&1 | tee "/tmp/${{ matrix.test_name }}.log"
+
+  real-domain-smoke:
+    name: real-externalize-net-acme-ddns-cloudflare-zerossl-smoke
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 180
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Run real domain smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_RUN_REAL_DOMAIN_TESTS: 1
+          TOKEN_CF: ${{ secrets.TOKEN_CF }}
+          TOKEN_ZEROSS_EAB_KID: ${{ secrets.TOKEN_ZEROSS_EAB_KID }}
+          TOKEN_ZEROSS_EAB_KEY: ${{ secrets.TOKEN_ZEROSS_EAB_KEY }}
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          export FILEUNI_TEST_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni_test_server"
+          printf 'FILEUNI_TEST_BINARY=%s\n' "$FILEUNI_TEST_BINARY"
+          test -n "${TOKEN_CF:-}"
+          test -n "${TOKEN_ZEROSS_EAB_KID:-}"
+          test -n "${TOKEN_ZEROSS_EAB_KEY:-}"
+
+          chmod +x "smoke-bundle/fileuni_test_server" "smoke-bundle/externalize_net_acme_ddns_real_cloudflare_zerossl_smoke"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/externalize_net_acme_ddns_real_cloudflare_zerossl_smoke" --ignored --no-capture 2>&1 | tee "/tmp/externalize_net_acme_ddns_real_cloudflare_zerossl_smoke.log"
+
+  postgres-smoke:
+    name: ${{ matrix.job_name }}
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - job_name: web-api-smoke-postgres-database
+            test_name: web_api_smoke
+            kv_backend: database
+          - job_name: web-api-smoke-postgres-redis
+            test_name: web_api_smoke
+            kv_backend: redis
+          - job_name: user-account-smoke-postgres-database
+            test_name: user_account_smoke
+            kv_backend: database
+          - job_name: user-account-smoke-postgres-redis
+            test_name: user_account_smoke
+            kv_backend: redis
+          - job_name: nextcloud-smoke-postgres-database
+            test_name: nextcloud_smoke
+            kv_backend: database
+          - job_name: nextcloud-smoke-postgres-redis
+            test_name: nextcloud_smoke
+            kv_backend: redis
+          - job_name: web-api-contract-postgres-database
+            test_name: web_api_postgres_contract_smoke
+            kv_backend: database
+          - job_name: web-api-contract-postgres-redis
+            test_name: web_api_postgres_contract_smoke
+            kv_backend: redis
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: fileuni_test
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fileuni_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Install 7z
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+          7z i | sed -n '1,12p'
+
+      - name: Run smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_TEST_DB_BACKEND: postgres
+          FILEUNI_TEST_KV_BACKEND: ${{ matrix.kv_backend }}
+          FILEUNI_TEST_KV_REDIS_URL: redis://127.0.0.1:6379/0
+          FILEUNI_TEST_POSTGRES_DSN: postgres://postgres:postgres@127.0.0.1:5432/fileuni_test
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          export FILEUNI_TEST_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni_test_server"
+          printf 'FILEUNI_TEST_BINARY=%s\n' "$FILEUNI_TEST_BINARY"
+          chmod +x "smoke-bundle/fileuni_test_server" "smoke-bundle/${{ matrix.test_name }}"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/${{ matrix.test_name }}" --no-capture 2>&1 | tee "/tmp/${{ matrix.test_name }}.log"
+
+  remote-mount-smoke:
+    name: ${{ matrix.job_name }}
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - job_name: remote-mount-rclone-smoke
+            test_name: remote_mount_rclone_smoke
+          - job_name: remote-mount-timeout-smoke
+            test_name: remote_mount_timeout_smoke
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Install rclone
+        run: |
+          set -euo pipefail
+
+          curl -fsSL "https://downloads.rclone.org/rclone-current-linux-amd64.zip" -o /tmp/rclone.zip
+          rm -rf /tmp/rclone-extract
+          mkdir -p /tmp/rclone-extract
+          unzip -q /tmp/rclone.zip -d /tmp/rclone-extract
+          sudo install -m 755 /tmp/rclone-extract/rclone-*-linux-amd64/rclone /usr/local/bin/rclone
+          rclone version
+
+      - name: Run smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          export FILEUNI_TEST_BINARY="$GITHUB_WORKSPACE/smoke-bundle/fileuni"
+          printf 'FILEUNI_TEST_BINARY=%s\n' "$FILEUNI_TEST_BINARY"
+          chmod +x "smoke-bundle/fileuni" "smoke-bundle/${{ matrix.test_name }}"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/${{ matrix.test_name }}" --no-capture 2>&1 | tee "/tmp/${{ matrix.test_name }}.log"
+
+  tauri-mock-tests:
+    name: tauri-mock-tests-vitest
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Setup Bun
+        id: setup-bun-tauri-mock
+        uses: oven-sh/setup-bun@v2
+        continue-on-error: true
+
+      - name: Fallback install Bun via npm
+        if: steps.setup-bun-tauri-mock.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g bun@1.3.12
+          bun --version
+
+      - name: Run Tauri mock tests
+        working-directory: workspace/frontends
+        run: |
+          bun install --frozen-lockfile
+          bun run test:tauri-mock
+
+  tauri-e2e:
+    name: tauri-e2e-${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    needs: prepare-smoke-bundle
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+          - os: windows
+            runner: windows-latest
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Setup Bun
+        id: setup-bun-tauri-e2e
+        uses: oven-sh/setup-bun@v2
+        continue-on-error: true
+
+      - name: Fallback install Bun via npm
+        if: steps.setup-bun-tauri-e2e.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g bun@1.3.12
+          bun --version
+
+      - name: Sync favicon
+        run: bash workspace/script/fileSync.sh
+
+      - name: Build frontend assets for Tauri E2E
+        working-directory: workspace/frontends
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          test -f dist/index.html
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Disable workspace local linker overrides for Tauri E2E
+        if: matrix.os == 'linux'
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f .cargo/config.toml .cargo/config
+
+      - name: Show toolchain info (Tauri E2E)
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Rust version: $(rustc --version)"
+          echo "Cargo version: $(cargo --version)"
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            workspace -> target
+
+      - name: Install Linux dependencies for Tauri E2E
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            xdg-utils \
+            patchelf \
+            webkit2gtk-driver \
+            xvfb
+
+      - name: Install tauri-driver
+        run: cargo install tauri-driver --locked
+
+      - name: Install matching msedgedriver
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          cargo install --git https://github.com/chippers/msedgedriver-tool
+          & "$HOME/.cargo/bin/msedgedriver-tool.exe"
+          "$HOME/.cargo/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install Tauri E2E dependencies
+        working-directory: workspace/apps/integration-tests/tauri-e2e
+        run: bun install --frozen-lockfile
+
+      - name: Run Tauri E2E on Linux
+        if: matrix.os == 'linux'
+        working-directory: workspace/apps/integration-tests/tauri-e2e
+        env:
+          FILEUNI_TAURI_E2E_RUNTIME_ROOT: ${{ github.workspace }}/workspace/apps/integration-tests/tauri-e2e/.runtime
+          RUSTUP_TOOLCHAIN: stable
+        run: xvfb-run -a bun run test
+
+      - name: Run Tauri E2E on Windows
+        if: matrix.os == 'windows'
+        working-directory: workspace/apps/integration-tests/tauri-e2e
+        env:
+          FILEUNI_TAURI_E2E_RUNTIME_ROOT: ${{ github.workspace }}\workspace\apps\integration-tests\tauri-e2e\.runtime
+          RUSTUP_TOOLCHAIN: stable
+        run: bun run test
+
+  postgres-disconnect-smoke:
+    name: postgres-disconnect-smoke
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WORKSPACE_REPO }}
+          ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
+          path: workspace
+          submodules: true
+          fetch-depth: 0
+
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Start PostgreSQL container
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker rm -f fileuni-it-postgres-disconnect >/dev/null 2>&1 || true
+          docker run -d --name fileuni-it-postgres-disconnect \
+            -e POSTGRES_DB=fileuni_test \
+            -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_USER=postgres \
+            -p 55432:5432 \
+            --health-cmd "pg_isready -U postgres -d fileuni_test" \
+            --health-interval 5s \
+            --health-timeout 5s \
+            --health-retries 20 \
+            postgres:17-alpine
+
+          for _ in $(seq 1 60); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' fileuni-it-postgres-disconnect)" = "healthy" ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs fileuni-it-postgres-disconnect
+          exit 1
+
+      - name: Run PostgreSQL disconnect smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni
+          FILEUNI_TEST_DB_BACKEND: postgres
+          FILEUNI_TEST_KV_BACKEND: dashmap
+          FILEUNI_TEST_POSTGRES_DSN: postgres://postgres:postgres@127.0.0.1:55432/fileuni_test
+          FILEUNI_TEST_ENABLE_POSTGRES_DISCONNECT: 1
+          FILEUNI_TEST_POSTGRES_CONTAINER_NAME: fileuni-it-postgres-disconnect
+          FILEUNI_TEST_POSTGRES_PORT: 55432
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          chmod +x "smoke-bundle/fileuni" "smoke-bundle/web_api_smoke"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/web_api_smoke" web_api_smoke_handles_postgres_disconnect_and_recovery --no-capture
+
+      - name: Cleanup PostgreSQL container
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm -f fileuni-it-postgres-disconnect >/dev/null 2>&1 || true
+
+  low-resource-basic-smoke:
+    name: ${{ matrix.job_name }}
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - job_name: low-resource-web-api-smoke
+            test_name: web_api_low_resource_smoke
+          - job_name: low-resource-webdav-smoke
+            test_name: webdav_low_resource_smoke
+          - job_name: low-resource-web-api-restart-smoke
+            test_name: web_api_low_resource_restart_smoke
+    steps:
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Prepare low-resource smoke bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x \
+            "smoke-bundle/fileuni" \
+            "smoke-bundle/${{ matrix.test_name }}"
+
+          cat > "smoke-bundle/fileuni-low-resource-wrapper" <<'EOF'
+
+          set -euo pipefail
+
+          bundle_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+          runtime_dir=""
+          prev=""
+          for arg in "$@"; do
+            if [ "$prev" = "--runtime-dir" ] || [ "$prev" = "-R" ]; then
+              runtime_dir="$arg"
+              break
+            fi
+            prev="$arg"
+          done
+
+          if [ -z "$runtime_dir" ]; then
+            printf 'missing -R/--runtime-dir argument for low-resource wrapper\n' >&2
+            exit 64
+          fi
+
+          exec docker run --rm \
+            --network host \
+            --memory=48m \
+            --memory-swap=48m \
+            --cpus=0.25 \
+            -e FILEUNI_DEV_SYNC_OPENAPI=0 \
+            -v "$bundle_dir:/smoke-bundle:ro" \
+            -v "$runtime_dir:$runtime_dir" \
+            ubuntu:24.04 \
+            /smoke-bundle/fileuni "$@"
+          EOF
+
+          chmod +x "smoke-bundle/fileuni-low-resource-wrapper"
+
+          docker pull ubuntu:24.04
+
+      - name: Run low-resource smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni-low-resource-wrapper
+          FILEUNI_TEST_DB_BACKEND: sqlite
+          FILEUNI_TEST_KV_BACKEND: database
+          FILEUNI_DEV_SYNC_OPENAPI: 0
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/${{ matrix.test_name }}" --no-capture
+
+  redis-disconnect-smoke:
+    name: redis-disconnect-smoke
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    steps:
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Start Redis container
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker rm -f fileuni-it-redis-disconnect >/dev/null 2>&1 || true
+          docker run -d --name fileuni-it-redis-disconnect \
+            -p 56379:6379 \
+            --health-cmd "redis-cli ping" \
+            --health-interval 5s \
+            --health-timeout 5s \
+            --health-retries 20 \
+            redis:7-alpine
+
+          for _ in $(seq 1 60); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' fileuni-it-redis-disconnect)" = "healthy" ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs fileuni-it-redis-disconnect
+          exit 1
+
+      - name: Run Redis disconnect smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_TEST_KV_BACKEND: redis
+          FILEUNI_TEST_KV_REDIS_URL: redis://127.0.0.1:56379/0
+          FILEUNI_TEST_ENABLE_REDIS_DISCONNECT: 1
+          FILEUNI_TEST_REDIS_CONTAINER_NAME: fileuni-it-redis-disconnect
+          FILEUNI_TEST_REDIS_PORT: 56379
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          chmod +x "smoke-bundle/fileuni_test_server" "smoke-bundle/web_api_smoke"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/web_api_smoke" web_api_smoke_handles_redis_disconnect_and_recovery --no-capture
+
+      - name: Cleanup Redis container
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm -f fileuni-it-redis-disconnect >/dev/null 2>&1 || true
+
+  wal-inflight-smoke:
+    name: wal-inflight-smoke
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    steps:
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Run inflight WAL recovery smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_TEST_ENABLE_WAL_INFLIGHT: 1
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          chmod +x "smoke-bundle/fileuni_test_server" "smoke-bundle/wal_recovery_smoke"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/wal_recovery_smoke" wal_recovery_smoke_handles_real_inflight_stream_upload_when_enabled --no-capture
+
+  large-file-heavy-smoke:
+    name: large-file-heavy-smoke
+    runs-on: ubuntu-latest
+    needs: prepare-smoke-bundle
+    timeout-minutes: 90
+    steps:
+      - name: Download smoke bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
+          path: smoke-bundle
+
+      - name: Run heavy large-file boundary smoke test
+        shell: bash
+        env:
+          FILEUNI_TEST_BINARY: ${{ github.workspace }}/smoke-bundle/fileuni_test_server
+          FILEUNI_TEST_HEAVY_LARGE_FILE_GIB: 2
+          RUST_BACKTRACE: 1
+          RUST_TEST_THREADS: 1
+        run: |
+          set -euo pipefail
+
+          chmod +x "smoke-bundle/fileuni_test_server" "smoke-bundle/web_api_boundary_smoke"
+          test -x "$FILEUNI_TEST_BINARY"
+          "smoke-bundle/web_api_boundary_smoke" web_api_boundary_smoke_covers_heavy_large_file_streaming_upload --no-capture

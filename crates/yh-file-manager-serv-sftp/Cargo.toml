@@ -1,0 +1,52 @@
+[package]
+name = "yh-file-manager-serv-sftp"
+version = "0.1.13"
+edition = "2024"
+authors = ["lyndon"]
+description = "SFTP server implementation using russh"
+
+[dependencies]
+bytes = "1.11.0"
+yh-config-infra = { path = "../yh-config-infra" }
+tokio = { version = "1.48.0", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "fs"] }
+futures = "0.3.31"
+async-trait = "0.1.88"
+
+
+russh-sftp = "2.1.1"
+ssh-key = "0.6.7"
+
+
+thiserror = "2.0.17"
+
+
+yh-rust-crypto = { path = "../yh-rust-crypto", features = ["russh-backend"] }
+sea-orm = { version = "1.1.19", features = ["runtime-tokio", "macros"] }
+yh-filemanager-vfs-storage-hub = { path = "../yh-filemanager-vfs-storage-hub" }
+yh-user-center = { path = "../yh-user-center" }
+yh-journal-log = { path = "../yh-journal-log" }
+yh-safeaccess-guard = { path = "../yh-safeaccess-guard" }
+yh-database = { path = "../yh-database" }
+yh-console-log = { path = "../yh-console-log" }
+uuid = { version = "1.19.0", features = ["v7", "serde"] }
+
+
+serde = { version = "1.0.228", features = ["derive"] }
+once_cell = "1.21.3"
+toml = { workspace = true }
+
+
+chrono = { version = "0.4.42", features = ["serde"] }
+
+
+tracing = "0.1.44"
+
+
+rand = "0.8"
+
+
+sha2 = "0.10.9"
+base64 = "0.22.1"
+
+[dev-dependencies]
+tempfile = "3.24"

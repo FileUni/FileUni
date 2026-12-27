@@ -1,0 +1,52 @@
+---
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import UserDashboardApp from '../../components/UserDashboardApp';
+import { getUserIdFromSessionToken, type Env } from '../../lib/auth';
+import { getAuthUrl } from '../../i18n/routing';
+import { parseLangPreference } from '../../i18n/preferences';
+
+
+const env = (Astro.locals as any).runtime.env as Env;
+const sessionToken = Astro.cookies.get('auth_token')?.value;
+const lang = parseLangPreference(Astro.cookies.get('lang')?.value) || 'en';
+const userId = sessionToken ? await getUserIdFromSessionToken(env, sessionToken) : null;
+
+
+if (!userId) {
+  Astro.response.status = 302;
+  Astro.response.headers.set('Location', getAuthUrl('login', lang));
+  return;
+}
+
+
+const user: any = await env.DB.prepare(
+  "SELECT id, username, email, role, email_verified FROM users WHERE id = ? AND deleted_at IS NULL"
+).bind(userId).first();
+
+if (!user) {
+  Astro.response.status = 302;
+  Astro.response.headers.set('Location', getAuthUrl('login', lang));
+  return;
+}
+---
+
+<Layout title={({ en: 'User Dashboard', 'zh-CN': '用户中心', 'zh-Hant': '使用者中心', es: 'Centro de usuario', de: 'Benutzerzentrum', fr: 'Espace utilisateur', ru: 'Центр пользователя', ja: 'ユーザーセンター' } as const)[lang]}>
+  <div class="bg-muted/10 min-h-screen">
+     <UserDashboardApp client:only="react" user={user} />
+  </div>
+</Layout>
+
+<style is:global>
+
+  body > header:first-of-type,
+  body > footer:first-of-type {
+    display: none !important;
+  }
+
+  body > main:first-of-type {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+</style>

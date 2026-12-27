@@ -1,0 +1,20 @@
+---
+import HomePageContent from '../../components/HomePageContent.astro';
+import Layout from '../../layouts/Layout.astro';
+import { homePageCopy } from '../../i18n/home-page';
+import type { Lang } from '../../i18n/routing';
+import { SUPPORTED_LANGS } from '../../i18n/routing';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.filter((l) => l !== 'en').map((lang) => ({
+    params: { lang },
+  }));
+}
+
+const lang = Astro.params.lang as Lang;
+const copy = homePageCopy[lang];
+---
+
+<Layout title={copy.metaTitle} description={copy.metaDescription}>
+  <HomePageContent lang={lang} />
+</Layout>

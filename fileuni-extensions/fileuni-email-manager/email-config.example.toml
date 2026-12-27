@@ -1,0 +1,21 @@
+sync_mode = "polling"
+storage_mode = "server-cache"
+enable_notifications = true
+
+[imap]
+host = ""
+port = 993
+username = ""
+password = ""
+use_tls = true
+
+[smtp]
+host = ""
+port = 465
+username = ""
+password = ""
+use_tls = true
+
+[policy]
+cache_metadata_only = false
+store_attachments_in_vfs = true

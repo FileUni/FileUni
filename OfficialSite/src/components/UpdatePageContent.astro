@@ -1,0 +1,421 @@
+---
+import type { Lang } from '../i18n/routing';
+import { getRoute } from '../i18n/routing';
+import { getLocaleCopy, updatePageCopy } from '../i18n/shared';
+import {
+  getDownloadTargetSpecs,
+  type DownloadTargetSpec,
+  type PublicReleaseCatalog,
+  type ReleaseAssetSummary,
+  type ReleaseSummary,
+} from '../lib/github-releases';
+
+interface Props {
+  lang: Lang;
+  catalog: PublicReleaseCatalog;
+  requestUrl: URL;
+}
+
+const { lang, catalog, requestUrl } = Astro.props;
+const specs = getDownloadTargetSpecs();
+const params = requestUrl.searchParams;
+const t = getLocaleCopy(updatePageCopy, lang);
+
+const kind = normalizeValue(params.get('kind')) || 'cli';
+const os = normalizeValue(params.get('os'));
+const arch = normalizeValue(params.get('arch'));
+const libc = normalizeValue(params.get('libc'));
+const channel = normalizeChannel(params.get('channel'));
+const currentVersion = normalizeValue(params.get('current'));
+const latestVersion = normalizeValue(params.get('latest'));
+const source = normalizeSource(params.get('source'));
+
+const detectedSpec = resolveSpec(specs, { kind, os, arch, libc });
+const preferredRelease = channel === 'prerelease' ? catalog.prerelease : catalog.stable;
+const fallbackRelease = preferredRelease || catalog.stable || catalog.prerelease;
+const recommendedAsset = resolveAsset(fallbackRelease, detectedSpec);
+const platformLabel = buildPlatformLabel(detectedSpec, { kind, os, arch, libc }, lang);
+const recommendation = buildRecommendation({
+  kind,
+  os,
+  arch,
+  libc,
+  source,
+  lang,
+  recommendedAsset,
+  fallbackRelease,
+});
+
+const methods = buildUpdateMethods({
+  lang,
+  kind,
+  os,
+  arch,
+  libc,
+  source,
+  recommendedAsset,
+  fallbackRelease,
+});
+
+function normalizeValue(value: string | null): string {
+  return value?.trim().toLowerCase() || '';
+}
+
+function normalizeChannel(value: string | null): 'stable' | 'prerelease' {
+  return value === 'prerelease' ? 'prerelease' : 'stable';
+}
+
+function normalizeSource(value: string | null): string {
+  const normalized = normalizeValue(value);
+  return normalized || 'unknown';
+}
+
+function resolveSpec(
+  allSpecs: DownloadTargetSpec[],
+  input: { kind: string; os: string; arch: string; libc: string },
+): DownloadTargetSpec | null {
+  const exactMatch = allSpecs.find(
+    (spec) =>
+      spec.kind === input.kind &&
+      spec.os === input.os &&
+      spec.arch === input.arch &&
+      (input.libc ? spec.libc === input.libc : true),
+  );
+  if (exactMatch) {
+    return exactMatch;
+  }
+
+  return (
+    allSpecs.find(
+      (spec) => spec.kind === input.kind && spec.os === input.os && spec.arch === input.arch,
+    ) || null
+  );
+}
+
+function resolveAsset(
+  release: ReleaseSummary | null,
+  spec: DownloadTargetSpec | null,
+): ReleaseAssetSummary | null {
+  if (!release || !spec) {
+    return null;
+  }
+  return release.targets[spec.id] || null;
+}
+
+function buildPlatformLabel(
+  spec: DownloadTargetSpec | null,
+  input: { kind: string; os: string; arch: string; libc: string },
+  _lang: Lang,
+): string {
+  if (spec) {
+    const kindLabel =
+      spec.kind === 'gui'
+        ? 'GUI'
+        : spec.kind === 'luci-app'
+          ? 'LuCI App'
+          : 'CLI';
+    const parts = [kindLabel, spec.os, spec.arch];
+    if (spec.libc) {
+      parts.push(spec.libc);
+    }
+    return parts.join(' / ');
+  }
+
+  const fallback = [input.kind || 'cli', input.os || 'linux', input.arch || 'x86_64'];
+  if (input.libc) {
+    fallback.push(input.libc);
+  }
+  return fallback.join(' / ');
+}
+
+function formatSourceLabel(value: string, lang: Lang): string {
+  const sourceLabels = getLocaleCopy(updatePageCopy, lang).sourceLabels;
+  return (value in sourceLabels ? sourceLabels[value as keyof typeof sourceLabels] : undefined) || value || sourceLabels.unknown;
+}
+
+function buildRecommendation(input: {
+  kind: string;
+  os: string;
+  arch: string;
+  libc: string;
+  source: string;
+  lang: Lang;
+  recommendedAsset: ReleaseAssetSummary | null;
+  fallbackRelease: ReleaseSummary | null;
+}) {
+  const assetUrl = input.recommendedAsset?.browserDownloadUrl || '';
+  const releaseUrl = input.fallbackRelease?.htmlUrl || catalog.releasesUrl;
+  const copy = getLocaleCopy(updatePageCopy, input.lang).recommendation;
+  const openwrtDownloadsUrl = new URL(`${getRoute('download', input.lang)}#tab=cli&subtab=openwrt`, requestUrl).toString();
+  const ikuaiDownloadsUrl = new URL(`${getRoute('download', input.lang)}#tab=cli&subtab=ikuai`, requestUrl).toString();
+  const isOpenWrt = input.os === 'openwrt' || input.kind === 'luci-app';
+  const isIkuai = input.os === 'ikuai' || input.source === 'ikuai_ipkg';
+
+  if (input.source === 'docker' || input.source === 'docker_compose') {
+    return {
+      title: copy.dockerTitle,
+      description: copy.dockerDescription,
+      primaryUrl: 'https://hub.docker.com/r/fileuni/fileuni',
+      primaryLabel: 'Docker Hub',
+      secondaryUrl: releaseUrl,
+    };
+  }
+
+  if (isIkuai) {
+    return {
+      title: copy.ikuaiTitle,
+      description: copy.ikuaiDescription,
+      primaryUrl: ikuaiDownloadsUrl,
+      primaryLabel: copy.ikuaiPrimaryLabel,
+      secondaryUrl: releaseUrl,
+    };
+  }
+
+  if (isOpenWrt) {
+    return {
+      title: copy.openwrtTitle,
+      description: copy.openwrtDescription,
+      primaryUrl: openwrtDownloadsUrl,
+      primaryLabel: copy.openwrtPrimaryLabel,
+      secondaryUrl: releaseUrl,
+    };
+  }
+
+  if (input.source === 'deb' || input.source === 'rpm' || input.source === 'ipk') {
+    return {
+      title: copy.packageTitle,
+      description: copy.packageDescription,
+      primaryUrl: releaseUrl,
+      primaryLabel: copy.packagePrimaryLabel,
+      secondaryUrl: new URL(getRoute('download', input.lang), requestUrl).toString(),
+    };
+  }
+
+  if (input.kind === 'gui' && input.os === 'linux') {
+    return {
+      title: copy.guiLinuxTitle,
+      description: copy.guiLinuxDescription,
+      primaryUrl: assetUrl || releaseUrl,
+      primaryLabel: copy.openMatchingDownload,
+      secondaryUrl: releaseUrl,
+    };
+  }
+
+  if (input.kind === 'cli') {
+    return {
+      title: copy.cliTitle,
+      description: copy.cliDescription,
+      primaryUrl: assetUrl || releaseUrl,
+      primaryLabel: copy.openMatchingDownload,
+      secondaryUrl: releaseUrl,
+    };
+  }
+
+  return {
+    title: copy.fallbackTitle,
+    description: copy.fallbackDescription,
+    primaryUrl: assetUrl || releaseUrl,
+    primaryLabel: copy.openMatchingDownload,
+    secondaryUrl: releaseUrl,
+  };
+}
+
+function buildUpdateMethods(input: {
+  lang: Lang;
+  kind: string;
+  os: string;
+  arch: string;
+  libc: string;
+  source: string;
+  recommendedAsset: ReleaseAssetSummary | null;
+  fallbackRelease: ReleaseSummary | null;
+}) {
+  const directUrl = input.recommendedAsset?.browserDownloadUrl || input.fallbackRelease?.htmlUrl || catalog.releasesUrl;
+  const unixInstallScriptBase = 'curl -fsSL https://fileuni.com/install.sh | sh';
+  const windowsInstallScriptBase = `powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((Invoke-WebRequest 'https://fileuni.com/install.ps1' -UseBasicParsing).Content))"`;
+  const windowsPreInstallScript = `powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((Invoke-WebRequest 'https://fileuni.com/install.ps1' -UseBasicParsing).Content)) -Channel pre"`;
+  const isOpenWrt = input.os === 'openwrt' || input.kind === 'luci-app';
+  const isIkuai = input.os === 'ikuai' || input.source === 'ikuai_ipkg';
+  const openwrtInstallScriptBase = `${unixInstallScriptBase} -s -- --${input.kind === 'luci-app' ? 'with-luci' : 'without-luci'}`;
+  const openwrtPreInstallScript = `${unixInstallScriptBase} -s -- --channel pre --${input.kind === 'luci-app' ? 'with-luci' : 'without-luci'}`;
+  const installScriptBase =
+    input.os === 'windows'
+      ? windowsInstallScriptBase
+      : isOpenWrt
+        ? openwrtInstallScriptBase
+        : unixInstallScriptBase;
+  const preInstallScript =
+    input.os === 'windows'
+      ? windowsPreInstallScript
+      : isOpenWrt
+        ? openwrtPreInstallScript
+        : `${unixInstallScriptBase} -s -- --channel pre`;
+  const copy = getLocaleCopy(updatePageCopy, input.lang).methods;
+  const openwrtDownloadsUrl = new URL(`${getRoute('download', input.lang)}#tab=cli&subtab=openwrt`, requestUrl).toString();
+  const ikuaiDownloadsUrl = new URL(`${getRoute('download', input.lang)}#tab=cli&subtab=ikuai`, requestUrl).toString();
+  const methods = [
+    {
+      key: 'direct',
+      title: copy.directTitle,
+      body: copy.directBody,
+      command: '',
+      href: directUrl,
+    },
+    {
+      key: 'install-script',
+      title: copy.installScriptTitle,
+      body: copy.installScriptBody,
+      command: input.fallbackRelease?.channel === 'prerelease' ? preInstallScript : installScriptBase,
+      href: input.os === 'windows' ? 'https://fileuni.com/install.ps1' : 'https://fileuni.com/install.sh',
+    },
+    {
+      key: 'docker',
+      title: 'Docker',
+      body: copy.dockerBody,
+      command: 'docker pull fileuni/fileuni:latest\n\ndocker stop fileuni && docker rm fileuni\n\ndocker run -d --name fileuni -p 19000:19000 -v ./runtime:/var/lib/fileuni fileuni/fileuni:latest --runtime-dir /var/lib/fileuni',
+      href: 'https://hub.docker.com/r/fileuni/fileuni',
+    },
+    {
+      key: 'docker-compose',
+      title: copy.dockerComposeTitle,
+      body: copy.dockerComposeBody,
+      command: 'docker compose pull\n\ndocker compose up -d',
+      href: new URL(`${getRoute('download', input.lang)}#tab=docker`, requestUrl).toString(),
+    },
+    {
+      key: 'package-manager',
+      title: isIkuai ? copy.ikuaiAppMarketTitle : copy.packageManagerTitle,
+      body: isIkuai ? copy.ikuaiAppMarketBody : copy.packageManagerBody,
+      command: isIkuai
+        ? '1. Download the matching FileUni iKuai `.ipkg` package\n2. Applications -> App Store -> Local installation\n3. Upload the package, then click Install and start'
+        : isOpenWrt
+          ? 'OpenWrt CLI only: opkg update && opkg install ./fileuni.ipk\nOpenWrt CLI + LuCI: opkg update && opkg install ./fileuni.ipk ./luci-app-fileuni.ipk'
+          : 'Debian/Ubuntu: sudo apt install --only-upgrade fileuni\nRHEL/Fedora: sudo dnf upgrade fileuni\nOpenWrt/Entware: opkg update && opkg upgrade fileuni',
+      href: isIkuai ? ikuaiDownloadsUrl : isOpenWrt ? openwrtDownloadsUrl : input.fallbackRelease?.htmlUrl || catalog.releasesUrl,
+    },
+    {
+      key: 'node-global',
+      title: copy.nodeGlobalTitle,
+      body: copy.nodeGlobalBody,
+      command: 'npm install -g fileuni\nbun add -g fileuni\npnpm add -g fileuni',
+      href: 'https://www.npmjs.com/package/fileuni',
+    },
+  ];
+
+  return methods.map((method) => ({
+    ...method,
+    highlighted:
+      (input.source === 'unknown' && method.key === 'direct') ||
+      (input.source === 'docker' && method.key === 'docker') ||
+      (input.source === 'docker_compose' && method.key === 'docker-compose') ||
+      ((isIkuai || input.source === 'ikuai_ipkg') && method.key === 'package-manager') ||
+      ((input.source === 'deb' || input.source === 'rpm' || input.source === 'ipk') &&
+        method.key === 'package-manager') ||
+      ((input.source === 'install_script' || input.source === 'standalone' || input.source === 'appimage') &&
+        (method.key === 'install-script' || method.key === 'direct')),
+  }));
+}
+---
+
+<section class="relative overflow-hidden py-20 md:py-28">
+  <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.16),transparent_48%),linear-gradient(to_bottom,rgba(59,130,246,0.06),transparent)]"></div>
+  <div class="container mx-auto px-4">
+    <div class="max-w-5xl">
+      <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+        {t.badge.map((item) => (
+          <span>{item}</span>
+        ))}
+      </div>
+      <h1 class="max-w-3xl text-4xl font-black tracking-tight md:text-6xl">{t.title}</h1>
+      <p class="mt-5 max-w-3xl text-base leading-7 text-muted-foreground md:text-lg">
+        {t.subtitle}
+      </p>
+
+      <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-border bg-background/70 px-4 py-4 backdrop-blur-sm">
+          <div class="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{t.summaryTitle}</div>
+          <div class="mt-2 text-sm font-black">{platformLabel}</div>
+        </div>
+        <div class="rounded-2xl border border-border bg-background/70 px-4 py-4 backdrop-blur-sm">
+          <div class="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{t.channelLabel}</div>
+          <div class="mt-2 text-sm font-black">{channel}</div>
+        </div>
+        <div class="rounded-2xl border border-border bg-background/70 px-4 py-4 backdrop-blur-sm">
+          <div class="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{t.currentVersionLabel}</div>
+          <div class="mt-2 text-sm font-black font-mono">{currentVersion || t.unknown}</div>
+        </div>
+        <div class="rounded-2xl border border-border bg-background/70 px-4 py-4 backdrop-blur-sm">
+          <div class="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{t.latestVersionLabel}</div>
+          <div class="mt-2 text-sm font-black font-mono">{latestVersion || fallbackRelease?.version || t.unknown}</div>
+        </div>
+        <div class="rounded-2xl border border-border bg-background/70 px-4 py-4 backdrop-blur-sm">
+          <div class="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{t.sourceLabel}</div>
+          <div class="mt-2 text-sm font-black">{formatSourceLabel(source, lang)}</div>
+        </div>
+      </div>
+
+      <div class="mt-8 rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-7 shadow-sm">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div class="max-w-3xl">
+            <div class="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-300">{t.bestMatchTitle}</div>
+            <h2 class="mt-3 text-2xl font-black tracking-tight">{recommendation.title}</h2>
+            <p class="mt-3 text-sm leading-7 text-muted-foreground">{recommendation.description}</p>
+          </div>
+          <div class="flex flex-col gap-3 lg:min-w-56">
+            <a href={recommendation.primaryUrl} target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-700">
+              {recommendation.primaryLabel}
+            </a>
+            <a href={recommendation.secondaryUrl} target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+              {t.releasePage}
+            </a>
+            <a href={getRoute('download', lang)} class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+              {t.downloadPage}
+            </a>
+          </div>
+        </div>
+        <p class="mt-5 text-sm leading-6 text-muted-foreground">{t.autoNote}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-28">
+  <div class="container mx-auto px-4">
+    <div class="mb-8 flex items-center justify-between gap-4">
+      <div>
+        <h2 class="text-3xl font-black tracking-tight">{t.allMethodsTitle}</h2>
+      </div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      {methods.map((method) => (
+        <article class:list={[
+          'min-w-0 rounded-3xl border bg-card p-6 shadow-sm transition-colors',
+          method.highlighted ? 'border-primary/40 ring-1 ring-primary/15' : 'border-border',
+        ]}>
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-xl font-black tracking-tight">{method.title}</h3>
+              <p class="mt-3 text-sm leading-7 text-muted-foreground">{method.body}</p>
+            </div>
+            {method.highlighted && (
+              <span class="rounded-full bg-primary px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-primary-foreground">
+                {t.recommendedBadge}
+              </span>
+            )}
+          </div>
+
+          {method.command && (
+            <pre class="mt-5 min-w-0 max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-2xl border border-border bg-muted/30 p-4 font-mono text-sm leading-6 text-foreground"><code>{method.command}</code></pre>
+          )}
+
+          <div class="mt-5">
+            <a href={method.href} target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-5 py-3 text-sm font-bold transition hover:bg-muted">
+              {t.openRelatedPage}
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

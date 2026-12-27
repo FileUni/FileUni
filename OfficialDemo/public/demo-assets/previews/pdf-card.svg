@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" rx="32" fill="#0F172A"/>
+  <rect x="72" y="72" width="1136" height="656" rx="24" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <rect x="140" y="128" width="168" height="216" rx="20" fill="#7F1D1D"/>
+  <text x="224" y="250" fill="#F8FAFC" font-size="72" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">PDF</text>
+  <text x="392" y="214" fill="#F8FAFC" font-size="56" font-family="Arial, sans-serif" font-weight="700">Demo Preview</text>
+  <text x="392" y="292" fill="#CBD5E1" font-size="30" font-family="Arial, sans-serif">Static preview image for the official demo.</text>
+  <text x="392" y="346" fill="#CBD5E1" font-size="30" font-family="Arial, sans-serif">Use download to inspect the original bundled PDF.</text>
+  <rect x="392" y="420" width="720" height="36" rx="18" fill="#1E293B"/>
+  <rect x="392" y="492" width="640" height="24" rx="12" fill="#1E293B"/>
+  <rect x="392" y="544" width="676" height="24" rx="12" fill="#1E293B"/>
+  <rect x="392" y="596" width="590" height="24" rx="12" fill="#1E293B"/>
+</svg>

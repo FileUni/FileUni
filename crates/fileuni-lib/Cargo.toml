@@ -1,0 +1,101 @@
+[package]
+name = "fileuni-lib"
+version = "0.1.13"
+edition = "2024"
+description = "FileUni shared library for CLI and GUI applications"
+
+[dependencies]
+
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+semver = "1"
+
+
+thiserror = "2"
+anyhow = "1"
+sea-orm = "1"
+
+
+log = "0.4"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+
+service-manager = "0.8"
+
+
+axum = "0.8"
+tower-http = { version = "0.6", features = ["cors"] }
+
+
+chrono = { version = "0.4", features = ["serde"] }
+
+
+sysinfo = "0.33"
+
+
+uuid = { version = "1.19.0", features = ["v7"] }
+
+
+notify-rust = { version = "4", optional = true }
+
+
+yh-config-aggregator = { path = "../yh-config-aggregator" }
+yh-config-infra = { path = "../yh-config-infra" }
+yh-console-log = { path = "../yh-console-log" }
+yh-api-middlewares = { path = "../yh-api-middlewares" }
+yh-database = { path = "../yh-database" }
+yh-response = { path = "../yh-response" }
+yh-user-center = { path = "../yh-user-center" }
+yh-file-manager-serv-api = { path = "../yh-file-manager-serv-api" }
+yh-file-manager-serv-ftp = { path = "../yh-file-manager-serv-ftp" }
+yh-file-manager-serv-sftp = { path = "../yh-file-manager-serv-sftp" }
+yh-file-manager-serv-s3 = { path = "../yh-file-manager-serv-s3" }
+yh-file-manager-serv-webdav = { path = "../yh-file-manager-serv-webdav" }
+yh-filemanager-vfs-storage-hub = { path = "../yh-filemanager-vfs-storage-hub" }
+yh-task-registry = { path = "../yh-task-registry" }
+yh-fast-kv-storage-hub = { path = "../yh-fast-kv-storage-hub" }
+yh-journal-log = { path = "../yh-journal-log" }
+yh-safeaccess-guard = { path = "../yh-safeaccess-guard" }
+yh-extension-manager-v2 = { path = "../yh-extension-manager-v2" }
+yh-internal-notify = { path = "../yh-internal-notify" }
+yh-system = { path = "../yh-system" }
+yh-captcha-code = { path = "../yh-captcha-code" }
+yh-external-process-manager = { path = "../yh-external-process-manager" }
+yh-system-backup = { path = "../yh-system-backup" }
+yh-externalize-net = { path = "../yh-externalize-net" }
+yh-rust-crypto = { path = "../yh-rust-crypto" }
+yh-zerotier-embedded = { path = "../yh-zerotier-embedded" }
+futures = "0.3"
+tower = "0.5"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots-no-provider"] }
+
+
+utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
+
+
+rust-embed = { version = "8", features = ["axum", "debug-embed"] }
+mime_guess = "2"
+
+
+base64 = "0.22"
+toml = { workspace = true }
+toml_edit = "0.22.22"
+
+[features]
+default = []
+desktop = ["notify-rust"]
+mobile = []
+allocator-mimalloc = []
+allocator-jemalloc = []
+libzt-runtime = ["yh-zerotier-embedded/libzt-runtime"]
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+rust.unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tarpaulin_include)"] }

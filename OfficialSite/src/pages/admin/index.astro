@@ -1,0 +1,49 @@
+---
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import AdminDashboardApp from '../../components/AdminDashboardApp';
+import { getUserIdFromSessionToken, type Env } from '../../lib/auth';
+import { getAuthUrl, getRoute } from '../../i18n/routing';
+import { parseLangPreference } from '../../i18n/preferences';
+
+
+const env = (Astro.locals as any).runtime.env as Env;
+const sessionToken = Astro.cookies.get('auth_token')?.value;
+const lang = parseLangPreference(Astro.cookies.get('lang')?.value) || 'en';
+const userId = sessionToken ? await getUserIdFromSessionToken(env, sessionToken) : null;
+
+
+if (!userId) {
+  Astro.response.status = 302;
+  Astro.response.headers.set('Location', getAuthUrl('login', lang));
+  return;
+}
+
+const user: any = await env.DB.prepare("SELECT role, username FROM users WHERE id = ?").bind(userId).first();
+if (!user || user.role !== 'admin') {
+  Astro.response.status = 302;
+  Astro.response.headers.set('Location', getRoute('home', lang));
+  return;
+}
+
+---
+
+<Layout title={({ en: 'Admin Portal', 'zh-CN': '管理后台', 'zh-Hant': '管理後台', es: 'Portal de administración', de: 'Admin-Portal', fr: 'Portail admin', ru: 'Админ-портал', ja: '管理ポータル' } as const)[lang]}>
+  <div class="bg-muted/10 min-h-screen">
+     <AdminDashboardApp client:only="react" user={user} />
+  </div>
+</Layout>
+
+<style is:global>
+
+  body > header:first-of-type,
+  body > footer:first-of-type {
+    display: none !important;
+  }
+
+  body > main:first-of-type {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+</style>

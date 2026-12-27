@@ -1,0 +1,95 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/cli",
+    "apps/gui",
+    "apps/integration-tests",
+    "crates/yh-password-hash",
+    "crates/yh-fast-kv-storage-hub",
+    "crates/yh-config-infra",
+    "crates/yh-config-aggregator",
+    "crates/yh-console-log",
+    "crates/yh-database",
+    "crates/yh-file-manager-serv-api",
+    "crates/yh-file-manager-serv-s3",
+    "crates/yh-file-manager-serv-webdav",
+    "crates/yh-file-manager-serv-ftp",
+    "crates/yh-file-manager-serv-sftp",
+    "crates/yh-filemanager-vfs-storage-hub",
+    "crates/yh-api-middlewares",
+    "crates/yh-response",
+    "crates/yh-captcha-code",
+    "crates/yh-user-center",
+    "crates/yh-external-process-manager",
+    "crates/yh-task-registry",
+    "crates/yh-journal-log",
+    "crates/yh-outbound-pusher",
+    "crates/yh-safeaccess-guard",
+    "crates/yh-internal-notify",
+    "crates/yh-system",
+    "crates/yh-system-backup",
+    "crates/yh-externalize-net",
+    "crates/yh-extension-manager-v2",
+    "crates/yh-rust-crypto",
+    "crates/yh-tauri-storage-picker",
+    "crates/yh-zerotier-embedded",
+    "crates/fileuni-lib",
+]
+
+[workspace.metadata.dist]
+cargo-dist-version = "0.28.0"
+allow-dirty = ["ci"]
+precise-builds = true
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+debug=0
+[profile.dist]
+inherits = "release"
+
+[profile.dev]
+opt-level = 0
+codegen-units = 256
+debug = 0
+overflow-checks = false
+
+[profile.dev.package."*"]
+opt-level = 2
+codegen-units = 256
+
+[profile.test]
+opt-level = 1
+codegen-units = 256
+debug = 1
+incremental = true
+
+[profile.bench]
+inherits = "release"
+debug = 0
+
+[workspace.dependencies]
+tokio-test = "0.4.4"
+tempfile = "3.24"
+mockall = "0.13"
+toml = "0.9.11"
+
+[workspace.lints.rust]
+unused_imports = "warn"
+dead_code = "warn"
+unused_variables = "warn"
+unused_extern_crates = "warn"
+
+[patch.crates-io]
+libzt = { path = "crates/libzt" }

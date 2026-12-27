@@ -1,0 +1,6 @@
+FileUni Official Demo
+
+This document is bundled directly inside OfficialDemo.
+It exists to demonstrate office preview without external object storage.
+
+The demo backend is fully simulated on Cloudflare Workers.

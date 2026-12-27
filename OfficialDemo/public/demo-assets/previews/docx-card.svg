@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" rx="32" fill="#0F172A"/>
+  <rect x="72" y="72" width="1136" height="656" rx="24" fill="#F8FAFC"/>
+  <rect x="116" y="116" width="120" height="148" rx="20" fill="#1D4ED8"/>
+  <text x="176" y="205" fill="#EFF6FF" font-size="52" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">DOCX</text>
+  <text x="284" y="176" fill="#0F172A" font-size="52" font-family="Arial, sans-serif" font-weight="700">Bundled Office Sample</text>
+  <rect x="284" y="248" width="812" height="30" rx="15" fill="#CBD5E1"/>
+  <rect x="284" y="304" width="764" height="24" rx="12" fill="#E2E8F0"/>
+  <rect x="284" y="352" width="806" height="24" rx="12" fill="#E2E8F0"/>
+  <rect x="284" y="400" width="730" height="24" rx="12" fill="#E2E8F0"/>
+  <rect x="116" y="476" width="980" height="172" rx="18" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="152" y="542" fill="#1D4ED8" font-size="30" font-family="Arial, sans-serif" font-weight="700">Demo fallback preview</text>
+  <text x="152" y="594" fill="#334155" font-size="26" font-family="Arial, sans-serif">The original document is bundled in OfficialDemo and can still be downloaded.</text>
+</svg>

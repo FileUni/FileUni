@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" rx="32" fill="#0B1020"/>
+  <rect x="72" y="72" width="1136" height="656" rx="24" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="136" y="186" fill="#A78BFA" font-size="44" font-family="Arial, sans-serif" font-weight="700">LaTeX Demo</text>
+  <text x="136" y="252" fill="#E2E8F0" font-size="32" font-family="Arial, sans-serif">Preview is not rendered in the demo runtime.</text>
+  <text x="136" y="304" fill="#94A3B8" font-size="28" font-family="Arial, sans-serif">Cloudflare demo mode does not provide local TeX toolchain rendering.</text>
+  <rect x="136" y="376" width="1008" height="280" rx="20" fill="#020617" stroke="#1E293B"/>
+  <text x="176" y="452" fill="#F8FAFC" font-size="28" font-family="monospace">\documentclass{article}</text>
+  <text x="176" y="502" fill="#F8FAFC" font-size="28" font-family="monospace">\begin{document}</text>
+  <text x="176" y="552" fill="#93C5FD" font-size="28" font-family="monospace">E = mc^2</text>
+  <text x="176" y="602" fill="#F8FAFC" font-size="28" font-family="monospace">\end{document}</text>
+</svg>

@@ -1,0 +1,418 @@
+---
+import {
+  BriefcaseBusiness,
+  Box,
+  CheckCheck,
+  ChevronRight,
+  Cloud,
+  Compass,
+  DatabaseBackup,
+  Download,
+  EyeOff,
+  FileEdit,
+  FileSpreadsheet,
+  FileText,
+  Filter,
+  FlaskConical,
+  Fingerprint,
+  GitBranch,
+  Globe,
+  Layers3,
+  Lock,
+  Mail,
+  MessageSquare,
+  PlayCircle,
+  Presentation,
+  Server,
+  Share2,
+  ShieldCheck,
+  Sigma,
+  Smartphone,
+  TimerReset,
+  UsersRound,
+  Zap,
+} from 'lucide-react';
+
+import { getDocsUrl, type Lang } from '../i18n/routing';
+import { featuresPageCopy } from '../i18n/home-sections';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props as Props;
+const copy = featuresPageCopy[lang];
+
+const officePreviewItems = [
+  { Icon: FileText, label: copy.level3.officePreviewLabels?.[0] ?? 'Docs', accent: 'text-sky-700 ring-sky-500/15 bg-sky-500/8' },
+  { Icon: FileSpreadsheet, label: copy.level3.officePreviewLabels?.[1] ?? 'Sheets', accent: 'text-emerald-700 ring-emerald-500/15 bg-emerald-500/8' },
+  { Icon: Presentation, label: copy.level3.officePreviewLabels?.[2] ?? 'Slides', accent: 'text-amber-700 ring-amber-500/15 bg-amber-500/8' },
+];
+const sloganSections = copy.trust.sloganDesc
+  .split('\n\n')
+  .map((section) => {
+    const [title, ...rest] = section.split('\n');
+    return {
+      title: (title || '').trim(),
+      body: rest.join(' ').trim(),
+    };
+  })
+  .filter((section) => section.title.length > 0);
+const hasStructuredSlogan = sloganSections.some((section) => section.body.length > 0);
+const trustDescriptionSections = copy.trust.description
+  .split('\n\n')
+  .map((section) => section.trim())
+  .filter((section) => section.length > 0);
+const trustInfoCards = trustDescriptionSections.slice(0, 2).map((section) => {
+  const separatorIndex = section.includes('：') ? section.indexOf('：') : section.indexOf(':');
+  if (separatorIndex === -1) {
+    return { title: '', body: section };
+  }
+
+  return {
+    title: section.slice(0, separatorIndex).trim(),
+    body: section.slice(separatorIndex + 1).trim(),
+  };
+});
+const trustClosingLine = trustDescriptionSections[2] ?? '';
+const hasStructuredTrust = trustInfoCards.length > 0 && trustInfoCards.some((section) => section.title.length > 0);
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const getEmphasisParts = (text: string, terms?: string[]) => {
+  if (!terms || terms.length === 0) {
+    return [{ text, emphasized: false }];
+  }
+
+  const escapedTerms = [...terms].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const pattern = new RegExp(`(${escapedTerms.join('|')})`, 'g');
+
+  return text
+    .split(pattern)
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      text: part,
+      emphasized: terms.includes(part),
+    }));
+};
+---
+
+<div id="features" class="scroll-mt-24 space-y-24 pb-24 md:space-y-32 md:pb-32">
+
+  <section>
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+      {(copy.level1.title || copy.level1.description) && (
+        <div class="mb-10 text-center md:mb-12">
+          {copy.level1.title && (
+            <h2 class="mb-4 text-3xl font-extrabold tracking-tight sm:text-4xl text-balance">{copy.level1.title}</h2>
+          )}
+          {copy.level1.description && (
+            <p class="mx-auto max-w-3xl text-lg text-muted-foreground md:text-xl leading-relaxed text-balance">{copy.level1.description}</p>
+          )}
+        </div>
+      )}
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2 md:gap-8 xl:grid-cols-4">
+        {copy.level1.cards.map((card, i) => {
+          const isPrimary = i === 0;
+          const isSyncFeatured = i === 2;
+          return (
+            <div class:list={[
+              'group relative overflow-hidden rounded-[2rem] p-8 sm:p-10 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl',
+              isPrimary
+                ? 'border border-primary/20 bg-gradient-to-br from-primary/10 via-blue-500/5 to-background text-foreground shadow-md hover:bg-background hover:border-primary/30 hover:shadow-primary/10'
+                : isSyncFeatured
+                  ? 'border border-sky-500/20 bg-gradient-to-br from-sky-500/10 via-background/80 to-primary/5 backdrop-blur-sm hover:bg-background hover:border-sky-500/30 hover:shadow-sky-500/10 text-foreground'
+                  : 'border border-border/50 bg-background/40 backdrop-blur-sm hover:bg-background hover:border-primary/20 text-foreground'
+            ]}>
+              {!isPrimary && (
+                <div class="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+              )}
+              {(isPrimary || isSyncFeatured) && (
+                <div class="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"></div>
+              )}
+              <div class="relative z-10">
+                <div class:list={[
+                  'mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-500 group-hover:scale-110 group-hover:shadow-lg',
+                  isPrimary
+                    ? 'bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm group-hover:shadow-primary/15'
+                    : isSyncFeatured
+                      ? 'bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/25 shadow-sm group-hover:shadow-sky-500/20'
+                    : 'bg-gradient-to-br from-primary/10 to-primary/5 text-primary ring-1 ring-primary/20 group-hover:shadow-primary/20'
+                ]}>
+                  {i === 0 ? <Smartphone className="h-6 w-6" /> : i === 1 ? <Zap className="h-6 w-6" /> : i === 2 ? <Cloud className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
+                </div>
+                <h3 class="mb-4 text-xl font-bold tracking-tight">{card.title}</h3>
+                <p class:list={[
+                  'text-sm leading-relaxed text-balance',
+                  isPrimary ? 'text-foreground/80' : 'text-muted-foreground'
+                ]}>{card.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-8 md:mt-12">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+
+
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-500/10 via-primary/5 to-transparent border border-primary/20 p-5 sm:p-6 transition-all duration-300 hover:bg-primary/5 hover:border-primary/30 flex flex-col justify-center">
+          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(37,99,235,0.1),_transparent_50%)]"></div>
+          <div class="relative z-10">
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight mb-4 text-balance text-foreground">
+              {copy.trust.sloganTitle}
+            </h2>
+            {hasStructuredSlogan ? (
+              <div class="space-y-3">
+                {sloganSections.map((section, i) => {
+                  return (
+                    <div class="flex gap-3 rounded-2xl border border-primary/15 bg-background/55 px-3.5 py-3 shadow-sm backdrop-blur-sm">
+                      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                        {i === 0 ? <Layers3 className="h-4.5 w-4.5" /> : i === 1 ? <FlaskConical className="h-4.5 w-4.5" /> : <BriefcaseBusiness className="h-4.5 w-4.5" />}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold leading-6 text-foreground">{section.title}</div>
+                        {section.body && (
+                          <p class="mt-0.5 text-sm leading-6 text-muted-foreground">{section.body}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p class="text-sm sm:text-base text-muted-foreground leading-relaxed text-balance whitespace-pre-line">
+                {copy.trust.sloganDesc}
+              </p>
+            )}
+          </div>
+        </div>
+
+
+        <div class="relative overflow-hidden rounded-3xl bg-secondary/30 border border-border p-5 sm:p-6 transition-all duration-300 hover:bg-secondary/50 flex flex-col justify-center">
+          <div class="relative z-10">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="flex items-center justify-center rounded-xl bg-background shadow-sm border border-border p-2 text-foreground">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-balance">
+                {copy.trust.title}
+              </h2>
+            </div>
+            {hasStructuredTrust ? (
+              <div class="space-y-3 mb-4">
+                {trustInfoCards.map((section, i) => {
+                  return (
+                    <div class="rounded-2xl border border-border/60 bg-background/70 px-4 py-3.5 shadow-sm backdrop-blur-sm">
+                      <div class="mb-2 flex items-center gap-2">
+                        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                          {i === 0 ? <Fingerprint className="h-4 w-4" /> : <GitBranch className="h-4 w-4" />}
+                        </div>
+                        {section.title && (
+                          <span class="text-sm font-bold tracking-tight text-foreground">{section.title}</span>
+                        )}
+                      </div>
+                      <p class="text-sm leading-6 text-muted-foreground">
+                        {section.body}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p class="text-sm sm:text-base text-muted-foreground leading-relaxed text-balance whitespace-pre-line mb-5">
+                {copy.trust.description}
+              </p>
+            )}
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              {trustClosingLine && (
+                <div class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3.5 py-2 text-sm font-medium tracking-tight text-foreground/85 shadow-sm">
+                  <CheckCheck className="h-4 w-4 text-primary" />
+                  <span>{trustClosingLine}</span>
+                </div>
+              )}
+              <a href="https://github.com/FileUni/" target="_blank" class="inline-flex items-center gap-2 text-xs font-bold text-foreground bg-background hover:bg-primary/5 hover:text-primary border border-border hover:border-primary/20 px-4 py-2 rounded-full transition-all shadow-sm w-fit shrink-0">
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="h-3.5 w-3.5 fill-current">
+                  <path d="M12 .5C5.65.5.5 5.66.5 12.02c0 5.1 3.3 9.42 7.88 10.94.58.1.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.69 1.26 3.35.97.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.03 11.03 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.43-2.69 5.4-5.25 5.68.41.36.78 1.08.78 2.19 0 1.58-.01 2.86-.01 3.25 0 .31.21.67.8.56a11.52 11.52 0 0 0 7.87-10.94C23.5 5.66 18.35.5 12 .5Z" />
+                </svg>
+                {copy.trust.githubText}
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+      <div class="relative overflow-hidden rounded-[2.5rem] border border-primary/20 bg-gradient-to-br from-blue-600/20 via-primary/10 to-cyan-500/5 p-8 sm:p-10 text-foreground shadow-lg shadow-primary/10 transition-all duration-500 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/15">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(37,99,235,0.14),_transparent_42%)]"></div>
+        <div class="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
+          <div class="flex-1 text-left">
+            <div class="mb-4 inline-flex items-center rounded-full border border-primary/25 bg-white/55 px-3 py-1 text-xs font-semibold tracking-wide text-primary shadow-sm backdrop-blur-md">
+              {copy.level2.badge}
+            </div>
+            <h2 class="mb-4 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl text-balance">{copy.level2.title}</h2>
+            <p class="max-w-3xl text-base sm:text-lg leading-relaxed text-foreground/80 text-balance">{copy.level2.description}</p>
+          </div>
+          <div class="shrink-0 w-full lg:w-auto">
+            <a
+              href={getDocsUrl('nextcloud-compatibility/', lang)}
+              class="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-primary shadow-lg shadow-primary/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:bg-white/95 focus:ring-4 focus:ring-white/40 active:scale-95"
+            >
+              {copy.level2.cta} <ChevronRight className="h-4 w-4" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-muted/30 py-24 sm:py-32 rounded-[3rem] mx-2 sm:mx-6 lg:mx-8">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+      <div class="mb-12 text-center md:mb-16">
+        <h2 class="mb-6 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl text-balance">{copy.level3.title}</h2>
+        {copy.level3.description && (
+          <p class="mx-auto max-w-3xl text-lg text-muted-foreground md:text-xl leading-relaxed text-balance">{copy.level3.description}</p>
+        )}
+      </div>
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 md:gap-8">
+        {copy.level3.cards.map((card, i) => {
+          const isPrimary = i === 0;
+          const isSecondary = i === 1;
+          return (
+            <div class:list={[
+              'group relative overflow-hidden rounded-[2rem] p-8 sm:p-10 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl',
+              isPrimary
+                ? 'md:col-span-2 lg:col-span-2 border border-blue-500/14 bg-gradient-to-br from-blue-500/8 via-background/84 to-background text-foreground shadow-md shadow-blue-500/6 hover:border-blue-500/22 hover:shadow-lg hover:shadow-blue-500/10'
+                : isSecondary
+                  ? 'border border-blue-500/35 bg-gradient-to-br from-blue-500/18 via-background/82 to-indigo-500/12 shadow-xl shadow-blue-500/12 hover:bg-background hover:border-blue-500/45 hover:shadow-blue-500/24'
+                : 'border border-border/50 bg-background/60 backdrop-blur-sm shadow-sm hover:bg-background',
+            ]}>
+              {(isPrimary || isSecondary) && (
+                <div class="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/45 to-transparent"></div>
+              )}
+              {!isPrimary && (
+                <div class="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+              )}
+              <div class="relative z-10">
+                <div class:list={[
+                  'mb-6 inline-flex items-center justify-center rounded-2xl transition-all duration-500 group-hover:scale-110 group-hover:shadow-lg',
+                  isPrimary
+                    ? 'h-14 w-14 bg-blue-500/8 text-blue-700 ring-1 ring-blue-500/16 shadow-sm group-hover:shadow-blue-500/10'
+                    : isSecondary
+                      ? 'h-16 px-4 bg-gradient-to-br from-blue-500/16 to-indigo-500/10 text-blue-700 ring-1 ring-blue-500/30 shadow-md group-hover:shadow-blue-500/22'
+                      : 'h-14 w-14 bg-gradient-to-br from-blue-500/10 to-cyan-500/5 text-blue-600 ring-1 ring-blue-500/20 group-hover:shadow-blue-500/20',
+                ]}>
+                  {isSecondary ? (
+                    <div class="flex items-center gap-2">
+                      {officePreviewItems.map(({ Icon: OfficeIcon, label, accent }) => (
+                        <div class:list={[
+                          'flex h-10 items-center gap-1.5 rounded-xl px-2.5 ring-1 shadow-sm backdrop-blur-sm',
+                          accent,
+                        ]}>
+                          <OfficeIcon className="h-4 w-4" />
+                          <span class="text-[10px] font-bold tracking-tight">{label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : i === 0 ? <FileEdit className="h-7 w-7" /> : i === 1 ? <FileSpreadsheet className="h-7 w-7" /> : i === 2 ? <Sigma className="h-7 w-7" /> : i === 3 ? <Share2 className="h-7 w-7" /> : <Box className="h-7 w-7" />}
+                </div>
+                <h3 class:list={[
+                  'mb-4 font-bold tracking-tight',
+                  isPrimary ? 'text-xl sm:text-2xl' : isSecondary ? 'text-xl sm:text-2xl' : 'text-xl',
+                ]}>
+                  {card.title}
+                </h3>
+                <p class:list={[
+                  'leading-relaxed',
+                  isPrimary ? 'text-foreground/76' : isSecondary ? 'text-foreground/80' : 'text-muted-foreground',
+                ]}>
+                  {getEmphasisParts(card.desc, card.emphasisTerms).map((part) => (
+                    part.emphasized ? (
+                      <span class="font-semibold text-blue-700 decoration-blue-500/40 underline underline-offset-4 dark:text-blue-300">{part.text}</span>
+                    ) : (
+                      part.text
+                    )
+                  ))}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+      <div class="mb-12 text-center md:mb-16">
+        <h2 class="mb-6 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl text-balance">{copy.level4.title}</h2>
+        {copy.level4.description && (
+          <p class="mx-auto max-w-3xl text-lg text-muted-foreground md:text-xl leading-relaxed text-balance">{copy.level4.description}</p>
+        )}
+      </div>
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 md:gap-8">
+        {copy.level4.cards.map((card, i) => {
+          return (
+            <div class="group relative overflow-hidden rounded-[2rem] border border-border/50 bg-background/40 backdrop-blur-sm p-8 sm:p-10 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:bg-background hover:border-emerald-500/20">
+              <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/5 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
+              <div class="relative z-10">
+                <div class="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 text-emerald-600 ring-1 ring-emerald-500/20 transition-all duration-500 group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-emerald-500/20">
+                  {i === 0 ? <ShieldCheck className="h-7 w-7" /> : i === 1 ? <EyeOff className="h-7 w-7" /> : <Lock className="h-7 w-7" />}
+                </div>
+                <h3 class="mb-4 text-xl font-bold tracking-tight">{card.title}</h3>
+                <p class="leading-relaxed text-muted-foreground">{card.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-muted/30 py-20 sm:py-24 rounded-[3rem] mx-2 sm:mx-6 lg:mx-8">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+      <div class="mb-12 text-center md:mb-16">
+        <h2 class="mb-6 text-3xl font-extrabold tracking-tight sm:text-4xl text-balance">{copy.level5.title}</h2>
+        {copy.level5.description && (
+          <p class="mx-auto max-w-3xl text-base text-muted-foreground md:text-lg leading-relaxed text-balance">{copy.level5.description}</p>
+        )}
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-8 gap-y-4 sm:gap-y-6">
+        {copy.level5.cards.map((card, i) => {
+          return (
+            <div class="group flex items-start gap-4 rounded-2xl p-4 transition-colors hover:bg-background/80 hover:shadow-sm sm:p-5 border border-transparent hover:border-border/60">
+              <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all group-hover:scale-105 group-hover:bg-primary group-hover:text-primary-foreground group-hover:shadow-md">
+                {i === 0 ? <PlayCircle className="h-4.5 w-4.5" /> : i === 1 ? <Globe className="h-4.5 w-4.5" /> : i === 2 ? <ShieldCheck className="h-4.5 w-4.5" /> : i === 3 ? <Server className="h-4.5 w-4.5" /> : i === 4 ? <Share2 className="h-4.5 w-4.5" /> : i === 5 ? <Layers3 className="h-4.5 w-4.5" /> : i === 6 ? <Smartphone className="h-4.5 w-4.5" /> : i === 7 ? <Mail className="h-4.5 w-4.5" /> : i === 8 ? <MessageSquare className="h-4.5 w-4.5" /> : i === 9 ? <DatabaseBackup className="h-4.5 w-4.5" /> : i === 10 ? <Filter className="h-4.5 w-4.5" /> : i === 11 ? <TimerReset className="h-4.5 w-4.5" /> : i === 12 ? <UsersRound className="h-4.5 w-4.5" /> : i === 13 ? <Compass className="h-4.5 w-4.5" /> : i === 14 ? <FileEdit className="h-4.5 w-4.5" /> : i === 15 ? <PlayCircle className="h-4.5 w-4.5" /> : <Download className="h-4.5 w-4.5" />}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-[15px] font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">{card.title}</h3>
+                  {card.isBeta && (
+                    <span class="rounded bg-blue-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-blue-600 transition-colors group-hover:bg-blue-500/20">Beta</span>
+                  )}
+                  {card.isPlanned && (
+                    <span class="rounded bg-muted-foreground/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:bg-muted-foreground/20">Planned</span>
+                  )}
+                </div>
+                <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{card.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div class="mt-12 flex items-center justify-center">
+        <div class="inline-flex items-center gap-2 rounded-full border border-border/50 bg-background/50 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+          {copy.level5.moreComing}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

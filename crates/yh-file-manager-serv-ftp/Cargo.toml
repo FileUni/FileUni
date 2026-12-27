@@ -1,0 +1,52 @@
+[package]
+name = "yh-file-manager-serv-ftp"
+version = "0.1.13"
+edition = "2024"
+authors = ["lyndon"]
+description = "Lightweight FTP server implementation directly integrated with VFS"
+
+[dependencies]
+yh-config-infra = { path = "../yh-config-infra" }
+
+tokio = { version = "1.48.0", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "fs"] }
+tokio-util = { version = "0.7.17", features = ["codec", "io"] }
+futures-util = "0.3.31"
+futures = "0.3.31"
+async-trait = "0.1.88"
+
+
+bytes = "1.11.0"
+
+
+thiserror = "2.0.18"
+anyhow = "1.0.100"
+
+
+sea-orm = { version = "1.1.19", default-features = false, features = ["runtime-tokio", "macros"] }
+yh-user-center = { path = "../yh-user-center" }
+yh-safeaccess-guard = { path = "../yh-safeaccess-guard" }
+yh-filemanager-vfs-storage-hub = { path = "../yh-filemanager-vfs-storage-hub" }
+yh-database = { path = "../yh-database" }
+yh-console-log = { path = "../yh-console-log" }
+yh-journal-log = { path = "../yh-journal-log" }
+yh-rust-crypto = { path = "../yh-rust-crypto" }
+
+
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.148"
+toml = { workspace = true }
+once_cell = "1.21.3"
+
+
+chrono = { version = "0.4.43", features = ["serde"] }
+
+rand = "0.8"
+sha1 = "0.10"
+sha2 = "0.10"
+md-5 = "0.10"
+
+
+tracing = "0.1.44"
+
+
+path-clean = "1.0.1"

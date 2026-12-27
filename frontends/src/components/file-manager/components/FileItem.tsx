@@ -1,0 +1,350 @@
+import React from 'react';
+import { useFileStore } from '../store/useFileStore.ts';
+import { getSelectionId, useSelectionStore } from '../store/useSelectionStore.ts';
+import { FileIcon } from './FileIcon.tsx';
+import { FileThumbnail } from './FileThumbnail.tsx';
+import { cn } from '@/lib/utils.ts';
+import type { FileInfo } from '../types/index.ts';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+
+import { AlertTriangle, Cloud, Share2, Zap } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+const COLOR_MAP: Record<number, string> = {
+  1: 'bg-red-500',
+  2: 'bg-orange-500',
+  3: 'bg-yellow-500',
+  4: 'bg-green-500',
+  5: 'bg-blue-500',
+  6: 'bg-cyan-500',
+  7: 'bg-blue-700',
+};
+
+interface FileItemProps {
+  file: FileInfo;
+  onContextMenu: (e: React.MouseEvent, file: FileInfo) => void;
+  onAction?: ((action: string, target: FileInfo | null) => void) | undefined;
+  dragDisabled?: boolean;
+}
+
+
+const StatusIcons = ({ file, mode, className, onAction, shareLabel }: { file: FileInfo, mode: 'grid' | 'list', className?: string, onAction?: ((action: string, target: FileInfo | null) => void) | undefined, shareLabel: string }) => {
+  const isFavorite = file.favorite_color > 0;
+  const isShared = file.has_active_share;
+  const isDirect = file.has_active_direct;
+  const isMountRoot = file.is_mount_root === true;
+  const mountFailed = file.mount_sync_status === 'failed';
+  const favoriteColorClass = isFavorite ? (COLOR_MAP[file.favorite_color] || 'bg-primary') : '';
+
+  if (!isFavorite && !isShared && !isDirect && !isMountRoot) return null;
+
+  if (mode === 'grid') {
+    return (
+      <div className={cn("flex items-center gap-1.5 bg-black/40 backdrop-blur-md px-2 py-1 rounded-full border border-white/5 shadow-lg", className)}>
+        {isMountRoot && <Cloud size={10} className="text-cyan-300" />}
+        {isFavorite && (
+          <div className={cn("w-2 h-2 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.2)]", favoriteColorClass)} />
+        )}
+        {isShared && (
+          <button
+            type="button"
+            className="rounded-full p-0.5 text-primary transition hover:bg-primary/20"
+            onClick={(event) => {
+              event.stopPropagation();
+              onAction?.('share', file);
+            }}
+            title={shareLabel}
+          >
+            <Share2 size={10} className="text-primary" />
+          </button>
+        )}
+        {isDirect && <Zap size={10} className="text-yellow-500" fill="currentColor" />}
+        {isMountRoot && mountFailed && <AlertTriangle size={10} className="text-amber-300" />}
+      </div>
+    );
+  }
+
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      {isMountRoot && <Cloud size={18} className="text-cyan-400 shrink-0" />}
+      {isFavorite && (
+        <div className={cn("w-2 h-2 rounded-full shrink-0 shadow-sm", favoriteColorClass)} />
+      )}
+      {isShared && (
+        <button
+          type="button"
+          className="rounded-lg p-1 text-primary transition hover:bg-primary/10 shrink-0"
+          onClick={(event) => {
+            event.stopPropagation();
+            onAction?.('share', file);
+          }}
+          title={shareLabel}
+        >
+          <Share2 size={18} className="text-primary shrink-0" />
+        </button>
+      )}
+      {isDirect && <Zap size={18} className="text-yellow-500 shrink-0" fill="currentColor" />}
+      {isMountRoot && mountFailed && <AlertTriangle size={18} className="text-amber-400 shrink-0" />}
+    </div>
+  );
+};
+
+export const FileItem = ({ file, onContextMenu, onAction, dragDisabled = false }: FileItemProps) => {
+  const { t } = useTranslation();
+  const store = useFileStore();
+  const { files, highlightedPath, setHighlightedPath } = store;
+  const itemRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (highlightedPath === file.path && itemRef.current) {
+      itemRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const timer = setTimeout(() => setHighlightedPath(null), 3000);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [highlightedPath, file.path, setHighlightedPath]);
+
+  const viewMode = store.getViewMode();
+  const { isSelected, toggleSelection } = useSelectionStore();
+
+  const selectId = getSelectionId(file, store.fmMode);
+  const selected = isSelected(selectId);
+
+  const { attributes, listeners, setNodeRef: setDraggableRef, isDragging } = useDraggable({ id: selectId, data: { file }, disabled: dragDisabled });
+  const { setNodeRef: setDroppableRef, isOver } = useDroppable({ id: selectId, data: { file }, disabled: !file.is_dir });
+
+  const longPressTimer = React.useRef<NodeJS.Timeout | undefined>(undefined);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    longPressTimer.current = setTimeout(() => {
+      onContextMenu(e as unknown as React.MouseEvent, file);
+      if (navigator.vibrate) navigator.vibrate(50);
+    }, 600);
+  };
+
+  const handleTouchEnd = () => longPressTimer.current && clearTimeout(longPressTimer.current);
+
+  const handleClick = (e: React.MouseEvent) => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    e.stopPropagation();
+    const allIds = files.map(f => (store.fmMode === 'shares' && f.id) ? f.id : f.path);
+    toggleSelection(selectId, e.ctrlKey || e.metaKey, e.shiftKey, allIds);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleDoubleClick();
+      return;
+    }
+
+    if (e.key === ' ') {
+      e.preventDefault();
+      const allIds = files.map(f => (store.fmMode === 'shares' && f.id) ? f.id : f.path);
+      toggleSelection(selectId, e.ctrlKey || e.metaKey, e.shiftKey, allIds);
+    }
+  };
+
+  const handleDoubleClick = () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    if (onAction) {
+
+      onAction(file.is_dir ? 'open' : 'properties', file);
+    } else {
+      if (file.is_dir) {
+        store.setFmMode('files');
+        store.setCurrentPath(file.path);
+      } else {
+
+        store.addToRecentFiles(file);
+      }
+    }
+  };
+
+  const setDropRefs = (node: HTMLDivElement | null) => {
+    setDraggableRef(node);
+    setDroppableRef(node);
+    (itemRef as { current: HTMLDivElement | null }).current = node;
+  };
+
+  const isTrash = store.fmMode === 'trash';
+  const isRecent = store.fmMode === 'recent';
+  const isShares = store.fmMode === 'shares';
+  const isFavorites = store.fmMode === 'favorites';
+  const isSearchMode = store.getIsSearchMode();
+
+
+  const isDisappearing = isFavorites && file.favorite_color === 0;
+
+  const displayName = (isTrash && file.original_path) ? file.original_path.split('/').pop() : file.name;
+
+  if (isTrash) {
+    console.log(`[TRASH_TRACE] name=${file.name}, orig=${file.original_path}, path=${file.path}`);
+  }
+
+
+  const getSecondaryInfo = () => {
+    if (isTrash) return file.original_path || '';
+    if (isRecent) return file.path;
+    if (store.fmMode === 'files' && isSearchMode) return file.path;
+
+
+    if (isShares) {
+      const parts = [];
+      if (file.path) parts.push(file.path);
+      if (file.created_at) {
+        const start = new Date(file.created_at).toLocaleDateString();
+        parts.push(`${t('filemanager.shares.startTime') || 'Start'}: ${start}`);
+      }
+      if (file.expire_at) {
+        const end = new Date(file.expire_at).toLocaleDateString();
+        parts.push(`${t('filemanager.shares.expireTime') || 'Expire'}: ${end}`);
+      } else {
+        parts.push(t('filemanager.shares.permanent') || 'Permanent');
+      }
+      return parts.join(' | ');
+    }
+
+    return '';
+  };
+
+  const secondaryInfo = getSecondaryInfo();
+
+  const commonClasses = cn(
+    "transition-all cursor-pointer select-none border touch-none relative group",
+    selected ? "bg-primary/10 border-primary shadow-inner" : "border-transparent",
+    highlightedPath === file.path && "animate-pulse ring-2 ring-primary/50 bg-primary/5 border-primary/30",
+    isOver && file.is_dir ? "bg-primary/20 border-primary scale-[1.02] border-dashed" : "",
+    isDragging && "opacity-30 grayscale blur-[1px]",
+    isDisappearing && "animate-pulse opacity-0 scale-95 translate-x-4 pointer-events-none duration-500"
+  );
+
+  if (viewMode === 'grid') {
+    return (
+      <div
+        ref={setDropRefs} {...attributes} {...listeners}
+        onClick={handleClick} onDoubleClick={handleDoubleClick}
+        onKeyDown={handleKeyDown}
+        onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}
+        onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onContextMenu(e, file); }}
+        role="option"
+        aria-label={displayName || file.name}
+        aria-selected={selected}
+        data-testid="file-item"
+        data-file-content="true"
+        data-file-name={displayName || file.name}
+        data-file-path={file.path}
+        data-select-id={selectId}
+        tabIndex={0}
+        className={cn(
+          "flex flex-col items-center p-3 rounded-3xl min-h-[140px] justify-start text-center",
+          commonClasses,
+          !selected && !isOver && "bg-white/[0.03] hover:border-white/10 hover:bg-white/[0.05]"
+        )}
+      >
+        <StatusIcons file={file} mode="grid" className="absolute top-2 right-2 z-10" onAction={onAction} shareLabel={t('filemanager.actions.share')} />
+
+        <div className="mb-3 mt-2 transform group-hover:scale-110 transition-transform duration-300">
+          {file.is_dir ? (
+            <FileIcon name={displayName || file.name} isDir={file.is_dir} size={48} />
+          ) : (
+            <FileThumbnail file={file} size={64} />
+          )}
+        </div>
+
+        <div className="flex flex-col items-center w-full px-1 min-w-0 flex-1">
+          <span className={cn(
+            "text-sm font-bold truncate w-full px-1",
+            selected ? "text-primary" : "opacity-80 group-hover:opacity-100"
+          )}>
+            {displayName}
+          </span>
+          {file.is_mount_root && (
+              <span className="mt-1 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-black tracking-widest text-cyan-200">
+                {t('filemanager.mounts.rootBadge') || 'Mounted'}
+              </span>
+          )}
+          {secondaryInfo && (
+            <span className="text-[14px] opacity-30 truncate w-full mt-0.5 font-black px-1">
+              {secondaryInfo}
+            </span>
+          )}
+          <div className="mt-auto pt-2 opacity-30 text-sm font-mono">
+            {file.is_dir ? '-' : (file.size / 1024 / 1024).toFixed(1) + ' MB'}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+
+  return (
+    <div
+      ref={setDropRefs}
+      onClick={handleClick} onDoubleClick={handleDoubleClick}
+      onKeyDown={handleKeyDown}
+      onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}
+      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onContextMenu(e, file); }}
+      role="option"
+      aria-label={displayName || file.name}
+      aria-selected={selected}
+      data-testid="file-item"
+      data-file-name={displayName || file.name}
+      data-file-path={file.path}
+      data-select-id={selectId}
+      tabIndex={0}
+      className={cn(
+        "border-b border-white/5",
+        commonClasses,
+        !selected && !isOver && "hover:bg-white/[0.02]"
+      )}
+    >
+      <div
+        {...attributes}
+        {...listeners}
+        data-file-content="true"
+        className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3"
+      >
+        <div className="shrink-0 flex items-center gap-3 min-w-[72px] justify-end">
+          <StatusIcons file={file} mode="list" onAction={onAction} shareLabel={t('filemanager.actions.share')} />
+          {file.is_dir ? (
+            <FileIcon name={displayName || file.name} isDir={file.is_dir} size={24} />
+          ) : (
+            <FileIcon name={displayName || file.name} isDir={false} size={24} />
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <div className={cn("text-sm font-bold truncate", selected ? "text-primary" : "")}>{displayName}</div>
+              {file.is_mount_root && (
+                <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-black tracking-widest text-cyan-300">
+                  {t('filemanager.mounts.rootBadge') || 'Mounted'}
+                </span>
+              )}
+            </div>
+            {secondaryInfo && (
+              <span className="text-sm opacity-20 font-mono truncate max-w-[200px] md:max-w-md">
+                {secondaryInfo}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="w-20 md:w-24 flex flex-col items-end shrink-0">
+          <div className="text-sm font-mono opacity-60">
+            {file.is_dir ? '-' : (file.size / 1024 / 1024).toFixed(2) + ' MB'}
+          </div>
+        </div>
+
+        <div className="w-32 hidden sm:flex flex-col items-end shrink-0">
+          <span className="text-sm font-mono opacity-40">
+            {new Date(file.modified).toLocaleDateString()}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};

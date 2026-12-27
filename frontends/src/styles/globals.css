@@ -1,0 +1,144 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@source "../**/*.{astro,html,js,jsx,ts,tsx}";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222.2 84% 4.9%;
+    --primary: 201 100% 39%;
+    --primary-foreground: 210 40% 98%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --border: 214.3 31.8% 91.4%;
+    --input-background: 210 35% 99.2%;
+    --input-background-hover: 0 0% 100%;
+    --input-background-disabled: 210 24% 96.5%;
+    --input-border: 214 28% 86%;
+    --input-border-hover: 214 24% 78%;
+    --input-border-focus: 201 100% 39%;
+    --input-placeholder: 215 16% 58%;
+    --input-disabled-foreground: 215 14% 57%;
+    --modal-glass-bg: 0 0% 100%;
+    --modal-glass-foreground: 222.2 84% 4.9%;
+    --modal-glass-muted-foreground: 215 22% 30%;
+    --modal-glass-border: 214 28% 88%;
+    --modal-glass-header-bg: 210 33% 99%;
+    --modal-glass-footer-bg: 210 33% 99%;
+    --modal-glass-overlay: 215 25% 10% / 0.38;
+    --modal-glass-close-foreground: 215 16% 42%;
+    --modal-glass-close-hover-bg: 210 40% 96%;
+    --modal-glass-shadow: 15 23 42;
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --safe-area-right: env(safe-area-inset-right, 0px);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-left: env(safe-area-inset-left, 0px);
+    font-size: 16px;
+  }
+
+
+  @supports (padding-top: constant(safe-area-inset-top)) {
+    :root {
+      --safe-area-top: constant(safe-area-inset-top);
+      --safe-area-right: constant(safe-area-inset-right);
+      --safe-area-bottom: constant(safe-area-inset-bottom);
+      --safe-area-left: constant(safe-area-inset-left);
+    }
+  }
+
+  body {
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .dark {
+    --background: 222 47% 4%;
+    --foreground: 210 40% 98%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 12.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --border: 217.2 32.6% 17.5%;
+    --input-background: 221 28% 11%;
+    --input-background-hover: 221 28% 12.5%;
+    --input-background-disabled: 221 18% 15%;
+    --input-border: 217 19% 22%;
+    --input-border-hover: 217 17% 29%;
+    --input-border-focus: 199 89% 48%;
+    --input-placeholder: 215 15% 54%;
+    --input-disabled-foreground: 215 12% 44%;
+    --modal-glass-bg: 222 47% 8%;
+    --modal-glass-foreground: 210 40% 98%;
+    --modal-glass-muted-foreground: 215 20.2% 65.1%;
+    --modal-glass-border: 0 0% 100% / 0.1;
+    --modal-glass-header-bg: 0 0% 100% / 0.03;
+    --modal-glass-footer-bg: 0 0% 100% / 0.02;
+    --modal-glass-overlay: 0 0% 0% / 0.6;
+    --modal-glass-close-foreground: 215 20.2% 65.1%;
+    --modal-glass-close-hover-bg: 0 0% 100% / 0.1;
+    --modal-glass-shadow: 2 6 23;
+  }
+
+  select {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--foreground) / 0.2);
+  }
+
+  option {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+}
+
+@theme {
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.02); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 3s linear infinite;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.4);
+}

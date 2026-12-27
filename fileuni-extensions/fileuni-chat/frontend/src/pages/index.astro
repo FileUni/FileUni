@@ -1,0 +1,970 @@
+---
+const transportModes = ['ws', 'mq', 'ws+p2p', 'mq+p2p'];
+const protocolCommands = [
+  'bootstrap',
+  'validate-config',
+  'capabilities',
+  'transport-policy',
+  'runtime-selection',
+  'ws-handshake',
+  'mqtt-handshake',
+  'webrtc-signal',
+  'nextcloud-capabilities',
+  'rooms-demo',
+  'message-flow-demo',
+  'notification-payload-demo'
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FileUni Chat Plugin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07111f;
+        --panel: rgba(13, 23, 39, 0.9);
+        --panel-strong: rgba(15, 28, 49, 0.96);
+        --text: #e5eefc;
+        --muted: #8fa5c7;
+        --accent: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.14);
+        --border: rgba(148, 163, 184, 0.18);
+        --success: #34d399;
+        --warning: #fbbf24;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(99, 102, 241, 0.22), transparent 30%),
+          radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 25%),
+          linear-gradient(180deg, #07111f 0%, #081120 100%);
+        color: var(--text);
+      }
+      main {
+        max-width: 1480px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      h1, h2, h3, p { margin: 0; }
+      button, input, textarea, select {
+        font: inherit;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: #c7d2fe;
+        font-weight: 700;
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .shell {
+        display: grid;
+        gap: 16px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: start;
+        padding: 20px 22px;
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        background: linear-gradient(145deg, rgba(15, 28, 49, 0.95), rgba(11, 21, 36, 0.92));
+        box-shadow: 0 28px 60px rgba(0, 0, 0, 0.24);
+      }
+      .hero-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .hero-title {
+        font-size: clamp(1.8rem, 3vw, 2.8rem);
+        font-weight: 800;
+      }
+      .hero-subtitle {
+        color: var(--muted);
+        max-width: 52rem;
+        line-height: 1.6;
+      }
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .stat-card {
+        min-width: 160px;
+        padding: 14px 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        background: rgba(99, 102, 241, 0.1);
+      }
+      .stat-label {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .stat-value {
+        margin-top: 6px;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .notice-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .notice {
+        padding: 14px 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        background: rgba(12, 22, 38, 0.8);
+        color: var(--muted);
+        line-height: 1.55;
+      }
+      .notice.warning {
+        border-color: rgba(251, 191, 36, 0.2);
+        background: rgba(120, 74, 12, 0.18);
+        color: #fde68a;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr) 320px;
+        gap: 16px;
+        min-height: calc(100vh - 210px);
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+      }
+      .sidebar,
+      .inspector,
+      .conversation {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .panel-head {
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      }
+      .panel-kicker {
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .panel-title {
+        margin-top: 6px;
+        font-size: 1.08rem;
+        font-weight: 700;
+      }
+      .panel-subtitle {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .panel-body {
+        padding: 16px 18px 18px;
+        overflow: auto;
+        min-height: 0;
+      }
+      .search, select, input, button, textarea {
+        width: 100%;
+        min-height: 42px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: rgba(8, 16, 29, 0.92);
+        color: var(--text);
+        padding: 10px 12px;
+      }
+      .search::placeholder,
+      input::placeholder,
+      textarea::placeholder {
+        color: rgba(143, 165, 199, 0.8);
+      }
+      button {
+        cursor: pointer;
+        transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+      }
+      button:hover {
+        border-color: rgba(99, 102, 241, 0.4);
+        background: rgba(19, 30, 51, 0.96);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      textarea {
+        min-height: 92px;
+        resize: vertical;
+      }
+      .room-search-stack,
+      .search-stack,
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .rooms,
+      .message-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .room-btn {
+        padding: 14px;
+        border-radius: 18px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        background: rgba(10, 18, 31, 0.82);
+        text-align: left;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .room-btn.active {
+        border-color: rgba(99, 102, 241, 0.44);
+        background: rgba(55, 48, 163, 0.22);
+        box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.22);
+      }
+      .room-name-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .room-name {
+        font-weight: 700;
+      }
+      .room-badge {
+        display: inline-flex;
+        min-width: 22px;
+        height: 22px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background: var(--accent);
+        color: white;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .room-preview {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 0.92rem;
+        line-height: 1.45;
+      }
+      .meta {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .conversation-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 14px;
+        align-items: center;
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      }
+      .conversation-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+      .conversation-body {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1;
+      }
+      .message-toolbar {
+        padding: 14px 18px 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .message-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 18px;
+      }
+      .message-card {
+        display: grid;
+        gap: 8px;
+        padding: 14px 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        background: rgba(11, 19, 33, 0.86);
+      }
+      .message-author {
+        font-weight: 700;
+      }
+      .message-content {
+        color: #eef4ff;
+        line-height: 1.6;
+      }
+      .message-meta {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .composer {
+        padding: 16px 18px 18px;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+        background: rgba(9, 16, 28, 0.92);
+      }
+      .composer-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .primary {
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+        border-color: rgba(99, 102, 241, 0.45);
+        color: white;
+        font-weight: 700;
+      }
+      .primary:hover {
+        background: linear-gradient(135deg, #6d71ff, #5549ff);
+      }
+      .inspector-section {
+        display: grid;
+        gap: 12px;
+      }
+      .detail-card {
+        padding: 14px 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        background: rgba(9, 18, 31, 0.84);
+      }
+      .detail-label {
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .detail-value {
+        margin-top: 8px;
+        color: var(--text);
+        line-height: 1.55;
+      }
+      pre {
+        margin: 0;
+        padding: 12px;
+        overflow: auto;
+        font-size: 12px;
+        border-radius: 14px;
+        background: rgba(6, 12, 22, 0.95);
+        color: #bfdbfe;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .protocol-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .protocol-grid code {
+        display: block;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(8, 15, 29, 0.95);
+        color: #bfdbfe;
+      }
+      .mobile-toolbar {
+        display: none;
+        gap: 10px;
+      }
+      @media (max-width: 1120px) {
+        .workspace {
+          grid-template-columns: 280px minmax(0, 1fr);
+        }
+        .inspector {
+          grid-column: 1 / -1;
+        }
+      }
+      @media (max-width: 820px) {
+        main {
+          padding: 14px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+        .notice-row,
+        .workspace,
+        .message-toolbar,
+        .protocol-grid {
+          grid-template-columns: 1fr;
+        }
+        .sidebar,
+        .inspector,
+        .conversation {
+          min-height: auto;
+        }
+        .conversation {
+          order: 1;
+        }
+        .sidebar {
+          order: 2;
+        }
+        .inspector {
+          order: 3;
+        }
+        .message-scroll {
+          max-height: 48vh;
+        }
+        .composer {
+          position: sticky;
+          bottom: 0;
+          z-index: 2;
+          border-radius: 0 0 24px 24px;
+        }
+        .mobile-toolbar {
+          display: flex;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="shell">
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="chip">FileUni Chat</span>
+            <h1 class="hero-title">A chat workspace that finally looks like chat</h1>
+            <p class="hero-subtitle">Browse conversations, open direct rooms, review participants, and send messages without leaving the FileUni shell. The current plugin keeps the protocol and runtime diagnostics available, but the main view now prioritises conversation flow.</p>
+            <div class="hero-meta">
+              <div class="stat-card">
+                <div class="stat-label">Transport modes</div>
+                <div class="stat-value">{transportModes.join(' / ')}</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Runtime model</div>
+                <div class="stat-value">wasm plugin with native dev bridge</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="notice-row">
+          <div class="notice warning">In <code>client-only</code> mode, the server does not store chat history. Chat history is kept on the client side only.</div>
+          <div class="notice warning">MQTT mode always uses an external MQTT server. This plugin never provides a local broker.</div>
+        </div>
+
+        <div class="workspace">
+          <aside class="panel sidebar">
+            <div class="panel-head">
+              <div class="panel-kicker">Inbox</div>
+              <div class="panel-title">Conversations</div>
+              <div class="panel-subtitle">Search rooms or open a direct chat from the user search box.</div>
+            </div>
+            <div class="panel-body room-search-stack">
+              <input id="room-search" class="search" placeholder="Search rooms or message previews" />
+              <input id="participant-search" class="search" placeholder="Start a direct chat by searching a user" />
+              <div id="rooms" class="rooms"><div class="muted">Loading rooms...</div></div>
+            </div>
+          </aside>
+
+          <section class="panel conversation">
+            <div class="conversation-head">
+              <div>
+                <div class="panel-kicker">Conversation</div>
+                <div id="active-room-title" class="panel-title">Loading room...</div>
+                <div id="active-room-subtitle" class="panel-subtitle">Room state and history are loaded from the plugin API.</div>
+                <div class="conversation-meta">
+                  <span class="tag">WebSocket ready</span>
+                  <span class="tag">Direct and group rooms</span>
+                </div>
+              </div>
+              <div class="panel-subtitle" id="send-status">Other room members can receive a notification for new messages sent here.</div>
+            </div>
+
+            <div class="conversation-body">
+              <div class="message-toolbar">
+                <input id="message-search" class="search" placeholder="Search message history" />
+                <input id="mqtt-broker" placeholder="External MQTT broker URL" />
+              </div>
+              <div class="message-scroll">
+                <div id="message-list" class="message-list"></div>
+              </div>
+              <div class="composer">
+                <textarea id="message-compose" placeholder="Write a message. Press Ctrl+Enter to send."></textarea>
+                <div class="composer-actions">
+                  <button id="send-message" class="primary" type="button">Send message</button>
+                  <button id="save-config" type="button">Save client setup</button>
+                </div>
+                <div id="save-status" class="panel-subtitle" style="margin-top: 10px;">Client setup is stored locally in this browser.</div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="panel inspector">
+            <div class="panel-head">
+              <div class="panel-kicker">Details</div>
+              <div class="panel-title">Room context</div>
+              <div class="panel-subtitle">Participants, invites, connectivity, and protocol diagnostics stay available here.</div>
+            </div>
+            <div class="panel-body stack">
+              <div class="detail-card">
+                <div class="detail-label">Participants</div>
+                <div id="participants" class="detail-value">Loading...</div>
+              </div>
+              <div class="detail-card">
+                <div class="detail-label">Invites</div>
+                <div id="invites" class="detail-value">Loading...</div>
+              </div>
+              <div class="detail-card">
+                <div class="detail-label">WebRTC peers</div>
+                <div id="peer-list" class="detail-value">Loading...</div>
+                <div class="stack" style="margin-top: 12px;">
+                  <button id="peer-join" type="button">Join as local peer</button>
+                  <button id="peer-offer" type="button">Create offer</button>
+                  <button id="peer-leave" type="button">Leave peer</button>
+                </div>
+                <div class="panel-subtitle" id="peer-status" style="margin-top: 10px;">WebRTC is handled in the frontend. Backend only relays signaling.</div>
+              </div>
+              <div class="detail-card">
+                <div class="detail-label">Connection setup</div>
+                <div class="stack" style="margin-top: 12px;">
+                  <label>
+                    <span class="muted">Transport mode</span>
+                    <select id="transport-mode">{transportModes.map((mode) => <option value={mode}>{mode}</option>)}</select>
+                  </label>
+                  <label>
+                    <span class="muted">MQTT topic prefix</span>
+                    <input id="mqtt-topic" placeholder="fileuni/chat" value="fileuni/chat" />
+                  </label>
+                  <label>
+                    <span class="muted">WebRTC frontend note</span>
+                    <textarea readonly>WebRTC is a pure frontend capability. The backend only relays signaling and handshake messages.</textarea>
+                  </label>
+                </div>
+              </div>
+              <div class="detail-card inspector-section">
+                <div>
+                  <div class="detail-label">Protocol commands</div>
+                  <div class="protocol-grid" style="margin-top: 10px;">{protocolCommands.map((command) => <code>{command}</code>)}</div>
+                </div>
+                <div>
+                  <div class="detail-label">Nextcloud capabilities</div>
+                  <pre id="nextcloud-capabilities">Loading...</pre>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+    <script is:inline>
+      const roomsEl = document.getElementById('rooms');
+      const messageListEl = document.getElementById('message-list');
+      const roomSearchEl = document.getElementById('room-search');
+      const messageSearchEl = document.getElementById('message-search');
+      const participantSearchEl = document.getElementById('participant-search');
+      const activeRoomTitleEl = document.getElementById('active-room-title');
+      const activeRoomSubtitleEl = document.getElementById('active-room-subtitle');
+      const mqttBrokerEl = document.getElementById('mqtt-broker');
+      const mqttTopicEl = document.getElementById('mqtt-topic');
+      const transportModeEl = document.getElementById('transport-mode');
+      const saveConfigBtn = document.getElementById('save-config');
+      const saveStatusEl = document.getElementById('save-status');
+      const participantsEl = document.getElementById('participants');
+      const invitesEl = document.getElementById('invites');
+      const participantSearchResultsEl = document.createElement('div');
+      const nextcloudCapsEl = document.getElementById('nextcloud-capabilities');
+      const peerListEl = document.getElementById('peer-list');
+      const peerJoinBtn = document.getElementById('peer-join');
+      const peerOfferBtn = document.getElementById('peer-offer');
+      const peerLeaveBtn = document.getElementById('peer-leave');
+      const peerStatusEl = document.getElementById('peer-status');
+      const messageComposeEl = document.getElementById('message-compose');
+      const sendMessageBtn = document.getElementById('send-message');
+      const sendStatusEl = document.getElementById('send-status');
+
+      let activeRoomId = '';
+      let currentRooms = [];
+      let currentMessages = [];
+      let currentParticipants = [];
+      let currentUserId = '';
+      const localPeerId = `peer-${Math.random().toString(36).slice(2, 10)}`;
+      let peerConnection = null;
+      let knownSignalKeys = new Set();
+      const preferredRoomId = new URLSearchParams(window.location.search).get('room_id') || '';
+
+      function deriveBase(kind) {
+        const path = window.location.pathname;
+        const idx = path.indexOf('/ui');
+        if (idx === -1) return '';
+        return `${path.slice(0, idx)}/${kind}`;
+      }
+
+      const apiBase = deriveBase('api');
+      participantSearchResultsEl.className = 'message-list';
+      participantSearchEl.insertAdjacentElement('afterend', participantSearchResultsEl);
+
+      function readAccessToken() {
+        try {
+          const payload = JSON.parse(window.localStorage.getItem('fileuni-auth') || '{}');
+          return payload?.state?.currentUserData?.access_token || '';
+        } catch {
+          return '';
+        }
+      }
+
+      function readCurrentUserId() {
+        try {
+          const payload = JSON.parse(window.localStorage.getItem('fileuni-auth') || '{}');
+          return payload?.state?.currentUserData?.user?.id || '';
+        } catch {
+          return '';
+        }
+      }
+
+      function readCurrentDisplayName() {
+        try {
+          const payload = JSON.parse(window.localStorage.getItem('fileuni-auth') || '{}');
+          const user = payload?.state?.currentUserData?.user;
+          return user?.nickname || user?.full_name || user?.username || '';
+        } catch {
+          return '';
+        }
+      }
+
+      function readCurrentRoleId() {
+        try {
+          const payload = JSON.parse(window.localStorage.getItem('fileuni-auth') || '{}');
+          return Number(payload?.state?.currentUserData?.user?.role_id || 100);
+        } catch {
+          return 100;
+        }
+      }
+
+      async function fetchJson(url, options = {}) {
+        const token = readAccessToken();
+        const headers = new Headers(options.headers || {});
+        if (token) {
+          headers.set('Authorization', `Bearer ${token}`);
+        }
+        const response = await fetch(url, {
+          ...options,
+          headers,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await response.json();
+      }
+
+      function renderRooms() {
+        const query = (roomSearchEl.value || '').toLowerCase();
+        roomsEl.innerHTML = '';
+        const filtered = currentRooms.filter((room) => {
+          const preview = room.last_message?.content || '';
+          return `${room.name} ${preview}`.toLowerCase().includes(query);
+        });
+        for (const room of filtered) {
+          const button = document.createElement('button');
+          button.className = `room-btn ${room.id === activeRoomId ? 'active' : ''}`;
+          button.innerHTML = `
+            <div class="room-name-row">
+              <div class="room-name">${room.name}</div>
+              ${room.unread_count ? `<span class="room-badge">${room.unread_count > 99 ? '99+' : room.unread_count}</span>` : ''}
+            </div>
+            <div class="room-preview">${room.last_message?.content || 'No messages yet'}</div>
+            <div class="meta">${room.is_group ? 'Group' : 'Direct'}</div>
+          `;
+          button.addEventListener('click', () => setActiveRoom(room.id));
+          roomsEl.appendChild(button);
+        }
+        if (!filtered.length) roomsEl.innerHTML = '<div class="muted">No rooms matched the current search.</div>';
+      }
+
+      function renderMessages() {
+        const query = (messageSearchEl.value || '').toLowerCase();
+        messageListEl.innerHTML = '';
+        const filtered = currentMessages.filter((msg) => (msg.content || '').toLowerCase().includes(query));
+        for (const msg of filtered) {
+          const flags = [];
+          if (msg.edited) flags.push('edited');
+          if (msg.deleted) flags.push('deleted');
+          const card = document.createElement('div');
+          card.className = 'message-card';
+          card.innerHTML = `
+            <div class="message-author">${msg.from}</div>
+            <div class="message-content">${msg.content}</div>
+            <div class="message-meta">${msg.transport} · ${msg.status}${flags.length ? ' · ' + flags.join(', ') : ''}</div>
+          `;
+          messageListEl.appendChild(card);
+        }
+        if (!filtered.length) messageListEl.innerHTML = '<div class="muted">No matching messages for this room.</div>';
+      }
+
+      function renderParticipantSearchResults(users = []) {
+        participantSearchResultsEl.innerHTML = '';
+        if (!users.length) {
+          return;
+        }
+        for (const user of users) {
+          const button = document.createElement('button');
+          const displayName = user.nickname || user.username || user.user_id;
+          button.className = 'room-btn';
+          button.innerHTML = `<div><strong>${displayName}</strong></div><div class="meta">${user.user_id}</div>`;
+          button.addEventListener('click', async () => {
+            const room = await fetchJson(`${apiBase}/rooms/direct`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                user_id: user.user_id,
+                display_name: displayName,
+                current_user_id: currentUserId,
+                current_display_name: readCurrentDisplayName(),
+                current_role_id: readCurrentRoleId(),
+              }),
+            });
+            participantSearchEl.value = '';
+            renderParticipantSearchResults([]);
+            await loadRooms(room.id);
+          });
+          participantSearchResultsEl.appendChild(button);
+        }
+      }
+
+      async function loadRoomDetails(roomId) {
+        const [participants, invites, history, peers] = await Promise.all([
+          fetchJson(`${apiBase}/rooms/${encodeURIComponent(roomId)}/participants`),
+          fetchJson(`${apiBase}/rooms/${encodeURIComponent(roomId)}/invites`),
+          fetchJson(`${apiBase}/rooms/${encodeURIComponent(roomId)}/history`),
+          fetchJson(`${apiBase}/webrtc/peers/${encodeURIComponent(roomId)}`),
+        ]);
+        currentParticipants = Array.isArray(participants) ? participants : [];
+        participantsEl.innerHTML = (participants || []).map((item) => `${item.display_name}${item.is_moderator ? ' (moderator)' : ''}`).join('<br>') || 'No participants';
+        invitesEl.innerHTML = (invites || []).map((item) => `${item.nickname} · ${item.state}`).join('<br>') || 'No invites';
+        peerListEl.innerHTML = (peers || []).map((item) => `${item.peer_id} · ${item.signal_state}`).join('<br>') || 'No peers';
+        currentMessages = Array.isArray(history) ? history : [];
+        renderMessages();
+      }
+
+      function resolveDirectMessageTarget() {
+        const participant = currentParticipants.find((item) => typeof item?.actor_id === 'string' && item.actor_id !== readCurrentUserId());
+        return participant?.actor_id || activeRoomId;
+      }
+
+      async function setActiveRoom(roomId) {
+        activeRoomId = roomId;
+        const room = currentRooms.find((item) => item.id === roomId);
+        activeRoomTitleEl.textContent = room?.name || roomId;
+        activeRoomSubtitleEl.textContent = room?.is_group ? 'Group conversation' : 'Direct conversation';
+        renderRooms();
+        await loadRoomDetails(roomId);
+      }
+
+      async function loadRooms(targetRoomId = preferredRoomId || activeRoomId) {
+        currentUserId = readCurrentUserId();
+        currentRooms = await fetchJson(`${apiBase}/rooms`);
+        const preferredRoom = currentRooms.find((room) => room.id === targetRoomId);
+        activeRoomId = preferredRoom?.id || currentRooms[0]?.id || '';
+        renderRooms();
+        if (activeRoomId) await setActiveRoom(activeRoomId);
+      }
+
+      async function sendMessage() {
+        const content = messageComposeEl.value.trim();
+        if (!activeRoomId || !content) {
+          sendStatusEl.textContent = 'Choose a room and enter a message.';
+          return;
+        }
+        const room = currentRooms.find((item) => item.id === activeRoomId);
+        sendStatusEl.textContent = 'Sending message...';
+        await fetchJson(`${apiBase}/messages/send`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            room_id: activeRoomId,
+            from: readCurrentDisplayName(),
+            to: room?.is_group ? activeRoomId : resolveDirectMessageTarget(),
+            content,
+            is_group: Boolean(room?.is_group),
+            current_user_id: currentUserId,
+            current_display_name: readCurrentDisplayName(),
+          }),
+        });
+        messageComposeEl.value = '';
+        sendStatusEl.textContent = 'Message sent.';
+        await loadRooms(activeRoomId);
+      }
+
+      async function loadNextcloudCaps() {
+        const caps = await fetchJson(`${apiBase}/nextcloud-capabilities`);
+        nextcloudCapsEl.textContent = JSON.stringify(caps, null, 2);
+      }
+
+      async function upsertPeer(signalState) {
+        if (!activeRoomId) return;
+        const peers = await fetchJson(`${apiBase}/webrtc/peers/${encodeURIComponent(activeRoomId)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            peer_id: localPeerId,
+            signal_state: signalState,
+          }),
+        });
+        peerListEl.innerHTML = (peers || []).map((item) => `${item.peer_id} · ${item.signal_state}`).join('<br>') || 'No peers';
+      }
+
+      async function removePeer() {
+        if (!activeRoomId) return;
+        await fetchJson(`${apiBase}/webrtc/peers/${encodeURIComponent(activeRoomId)}/${encodeURIComponent(localPeerId)}`, { method: 'DELETE' });
+        if (peerConnection) {
+          peerConnection.close();
+          peerConnection = null;
+        }
+        peerStatusEl.textContent = 'Left WebRTC peer lifecycle.';
+        await loadRoomDetails(activeRoomId);
+      }
+
+      async function sendSignal(signalType, payloadJson) {
+        if (!activeRoomId) return;
+        await fetchJson(`${apiBase}/webrtc/signal`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            room_id: activeRoomId,
+            from: localPeerId,
+            to: 'broadcast',
+            signal_type: signalType,
+            payload_json: JSON.stringify(payloadJson),
+          }),
+        });
+      }
+
+      async function ensurePeerConnection() {
+        if (peerConnection) return peerConnection;
+        peerConnection = new RTCPeerConnection({
+          iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+        });
+        peerConnection.onicecandidate = (event) => {
+          if (event.candidate) {
+            void sendSignal('candidate', event.candidate.toJSON());
+          }
+        };
+        peerConnection.onconnectionstatechange = () => {
+          peerStatusEl.textContent = `WebRTC state: ${peerConnection.connectionState}`;
+          void upsertPeer(peerConnection.connectionState);
+        };
+        return peerConnection;
+      }
+
+      async function processSignals() {
+        if (!activeRoomId) return;
+        const signals = await fetchJson(`${apiBase}/webrtc/signals/${encodeURIComponent(activeRoomId)}`);
+        for (const signal of signals || []) {
+          const key = JSON.stringify(signal);
+          if (knownSignalKeys.has(key)) continue;
+          knownSignalKeys.add(key);
+          if (signal.from === localPeerId) continue;
+          const pc = await ensurePeerConnection();
+          if (signal.signal_type === 'offer') {
+            await pc.setRemoteDescription(JSON.parse(signal.payload_json));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await sendSignal('answer', answer);
+          } else if (signal.signal_type === 'answer') {
+            await pc.setRemoteDescription(JSON.parse(signal.payload_json));
+          } else if (signal.signal_type === 'candidate') {
+            await pc.addIceCandidate(JSON.parse(signal.payload_json));
+          }
+        }
+      }
+
+      roomSearchEl.addEventListener('input', renderRooms);
+      messageSearchEl.addEventListener('input', renderMessages);
+      participantSearchEl.addEventListener('input', async () => {
+        const query = participantSearchEl.value.trim();
+        if (!query) {
+          renderParticipantSearchResults([]);
+          return;
+        }
+        const users = await fetchJson(`${apiBase}/users/search?keyword=${encodeURIComponent(query)}`);
+        const filtered = (users || []).filter((item) => item.user_id !== currentUserId);
+        renderParticipantSearchResults(filtered);
+      });
+
+      const persisted = JSON.parse(localStorage.getItem('fileuni-chat-ui-config') || '{}');
+      if (persisted.brokerUrl) mqttBrokerEl.value = persisted.brokerUrl;
+      if (persisted.topicPrefix) mqttTopicEl.value = persisted.topicPrefix;
+      if (persisted.transportMode) transportModeEl.value = persisted.transportMode;
+
+      saveConfigBtn.addEventListener('click', () => {
+        localStorage.setItem('fileuni-chat-ui-config', JSON.stringify({
+          brokerUrl: mqttBrokerEl.value.trim(),
+          topicPrefix: mqttTopicEl.value.trim(),
+          transportMode: transportModeEl.value,
+        }));
+        saveStatusEl.textContent = 'Saved local UI config. MQTT mode always points to an external MQTT server.';
+      });
+
+      peerJoinBtn.addEventListener('click', async () => {
+        await ensurePeerConnection();
+        await upsertPeer('joined');
+        peerStatusEl.textContent = `Joined as ${localPeerId}`;
+      });
+
+      peerOfferBtn.addEventListener('click', async () => {
+        const pc = await ensurePeerConnection();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await sendSignal('offer', offer);
+        await upsertPeer('offer-sent');
+        peerStatusEl.textContent = 'Offer created and sent.';
+      });
+
+      peerLeaveBtn.addEventListener('click', () => {
+        void removePeer();
+      });
+
+      sendMessageBtn.addEventListener('click', () => {
+        void sendMessage();
+      });
+
+      messageComposeEl.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+          event.preventDefault();
+          void sendMessage();
+        }
+      });
+
+      loadRooms().catch((error) => {
+        roomsEl.innerHTML = `<div class="muted">Failed to load rooms: ${error.message}</div>`;
+      });
+      loadNextcloudCaps().catch((error) => {
+        nextcloudCapsEl.textContent = `Failed to load capabilities: ${error.message}`;
+      });
+      setInterval(() => {
+        void processSignals();
+      }, 1500);
+    </script>
+  </body>
+</html>

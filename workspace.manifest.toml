@@ -1,0 +1,9 @@
+[paths]
+fileuni_root = "."
+frontends_root = "frontends"
+official_site_root = "OfficialSite"
+official_site_docs_root = "official-site-docs"
+
+[frontend]
+cli_dir = "cli"
+gui_dir = "gui"

@@ -1,0 +1,33 @@
+[package]
+name = "yh-task-registry"
+version = "0.1.13"
+edition = "2024"
+
+[dependencies]
+tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "fs"] }
+tokio-cron-scheduler = { version = "0.15", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sea-orm = { version = "1.1", features = ["runtime-tokio", "sqlx-postgres", "sqlx-sqlite", "macros"] }
+uuid = { version = "1.19.0", features = ["v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1.0"
+async-trait = "0.1.88"
+dashmap = "6.1.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots-no-provider"] }
+yh-rust-crypto = { path = "../yh-rust-crypto" }
+tokio-util = { version = "0.7" }
+yh-console-log = { path = "../yh-console-log" }
+yh-filemanager-vfs-storage-hub = { path = "../yh-filemanager-vfs-storage-hub" }
+yh-journal-log = { path = "../yh-journal-log" }
+yh-fast-kv-storage-hub = { path = "../yh-fast-kv-storage-hub" }
+yh-external-process-manager = { path = "../yh-external-process-manager" }
+yh-config-infra = { path = "../yh-config-infra" }
+yh-internal-notify = { path = "../yh-internal-notify" }
+yh-externalize-net = { path = "../yh-externalize-net" }
+yh-extension-manager-v2 = { path = "../yh-extension-manager-v2" }
+yh-system-backup = { path = "../yh-system-backup" }
+yh-user-center = { path = "../yh-user-center" }
+utoipa = { version = "5.4.0", features = ["chrono", "uuid"] }
+once_cell = "1.21.3"
+toml = { workspace = true }

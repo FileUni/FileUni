@@ -1,0 +1,34 @@
+---
+import DownloadPageContent from '../../components/DownloadPageContent.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getPublicReleaseCatalog, type PublicReleaseCatalog } from '../../lib/github-releases';
+import { getLocaleCopy, marketingPageMeta } from '../../i18n/shared';
+import type { Lang } from '../../i18n/routing';
+
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, must-revalidate');
+
+const lang = Astro.params['lang'] as Lang;
+const env = (Astro.locals as any).runtime?.env ?? {};
+const token = env.GITHUB_TOKEN;
+const pageMeta = getLocaleCopy(marketingPageMeta.download, lang);
+
+const catalogUrl = new URL('/api/downloads/releases', Astro.url).toString();
+let catalog: PublicReleaseCatalog;
+try {
+  catalog = await getPublicReleaseCatalog(catalogUrl, token);
+} catch (e) {
+  catalog = {
+    stable: null,
+    prerelease: null,
+    releases: [],
+    targetAssetUrls: {},
+    recommendedChannel: null,
+  } as any;
+}
+---
+
+<Layout title={pageMeta.title} description={pageMeta.description}>
+  <DownloadPageContent lang={lang} catalog={catalog} />
+</Layout>

@@ -1,0 +1,25 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { createThemeToggleControlStyle } from '../i18n/core';
+
+const controlStyle = createThemeToggleControlStyle();
+---
+
+<starlight-theme-select>
+  <button
+    type="button"
+    class="fu-theme-toggle"
+    style={controlStyle}
+    aria-label={Astro.locals.t('themeSelect.accessibleLabel')}
+    title={Astro.locals.t('themeSelect.accessibleLabel')}
+  >
+    <span class="fu-theme-icon fu-theme-icon--sun" aria-hidden="true"><Icon name="sun" /></span>
+    <span class="fu-theme-icon fu-theme-icon--moon" aria-hidden="true"><Icon name="moon" /></span>
+  </button>
+</starlight-theme-select>
+
+<script>
+  import { initDocsThemeSelect } from '../scripts/theme-select';
+
+  initDocsThemeSelect();
+</script>

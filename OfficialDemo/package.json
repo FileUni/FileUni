@@ -1,0 +1,30 @@
+{
+  "name": "official-demo",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node ./scripts/build-frontend.mjs",
+    "build:frontend": "node ./scripts/build-frontend.mjs",
+    "build:github-main": "OFFICIALDEMO_FRONTENDS_SOURCE=github-main node ./scripts/build-frontend.mjs",
+    "build:github-ref": "OFFICIALDEMO_FRONTENDS_SOURCE=github-ref node ./scripts/build-frontend.mjs",
+    "build:local-workspace": "OFFICIALDEMO_FRONTENDS_SOURCE=local-workspace node ./scripts/build-frontend.mjs",
+    "dev": "bun run build && wrangler dev",
+    "dev:github-main": "OFFICIALDEMO_FRONTENDS_SOURCE=github-main bun run build && wrangler dev",
+    "dev:github-ref": "OFFICIALDEMO_FRONTENDS_SOURCE=github-ref bun run build && wrangler dev",
+    "dev:local-workspace": "OFFICIALDEMO_FRONTENDS_SOURCE=local-workspace bun run build && wrangler dev",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix --max-warnings=0",
+    "typecheck": "tsc --noEmit --pretty false",
+    "verify": "bun run lint && bun run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@cloudflare/workers-types": "^4.20250407.0",
+    "eslint": "^9.39.4",
+    "globals": "^15.15.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.2",
+    "wrangler": "^4.12.0"
+  }
+}

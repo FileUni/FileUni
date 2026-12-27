@@ -1,0 +1,94 @@
+{
+  "id": "com.fileuni.email-manager",
+  "name": "FileUni Email Manager",
+  "version": "0.1.0",
+  "summary": "Pluginized email receive and send system",
+  "description": "A process-based FileUni email plugin with account management, IMAP sync, message reading, SMTP sending, and host notification integration.",
+  "author": "FileUni",
+  "runtime": {
+    "kind": "process",
+    "program": "runtime/fileuni-email-manager",
+    "args": [],
+    "cwd": ".",
+    "env": {
+      "PORT": "39131",
+      "FILEUNI_EMAIL_SYNC_MODE": "polling",
+      "FILEUNI_EMAIL_STORAGE_MODE": "server-cache"
+    },
+    "base_url": "http://127.0.0.1:39131",
+    "network": {
+      "mode": "proxy"
+    }
+  },
+  "permissions": [
+    "auth-read",
+    "user-lookup",
+    "user-permission-check",
+    "vfs-read",
+    "vfs-write",
+    "db-shared-read",
+    "db-shared-write",
+    "db-sqlite",
+    "kv-read",
+    "kv-write",
+    "web-api",
+    "scheduler",
+    "network",
+    "process-execution"
+  ],
+  "tags": [
+    "email",
+    "imap",
+    "smtp",
+    "migration"
+  ],
+  "ui": {
+    "root": "index.html",
+    "mount_path": "/email",
+    "sandboxed": true
+  },
+  "market": {
+    "keywords": [
+      "email",
+      "imap",
+      "smtp",
+      "mail-client",
+      "email-manager"
+    ],
+    "screenshots": [],
+    "homepage_url": "https://github.com/FileUni/fileuni-email-manager",
+    "repository_url": "https://github.com/FileUni/fileuni-email-manager"
+  },
+  "homepage_url": "https://github.com/FileUni/fileuni-email-manager",
+  "repository_url": "https://github.com/FileUni/fileuni-email-manager",
+  "checksum_sha256": null,
+  "install_commands": [
+    {
+      "action": "chmod",
+      "dest": "runtime/fileuni-email-manager",
+      "mode": "755"
+    },
+    {
+      "action": "mkdir",
+      "dest": "data"
+    },
+    {
+      "action": "touch",
+      "dest": "data/.initialized"
+    }
+  ],
+  "upgrade_commands": [
+    {
+      "action": "chmod",
+      "dest": "runtime/fileuni-email-manager",
+      "mode": "755"
+    }
+  ],
+  "uninstall_commands": [
+    {
+      "action": "remove",
+      "dest": "data/.initialized"
+    }
+  ],
+  "config_schema": {}
+}

@@ -1,0 +1,8 @@
+publish = false
+
+
+tag = false
+push = true
+
+
+consolidate-commits = true

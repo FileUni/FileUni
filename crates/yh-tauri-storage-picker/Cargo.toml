@@ -1,0 +1,20 @@
+[package]
+name = "yh-tauri-storage-picker"
+version = "0.1.13"
+edition = "2024"
+description = "Mobile storage root picker (Android SAF / iOS security-scoped) for FileUni"
+links = "yh-tauri-storage-picker"
+build = "build.rs"
+
+[lib]
+name = "yh_tauri_storage_picker"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri = { version = "2.10.2", default-features = false }
+thiserror = "2.0"
+
+[build-dependencies]
+tauri-plugin = { version = "2.4", features = ["build"] }

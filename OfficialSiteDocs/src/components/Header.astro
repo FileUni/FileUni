@@ -1,0 +1,45 @@
+---
+import config from 'virtual:starlight/user-config';
+import { getSiteChromeMeta, type SiteChromeLocale } from '../i18n/core';
+
+import LanguageSelect from './LanguageSelect.astro';
+import Search from '@astrojs/starlight/components/Search.astro';
+import SiteTitle from './SiteTitle.astro';
+import ThemeSelect from './ThemeSelect.astro';
+
+const shouldRenderSearch =
+  config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+
+const locale = Astro.locals.starlightRoute.locale;
+
+const meta = getSiteChromeMeta((locale as SiteChromeLocale) ?? 'root');
+
+const homeHref = meta.homeHref;
+const downloadHref = meta.downloadHref;
+const docsHref = meta.docsHref;
+const loginHref = meta.loginHref;
+const registerHref = meta.registerHref;
+---
+
+<div class="fu-docs-header sl-flex" data-toast-top-anchor="true">
+  <div class="fu-docs-header-left sl-flex">
+    <SiteTitle />
+    <nav class="fu-docs-nav" aria-label="Primary navigation">
+      <a href={homeHref}>{meta.labels.home}</a>
+      <a href={downloadHref}>{meta.labels.download}</a>
+      <a href={docsHref} class="is-active">{meta.labels.docs}</a>
+    </nav>
+  </div>
+
+  <div class="fu-docs-header-right sl-flex print:hidden">
+    {shouldRenderSearch && (
+      <div class="fu-docs-search">
+        <Search />
+      </div>
+    )}
+    <ThemeSelect />
+    <LanguageSelect />
+    <a href={loginHref} class="fu-auth-link fu-auth-login">{meta.labels.login}</a>
+    <a href={registerHref} class="fu-auth-link fu-auth-register">{meta.labels.getStarted}</a>
+  </div>
+</div>

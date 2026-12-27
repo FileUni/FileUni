@@ -1,0 +1,30 @@
+[package]
+name = "yh-response"
+version = "0.1.13"
+edition = "2024"
+
+[features]
+nightly = []
+ts-export = ["dep:ts-rs"]
+
+[dependencies]
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.148"
+thiserror = "2.0.17"
+axum = "0.8.8"
+yh-console-log = { path = "../yh-console-log" }
+
+ts-rs = { version = "12", optional = true }
+tower = "0.5.2"
+tower-http = { version = "0.6.8", features = ["cors"] }
+utoipa = { version = "5.4.0", features = ["axum_extras"] }
+
+[[bin]]
+name = "gen-error-codes"
+path = "src/bin/gen-error-codes.rs"
+required-features = ["ts-export"]
+
+[lib]
+name = "yh_response"
+path = "src/lib.rs"
+crate-type = ["rlib"]

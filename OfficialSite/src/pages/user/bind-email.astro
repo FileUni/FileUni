@@ -1,0 +1,6 @@
+---
+import AuthStandalonePage from '../../components/auth/AuthStandalonePage.astro';
+const token = Astro.url.searchParams.get('token');
+---
+
+<AuthStandalonePage page="bindEmail" lang="en" {...(token ? { token } : {})} />

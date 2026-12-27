@@ -1,0 +1,34 @@
+{
+  "name": "official-site-docs",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "dev": "XDG_CONFIG_HOME=.wrangler-home astro dev",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix --max-warnings=0",
+    "check:i18n": "bun ../script/check-canonical-locales.mjs && bun scripts/check-i18n-modules.mjs",
+    "typecheck": "bunx astro check",
+    "build": "XDG_CONFIG_HOME=.wrangler-home astro build && node scripts/transpile-client.mjs && echo '_worker.js\n_routes.json' > dist/.assetsignore",
+    "preview": "XDG_CONFIG_HOME=.wrangler-home astro preview",
+    "verify": "bun run lint && bun run check:i18n && bun run typecheck && bun run build"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^12.1.2",
+    "@astrojs/starlight": "^0.32.0",
+    "@fileuni/ts-shared": "file:../ts_shared",
+    "astro": "^5.2.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.6",
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^24.10.9",
+    "astro-eslint-parser": "^1.4.0",
+    "eslint": "^9.39.4",
+    "eslint-plugin-astro": "^1.6.0",
+    "globals": "^15.15.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.2",
+    "wrangler": "^3.107.3"
+  }
+}

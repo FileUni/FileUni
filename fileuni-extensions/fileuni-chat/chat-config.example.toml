@@ -1,0 +1,19 @@
+transport_mode = "ws+p2p"
+persistence_mode = "client-only"
+enable_webrtc = true
+enable_embedded_websocket = true
+enable_external_mqtt = false
+
+[mqtt]
+broker_url = ""
+username = ""
+password = ""
+topic_prefix = "fileuni/chat"
+
+[webrtc]
+stun_servers = []
+turn_servers = []
+
+[policy]
+store_history_on_server = false
+nextcloud_compat = true

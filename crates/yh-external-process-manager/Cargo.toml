@@ -1,0 +1,18 @@
+[package]
+name = "yh-external-process-manager"
+version = "0.1.13"
+edition = "2024"
+description = "Generic external process manager and scheduler for FileUni"
+
+[dependencies]
+tokio = { version = "1.48.0", features = ["full"] }
+async-trait = "0.1.88"
+yh-console-log = { path = "../yh-console-log" }
+yh-config-infra = { path = "../yh-config-infra" }
+serde = { version = "1.0", features = ["derive"] }
+utoipa = { version = "5.0", features = ["chrono"] }
+anyhow = "1.0.100"
+thiserror = "2.0.17"
+oneshot = "0.1.8"
+futures = "0.3.31"
+once_cell = "1.21.3"

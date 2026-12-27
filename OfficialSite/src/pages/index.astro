@@ -1,0 +1,12 @@
+---
+import HomePageContent from '../components/HomePageContent.astro';
+import Layout from '../layouts/Layout.astro';
+import { homePageCopy } from '../i18n/home-page';
+
+const lang = 'en' as const;
+const copy = homePageCopy[lang];
+---
+
+<Layout title={copy.metaTitle} description={copy.metaDescription}>
+  <HomePageContent lang={lang} />
+</Layout>

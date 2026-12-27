@@ -1,0 +1,20 @@
+---
+import DemoPageContent from '../../components/DemoPageContent.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getDemoPageCopy } from '../../i18n/demo-page';
+import type { Lang } from '../../i18n/routing';
+import { SUPPORTED_LANGS } from '../../i18n/routing';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.filter((l) => l !== 'en').map((lang) => ({
+    params: { lang },
+  }));
+}
+
+const lang = Astro.params.lang as Lang;
+const copy = getDemoPageCopy(lang);
+---
+
+<Layout title={copy.metaTitle} description={copy.metaDescription}>
+  <DemoPageContent lang={lang} />
+</Layout>

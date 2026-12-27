@@ -1,0 +1,12 @@
+{
+  "name": "fileuni-chat-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build"
+  },
+  "dependencies": {
+    "astro": "^5.2.0"
+  }
+}

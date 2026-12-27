@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" rx="32" fill="#052E16"/>
+  <rect x="72" y="72" width="1136" height="656" rx="24" fill="#F0FDF4"/>
+  <rect x="112" y="112" width="144" height="160" rx="20" fill="#15803D"/>
+  <text x="184" y="206" fill="#F0FDF4" font-size="48" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle">XLSX</text>
+  <text x="292" y="176" fill="#14532D" font-size="52" font-family="Arial, sans-serif" font-weight="700">Spreadsheet Demo Preview</text>
+  <g fill="#DCFCE7" stroke="#86EFAC">
+    <rect x="112" y="332" width="976" height="68" rx="12"/>
+    <rect x="112" y="408" width="976" height="68" rx="12"/>
+    <rect x="112" y="484" width="976" height="68" rx="12"/>
+    <rect x="112" y="560" width="976" height="68" rx="12"/>
+  </g>
+  <text x="156" y="376" fill="#14532D" font-size="28" font-family="Arial, sans-serif" font-weight="700">name</text>
+  <text x="456" y="376" fill="#14532D" font-size="28" font-family="Arial, sans-serif" font-weight="700">type</text>
+  <text x="760" y="376" fill="#14532D" font-size="28" font-family="Arial, sans-serif" font-weight="700">size_kb</text>
+  <text x="156" y="452" fill="#166534" font-size="28" font-family="Arial, sans-serif">Getting-Started.md</text>
+  <text x="456" y="452" fill="#166534" font-size="28" font-family="Arial, sans-serif">markdown</text>
+  <text x="760" y="452" fill="#166534" font-size="28" font-family="Arial, sans-serif">1</text>
+</svg>

@@ -1,0 +1,50 @@
+[package]
+name = "yh-file-manager-serv-webdav"
+version = "0.1.13"
+edition = "2024"
+
+[dependencies]
+yh-config-infra = { path = "../yh-config-infra" }
+
+tokio = { version = "1.48.0", features = ["fs", "sync"] }
+
+
+axum = { version = "0.8.8", features = ["ws"] }
+
+tower = "0.5.2"
+tower-http = { version = "0.6.8", features = ["cors", "fs"] }
+
+
+sea-orm = "1.1.19"
+uuid = { version = "1.19.0", features = ["v7", "serde"] }
+
+
+chrono = { version = "0.4.42", features = ["serde"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.148"
+base64 = { version = "0.22.1", default-features = false, features = ["std"] }
+toml = { workspace = true }
+
+
+yh-database = { path = "../yh-database" }
+yh-user-center = { path = "../yh-user-center" }
+yh-response = { path = "../yh-response" }
+yh-console-log = { path = "../yh-console-log" }
+yh-fast-kv-storage-hub = { path = "../yh-fast-kv-storage-hub" }
+yh-file-manager-serv-api = { path = "../yh-file-manager-serv-api" }
+yh-filemanager-vfs-storage-hub = { path = "../yh-filemanager-vfs-storage-hub" }
+yh-journal-log = { path = "../yh-journal-log" }
+yh-api-middlewares = { path = "../yh-api-middlewares" }
+yh-safeaccess-guard = { path = "../yh-safeaccess-guard" }
+bytes = "1.11.0"
+
+dav-server = "0.10.0"
+
+futures-util = "0.3.31"
+tokio-util = { version = "0.7.17", features = ["io"] }
+thiserror = "2.0.17"
+urlencoding = "2.1.3"
+lazy_static = "1.5.0"
+dashmap = "6.1.0"
+once_cell = "1.21.3"
+url = "2.5.7"

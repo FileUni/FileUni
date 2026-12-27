@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
+  <rect width="1280" height="800" rx="32" fill="#020617"/>
+  <rect x="96" y="96" width="1088" height="612" rx="24" fill="#0F172A" stroke="#1E293B" stroke-width="2"/>
+  <circle cx="640" cy="402" r="76" fill="#2563EB"/>
+  <polygon points="616,360 616,444 692,402" fill="#EFF6FF"/>
+  <text x="128" y="174" fill="#F8FAFC" font-size="52" font-family="Arial, sans-serif" font-weight="700">Video Demo Preview</text>
+  <text x="128" y="236" fill="#CBD5E1" font-size="28" font-family="Arial, sans-serif">Bundled MP4 with local subtitle sidecar.</text>
+</svg>

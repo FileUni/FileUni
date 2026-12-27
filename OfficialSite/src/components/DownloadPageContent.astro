@@ -1,0 +1,143 @@
+---
+import type { Lang } from '../i18n/routing';
+import { getDocsUrl, getLangMeta } from '../i18n/routing';
+import { downloadPageCopy, getLocaleCopy } from '../i18n/shared';
+import type { PublicReleaseCatalog } from '../lib/github-releases';
+import DownloadTabs from './DownloadTabs';
+
+interface Props {
+  lang: Lang;
+  catalog: PublicReleaseCatalog;
+}
+
+const { lang, catalog } = Astro.props;
+const t = getLocaleCopy(downloadPageCopy, lang);
+const requirementsDocUrl = getDocsUrl('system-requirements/', lang);
+const dateLocale = getLangMeta(lang).dateLocale;
+
+const recommendedChannelText =
+  catalog.recommendedChannel === 'stable'
+    ? t.recommendedStable
+    : catalog.recommendedChannel === 'prerelease'
+      ? t.recommendedPre
+      : t.recommendedNone;
+
+function formatReleaseDate(value: string | null): string {
+  if (!value) return '-';
+  return new Date(value).toLocaleDateString(dateLocale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+---
+
+<section class="relative overflow-hidden py-20 md:py-28">
+  <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(59,130,246,0.18),transparent_50%),linear-gradient(to_bottom,rgba(59,130,246,0.06),transparent)]"></div>
+  <div class="container mx-auto px-4">
+    <div class="max-w-5xl">
+      <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.18em] text-primary">
+        <span>GitHub</span>
+        <span>API</span>
+        <span>{t.badgeDownload}</span>
+      </div>
+      <h1 class="max-w-3xl text-4xl font-black tracking-tight md:text-6xl">{t.title}</h1>
+
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <a href={catalog.releasesUrl} target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white transition hover:bg-primary/90">
+          {t.repoLabel}
+        </a>
+        <a href={catalog.jsonUrl} target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+          {t.jsonLabel}
+        </a>
+        <a href="https://hub.docker.com/r/fileuni/fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.186.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.186.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.186.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>
+          {t.dockerLabel}
+        </a>
+        <a href="https://www.npmjs.com/package/fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z"/></svg>
+          {t.npmLabel}
+        </a>
+        <a href="https://github.com/FileUni/homebrew-fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+          {t.brewLabel}
+        </a>
+        <a href="https://github.com/FileUni/scoop-fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+          {t.scoopLabel}
+        </a>
+        <a href="https://github.com/FileUni/nixpkgs-fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
+          {t.nixLabel}
+        </a>
+      </div>
+
+      <div class="mt-6 max-w-4xl rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm font-semibold leading-6 text-amber-950 shadow-sm shadow-amber-500/10 dark:text-amber-100">
+        {t.notice}
+      </div>
+
+      <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {}
+        <div class="flex flex-col justify-center rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 backdrop-blur-sm">
+          <span class="text-[10px] font-black uppercase tracking-wider text-primary/80 leading-none mb-1.5">{t.recommendedTitle}</span>
+          <span class="text-base font-black text-primary leading-none">{recommendedChannelText}</span>
+        </div>
+
+        {}
+        <div class="flex flex-col justify-center rounded-2xl border border-border bg-background/60 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-background/80">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="text-[10px] font-black uppercase tracking-wider text-muted-foreground leading-none">{t.stableLabel}</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-base font-black font-mono leading-none">{catalog.stable?.version || '-'}</span>
+          </div>
+          <div class="mt-1.5 text-[10px] font-bold text-muted-foreground/60 uppercase leading-none">
+            {t.releasedAt} {formatReleaseDate(catalog.stable?.publishedAt || null)}
+          </div>
+        </div>
+
+        {}
+        <div class="flex flex-col justify-center rounded-2xl border border-border bg-background/60 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-background/80">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"></span>
+            <span class="text-[10px] font-black uppercase tracking-wider text-muted-foreground leading-none">{t.preLabel}</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-base font-black font-mono leading-none">{catalog.prerelease?.version || '-'}</span>
+          </div>
+          <div class="mt-1.5 text-[10px] font-bold text-muted-foreground/60 uppercase leading-none">
+            {t.releasedAt} {formatReleaseDate(catalog.prerelease?.publishedAt || null)}
+          </div>
+        </div>
+      </div>
+
+      {}
+      <div class="mt-8 p-6 rounded-2xl border border-border bg-muted/20 backdrop-blur-sm">
+        <div class="flex flex-col md:flex-row md:items-center gap-6">
+          <div class="flex items-center gap-2 text-primary shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span class="font-black uppercase tracking-wider text-sm">{t.requirementsTitle}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground font-medium">
+            <span>
+              {t.requirementsSentencePrefix}{' '}
+              <a
+                href={requirementsDocUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary font-bold hover:underline"
+              >
+                {t.requirementsSentenceLink}
+              </a>
+              {t.requirementsSentenceSuffix}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-10 pb-28">
+  <div class="container mx-auto px-4">
+    <DownloadTabs lang={lang} catalog={catalog} client:load />
+  </div>
+</section>

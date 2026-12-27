@@ -1,0 +1,78 @@
+[package]
+name = "fileuni-gui"
+version = "0.1.13"
+edition = "2024"
+
+[lib]
+name = "fileuni_gui"
+path = "src/lib.rs"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = ["allocator-mimalloc"]
+allocator-mimalloc = ["dep:mimalloc", "fileuni-lib/allocator-mimalloc"]
+allocator-jemalloc = ["dep:tikv-jemallocator", "fileuni-lib/allocator-jemalloc"]
+libzt-runtime = ["fileuni-lib/libzt-runtime"]
+
+[build-dependencies]
+tauri-build = { version = "2.5.5", features = [] }
+
+[dependencies]
+tauri = { version = "2.10.2", features = ["tray-icon", "image-ico", "image-png"] }
+tauri-plugin-shell = "2.0.0"
+tauri-plugin-os = "2.0.0"
+tauri-plugin-process = "2.0.0"
+tauri-plugin-opener = "2.0.0"
+tauri-plugin-dialog = "2.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["full"] }
+
+
+matrix-sdk = { version = "0.7", default-features = false, features = ["sso-login", "rustls-tls", "experimental-sliding-sync"] }
+mime = "0.3"
+
+
+fileuni-lib = { path = "../../crates/fileuni-lib" }
+yh-config-aggregator = { path = "../../crates/yh-config-aggregator" }
+yh-config-infra = { path = "../../crates/yh-config-infra" }
+yh-filemanager-vfs-storage-hub = { path = "../../crates/yh-filemanager-vfs-storage-hub" }
+yh-console-log = { path = "../../crates/yh-console-log" }
+yh-database = { path = "../../crates/yh-database" }
+yh-user-center = { path = "../../crates/yh-user-center" }
+yh-fast-kv-storage-hub = { path = "../../crates/yh-fast-kv-storage-hub" }
+yh-task-registry = { path = "../../crates/yh-task-registry" }
+yh-journal-log = { path = "../../crates/yh-journal-log" }
+yh-safeaccess-guard = { path = "../../crates/yh-safeaccess-guard" }
+yh-captcha-code = { path = "../../crates/yh-captcha-code" }
+yh-file-manager-serv-ftp = { path = "../../crates/yh-file-manager-serv-ftp" }
+yh-file-manager-serv-sftp = { path = "../../crates/yh-file-manager-serv-sftp" }
+yh-file-manager-serv-s3 = { path = "../../crates/yh-file-manager-serv-s3" }
+yh-api-middlewares = { path = "../../crates/yh-api-middlewares" }
+yh-system-backup = { path = "../../crates/yh-system-backup" }
+yh-internal-notify = { path = "../../crates/yh-internal-notify" }
+yh-outbound-pusher = { path = "../../crates/yh-outbound-pusher" }
+yh-external-process-manager = { path = "../../crates/yh-external-process-manager" }
+yh-file-manager-serv-api = { path = "../../crates/yh-file-manager-serv-api" }
+yh-file-manager-serv-webdav = { path = "../../crates/yh-file-manager-serv-webdav" }
+yh-response = { path = "../../crates/yh-response" }
+yh-tauri-storage-picker = { path = "../../crates/yh-tauri-storage-picker" }
+yh-rust-crypto = { path = "../../crates/yh-rust-crypto" }
+toml = { workspace = true }
+toml_edit = { version = "0.22.22" }
+
+
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+
+
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.19.0", features = ["v7"] }
+tower-http = { version = "0.6.8", features = ["cors", "fs"] }
+once_cell = "1.21.3"
+mimalloc = { version = "0.1.43", default-features = false, optional = true }
+
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))'.dependencies]
+tikv-jemallocator = { version = "0.6.1", optional = true }
+
+[package.metadata.dist]
+dist = false
