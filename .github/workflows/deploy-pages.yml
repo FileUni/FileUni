@@ -1,0 +1,50 @@
+name: Deploy Official Site to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'OfficialSite/**'
+      - 'ts_shared/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Build OfficialSite
+        working-directory: OfficialSite
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bun install --frozen-lockfile
+          timeout 600 bun run build
+
+      - name: Prepare Pages artifact
+        run: |
+          rm -rf OfficialSite/dist/_worker.js OfficialSite/dist/_routes.json OfficialSite/dist/.assetsignore
+          printf 'fileuni.com\n' > OfficialSite/dist/CNAME
+          touch OfficialSite/dist/.nojekyll
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./OfficialSite/dist
+          publish_branch: gh-pages
+          cname: fileuni.com

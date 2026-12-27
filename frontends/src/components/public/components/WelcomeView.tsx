@@ -17,11 +17,20 @@ import { cn } from "@/lib/utils.ts";
 import { useConfigStore } from "@/stores/config.ts";
 
 export const WelcomeView = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const resolvedTheme = useResolvedTheme();
   const { isLoggedIn, usersMap, _hasHydrated } = useAuthStore();
   const capabilities = useConfigStore((state) => state.capabilities);
   const [mounted, setMounted] = useState(false);
+  const [, setLanguageTick] = useState(0);
+
+  useEffect(() => {
+    const onLanguageChanged = () => setLanguageTick((value) => value + 1);
+    i18n.on('languageChanged', onLanguageChanged);
+    return () => {
+      i18n.off('languageChanged', onLanguageChanged);
+    };
+  }, [i18n]);
 
   const savedUsers = Object.values(usersMap);
 
@@ -111,6 +120,8 @@ export const WelcomeView = () => {
                   {t("auth.switchUser") || "Accounts"}
                 </a>
               )}
+              {capabilities?.enable_registration !== false && (
+
               <a
                 href="#mod=public&page=register"
                 className={cn(
@@ -122,9 +133,14 @@ export const WelcomeView = () => {
               >
                 {t("common.register")}
               </a>
+              )}
             </>
           )}
         </div>
+
+        {!isLoggedIn && capabilities?.enable_registration === false && (
+          <p className="mt-4 text-sm opacity-60">{t("auth.registrationDisabledDesc")}</p>
+        )}
 
         {}
         <div className="mt-8 flex flex-wrap justify-center gap-3 sm:mt-16 sm:gap-6">
@@ -143,7 +159,7 @@ export const WelcomeView = () => {
                 isDark ? "text-white/80" : "text-gray-700",
               )}
             >
-              Blazing Fast
+              {t("welcome.badgeFast")}
             </span>
           </div>
           <div
@@ -161,7 +177,7 @@ export const WelcomeView = () => {
                 isDark ? "text-white/80" : "text-gray-700",
               )}
             >
-              Secure Core
+              {t("welcome.badgeSecure")}
             </span>
           </div>
           <div
@@ -179,7 +195,7 @@ export const WelcomeView = () => {
                 isDark ? "text-white/80" : "text-gray-700",
               )}
             >
-              Modular
+              {t("welcome.badgeModular")}
             </span>
           </div>
         </div>

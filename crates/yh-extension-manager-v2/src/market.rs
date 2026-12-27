@@ -5,7 +5,7 @@ use sea_orm::DatabaseConnection;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-pub const DEFAULT_PLUGIN_MARKET_BASE_URL: &str = "https://www.fileuni.com/api/plugins";
+pub const DEFAULT_PLUGIN_MARKET_BASE_URL: &str = "https://fileuni.com/plugins.json";
 pub const DEFAULT_PLUGIN_PACKAGE_SUFFIX: &str = ".zip.fupkg";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, ToSchema)]

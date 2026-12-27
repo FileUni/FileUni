@@ -7,6 +7,7 @@ export function RootAppEntry() {
   const [runtime, setRuntime] = React.useState<UiRuntime>(() => detectUiRuntime());
 
   React.useEffect(() => {
+    document.getElementById('fileuni-boot-loading')?.remove();
     const syncRuntime = () => {
       setRuntime(detectUiRuntime());
     };

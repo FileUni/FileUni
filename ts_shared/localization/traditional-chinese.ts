@@ -22,6 +22,11 @@ const TRADITIONAL_CHINESE_OVERRIDE_DICT = [
   ['点击', '點擊'],
   ['下载', '下載'],
   ['上传', '上傳'],
+  ['私有云', '私有雲'],
+  ['公有云', '公有雲'],
+  ['云存储', '雲端儲存'],
+  ['云端', '雲端'],
+  ['账号', '帳號'],
 ] as const;
 
 const converter = ConverterFactory(Locale.from.cn, Locale.to.twp, [TRADITIONAL_CHINESE_OVERRIDE_DICT]);

@@ -142,6 +142,7 @@ export const AuditLogAdmin = () => {
                />
              </div>
             <select
+              aria-label={t('admin.audit.allTypes')}
               value={typeFilter}
               onChange={e => setTypeFilter(e.target.value)}
               className="h-10 min-w-0 flex-1 rounded-xl border border-white/5 bg-white/5 px-3 text-sm outline-none transition-all focus:border-primary/50 sm:min-w-[150px] xl:flex-none"
@@ -154,6 +155,7 @@ export const AuditLogAdmin = () => {
               <option value="FINANCIAL">{t('admin.audit.typeFinancial')}</option>
             </select>
             <select
+              aria-label={t('admin.audit.allStatus')}
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
               className="h-10 min-w-0 flex-1 rounded-xl border border-white/5 bg-white/5 px-3 text-sm outline-none transition-all focus:border-primary/50 sm:min-w-[150px] xl:flex-none"

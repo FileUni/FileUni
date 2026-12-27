@@ -271,7 +271,7 @@ export const Navbar = () => {
                     const content = (
                       <>
                         <item.icon size={18} className="shrink-0" />
-                        <span className="min-w-0 truncate">{item.name}</span>
+                        <span className="min-w-0 break-words">{item.name}</span>
                       </>
                     );
                     const commonClass = cn(
@@ -315,8 +315,8 @@ export const Navbar = () => {
                       isDark ? 'hover:bg-white/5 opacity-70 hover:opacity-100' : 'hover:bg-gray-100 opacity-70 hover:opacity-100'
                     )}
                   >
-                    <Info size={18} />
-                    {t('about.open')}
+                    <Info size={18} className="shrink-0" />
+                    <span className="min-w-0 break-words">{t('about.open')}</span>
                   </button>
                 </div>
               </div>

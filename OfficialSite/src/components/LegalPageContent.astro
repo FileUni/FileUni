@@ -1,0 +1,65 @@
+---
+import type { Lang } from '../i18n/routing';
+
+interface Props {
+  lang: Lang;
+  kind: 'privacy' | 'terms';
+}
+
+const { lang, kind } = Astro.props;
+const zh = lang === 'zh-CN' || lang === 'zh-Hant';
+const copy = {
+  privacy: zh
+    ? {
+        title: lang === 'zh-Hant' ? '隱私政策' : '隐私政策',
+        sections: [
+          ['自托管数据', 'FileUni 是自托管软件。你部署的实例中的文件和账户数据保存在你自己的服务器上，FileUni 项目不会收集这些数据。'],
+          ['官网账户', '你在 fileuni.com 注册账户时，官网保存用户名、邮箱和反馈内容，用于登录、找回密码和处理反馈。'],
+          ['Cookie', '官网使用 Cookie 保存登录状态和语言、主题偏好。你可以在浏览器中清除这些 Cookie。'],
+          ['联系', '隐私问题请联系 support@fileuni.com。'],
+        ],
+      }
+    : {
+        title: 'Privacy Policy',
+        sections: [
+          ['Self-hosted data', 'FileUni is self-hosted software. Files and account data in an instance you deploy stay on your own server; the FileUni project does not collect them.'],
+          ['Website account', 'When you register on fileuni.com, the website stores your username, email, and feedback so you can sign in, recover your password, and get feedback handled.'],
+          ['Cookies', 'The website uses cookies for sign-in state and language and theme preferences. You can clear them in your browser.'],
+          ['Contact', 'For privacy questions, contact support@fileuni.com.'],
+        ],
+      },
+  terms: zh
+    ? {
+        title: lang === 'zh-Hant' ? '服務條款' : '服务条款',
+        sections: [
+          ['软件许可', 'FileUni 以 MIT 许可证开源，许可证文本见 GitHub 仓库。'],
+          ['官网账户', '请妥善保管官网账户凭据，并对账户下的活动负责。不得利用官网从事违法或滥用行为。'],
+          ['演示站', '演示站数据为示例数据，可能随时重置，不要在演示站保存真实文件。'],
+          ['免责声明', '软件和官网按现状提供，不作任何明示或暗示的保证。'],
+        ],
+      }
+    : {
+        title: 'Terms of Service',
+        sections: [
+          ['Software license', 'FileUni is open source under the MIT License; see the license text in the GitHub repository.'],
+          ['Website account', 'Keep your website account credentials safe and take responsibility for activity under your account. Do not use the website for unlawful or abusive activity.'],
+          ['Demo site', 'Demo data is sample data and may be reset at any time. Do not store real files on the demo site.'],
+          ['Disclaimer', 'The software and website are provided as is, without warranties of any kind.'],
+        ],
+      },
+}[kind];
+---
+
+<section class="container mx-auto px-4 py-14">
+  <article class="mx-auto max-w-3xl">
+    <h1 class="text-3xl font-black tracking-tight md:text-4xl">{copy.title}</h1>
+    <div class="mt-8 space-y-8">
+      {copy.sections.map(([heading, body]) => (
+        <section>
+          <h2 class="text-xl font-bold">{heading}</h2>
+          <p class="mt-2 leading-7 text-muted-foreground">{body}</p>
+        </section>
+      ))}
+    </div>
+  </article>
+</section>

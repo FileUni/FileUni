@@ -58,94 +58,26 @@ export interface PluginDetailResponse {
 
 export const OFFICIAL_PLUGIN_PACKAGE_SUFFIX = '.zip.fupkg';
 
-type RuntimeEnv = Record<string, string | undefined>;
+import catalogData from '../../public/plugins.json';
 
-const PLUGIN_MARKET_SCHEMA_VERSION = 1;
-
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, '');
+export function getStaticPluginCatalog(): PluginCatalog {
+  return catalogData as PluginCatalog;
 }
 
-export function resolvePluginMarketUpstreamBaseUrl(env: RuntimeEnv): string | null {
-  const raw = env['PLUGIN_MARKET_UPSTREAM_BASE_URL']?.trim();
-  if (!raw) {
+export function getStaticPluginDetail(pluginId: string): PluginDetail | null {
+  const item = getStaticPluginCatalog().plugins.find((plugin) => plugin.id === pluginId);
+  if (!item) {
     return null;
   }
-  return trimTrailingSlash(raw);
+  return { ...item, description: item.summary, permissions: [], screenshots: [], websiteUrl: null, repositoryUrl: null };
 }
 
-export function buildEmptyPluginCatalog(jsonUrl: string): PluginCatalog {
+export function getStaticPluginVersions(pluginId: string): PluginVersionsResponse {
   return {
-    schemaVersion: PLUGIN_MARKET_SCHEMA_VERSION,
-    generatedAt: new Date().toISOString(),
-    jsonUrl,
-    source: 'local-empty',
-    plugins: [],
-  };
-}
-
-export function buildEmptyPluginVersions(pluginId: string, versionsUrl: string): PluginVersionsResponse {
-  return {
-    schemaVersion: PLUGIN_MARKET_SCHEMA_VERSION,
-    generatedAt: new Date().toISOString(),
+    schemaVersion: 1,
+    generatedAt: getStaticPluginCatalog().generatedAt,
     pluginId,
-    versionsUrl,
+    versionsUrl: 'https://fileuni.com/plugins.json',
     versions: [],
   };
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      accept: 'application/json',
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-export async function fetchPluginCatalogFromUpstream(baseUrl: string): Promise<PluginCatalog> {
-  return await fetchJson<PluginCatalog>(baseUrl);
-}
-
-export async function fetchPluginDetailFromUpstream(
-  baseUrl: string,
-  pluginId: string,
-): Promise<PluginDetailResponse> {
-  return await fetchJson<PluginDetailResponse>(
-    `${trimTrailingSlash(baseUrl)}/${encodeURIComponent(pluginId)}`,
-  );
-}
-
-export async function fetchPluginVersionsFromUpstream(
-  baseUrl: string,
-  pluginId: string,
-): Promise<PluginVersionsResponse> {
-  return await fetchJson<PluginVersionsResponse>(
-    `${trimTrailingSlash(baseUrl)}/${encodeURIComponent(pluginId)}/versions`,
-  );
-}
-
-export async function getPublicPluginCatalog(catalogUrl: string): Promise<PluginCatalog> {
-  return await fetchJson<PluginCatalog>(catalogUrl);
-}
-
-export async function getPublicPluginDetail(detailUrl: string): Promise<PluginDetailResponse | null> {
-  try {
-    return await fetchJson<PluginDetailResponse>(detailUrl);
-  } catch {
-    return null;
-  }
-}
-
-export async function getPublicPluginVersions(
-  versionsUrl: string,
-): Promise<PluginVersionsResponse> {
-  try {
-    return await fetchJson<PluginVersionsResponse>(versionsUrl);
-  } catch {
-    return buildEmptyPluginVersions('', versionsUrl);
-  }
 }

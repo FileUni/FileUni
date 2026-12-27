@@ -81,6 +81,7 @@ i18next.use(initReactI18next).init({
   },
   lng: 'en',
   supportedLngs: supportedI18nextLangs,
+  fallbackLng: 'en',
   interpolation: {
     escapeValue: false
   },

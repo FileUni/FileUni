@@ -484,8 +484,8 @@ export const PluginAdmin: React.FC = () => {
             <div className="space-y-2 text-sm">
               <div>Enabled: <strong>{String(status.runtime.enabled)}</strong></div>
               <div>Plugin count: <strong>{status.stats.plugin_count}</strong></div>
-              <div>Package dir: <code>{status.runtime.layout.packages_dir}</code></div>
-              <div>Config dir: <code>{status.runtime.layout.config_dir}</code></div>
+              <div>Package dir: <code>demo runtime (isolated)</code></div>
+              <div>Config dir: <code>demo runtime (isolated)</code></div>
               <div>Host API: <code>{status.runtime.host_api_base_url}</code></div>
             </div>
           ) : (

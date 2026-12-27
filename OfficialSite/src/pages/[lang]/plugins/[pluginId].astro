@@ -3,27 +3,25 @@ import Layout from '../../../layouts/Layout.astro';
 import { pluginDetailPageCopy } from '../../../i18n/plugins';
 import { getLocaleCopy } from '../../../i18n/shared';
 import type { Lang } from '../../../i18n/routing';
-import { getLangMeta } from '../../../i18n/routing';
-import {
-  getPublicPluginDetail,
-  getPublicPluginVersions,
-  type PluginVersionsResponse,
-} from '../../../lib/plugin-market';
+import { SUPPORTED_LANGS, getLangMeta } from '../../../i18n/routing';
+import { getStaticPluginCatalog, getStaticPluginDetail, getStaticPluginVersions } from '../../../lib/plugin-market';
 
-export const prerender = false;
 
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, must-revalidate');
+
+export function getStaticPaths() {
+  const catalog = getStaticPluginCatalog();
+  return SUPPORTED_LANGS.filter((l) => l !== 'en').flatMap((lang) =>
+      (catalog.plugins ?? []).map((plugin) => ({ params: { lang, pluginId: plugin.id } })),
+    );
+}
 
 const lang = Astro.params['lang'] as Lang;
 const pluginId = Astro.params['pluginId'] ?? '';
 const t = getLocaleCopy(pluginDetailPageCopy, lang);
 const dateLocale = getLangMeta(lang).dateLocale;
 
-const detailUrl = new URL(`/api/plugins/${encodeURIComponent(pluginId)}`, Astro.url).toString();
-const versionsUrl = new URL(`/api/plugins/${encodeURIComponent(pluginId)}/versions`, Astro.url).toString();
-
-const detail = await getPublicPluginDetail(detailUrl);
-const versions: PluginVersionsResponse = await getPublicPluginVersions(versionsUrl);
+const detail = getStaticPluginDetail(pluginId);
+const versions = getStaticPluginVersions(pluginId);
 
 if (!detail) {
   Astro.response.status = 404;

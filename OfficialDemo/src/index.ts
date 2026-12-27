@@ -71,18 +71,28 @@ const handleApiRequest = async (request: Request, env: Env) => {
     );
   }
 
-  const handlers = [
-    handleSystemRequest(pathname, session),
-    await handleAuthRequest(pathname, request, session),
-    await handleZeroTierRequest(pathname, request, session),
-    await handlePluginRequest(pathname, request, session),
-    await handleFileManagementRequest(pathname, request, session),
-    currentUser ? await handleAdminRequest(pathname, request, session, currentUser) : null,
-    await handleNotificationRequest(pathname, request),
-    await handleFileRequest(pathname, request, env, session),
+  const bodyText = request.method === 'GET' || request.method === 'HEAD' ? null : await request.text();
+  const makeRequest = () => bodyText === null
+    ? request
+    : new Request(request.url, { method: request.method, headers: request.headers, body: bodyText || undefined });
+
+  const dispatch: Array<() => Promise<Response | null> | Response | null> = [
+    () => handleSystemRequest(pathname, session),
+    () => handleAuthRequest(pathname, makeRequest(), session),
+    () => handleZeroTierRequest(pathname, makeRequest(), session),
+    () => handlePluginRequest(pathname, makeRequest(), session),
+    () => handleFileManagementRequest(pathname, makeRequest(), session),
+    () => (currentUser ? handleAdminRequest(pathname, makeRequest(), session, currentUser) : null),
+    () => handleNotificationRequest(pathname, makeRequest()),
+    () => handleFileRequest(pathname, makeRequest(), env, session),
   ];
 
-  const response = handlers.find((item) => item !== null) ?? fail(40404, 'Demo endpoint not found.', 'NOT_FOUND', { status: 404 });
+  let response: Response | null = null;
+  for (const handler of dispatch) {
+    response = await handler();
+    if (response !== null) break;
+  }
+  response ??= fail(40404, 'Demo endpoint not found.', 'NOT_FOUND', { status: 404 });
   return withSessionHeaders(response, responseHeaders);
 };
 

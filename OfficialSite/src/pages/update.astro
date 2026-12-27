@@ -1,21 +1,16 @@
 ---
 import UpdatePageContent from '../components/UpdatePageContent.astro';
 import Layout from '../layouts/Layout.astro';
-import { getPublicReleaseCatalog, type PublicReleaseCatalog } from '../lib/github-releases';
+import { buildPublicReleaseCatalog, getReleaseCatalog, type PublicReleaseCatalog } from '../lib/github-releases';
 import { getLocaleCopy, marketingPageMeta } from '../i18n/shared';
 
-export const prerender = false;
 
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, must-revalidate');
 
-const env = (Astro.locals as any).runtime?.env ?? {};
-const token = env.GITHUB_TOKEN;
 const pageMeta = getLocaleCopy(marketingPageMeta.update, 'en');
 
-const catalogUrl = new URL('/api/downloads/releases', Astro.url).toString();
 let catalog: PublicReleaseCatalog;
 try {
-  catalog = await getPublicReleaseCatalog(catalogUrl, token);
+  catalog = buildPublicReleaseCatalog(await getReleaseCatalog(process.env.GITHUB_TOKEN), 'https://github.com/FileUni/FileUni/releases');
 } catch (e) {
   catalog = {
     stable: null,

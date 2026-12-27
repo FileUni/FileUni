@@ -7,7 +7,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: 'Login',
         userCenter: 'User Center',
         fileManager: 'File Manager',
-        cacheManager: 'Cache management and cleanup'
+        cacheManager: 'Cache management and cleanup',
+        badgeFast: 'Blazing Fast',
+        badgeSecure: 'Secure Core',
+        badgeModular: 'Modular'
     },
     'zh-CN': {
         title: '欢迎使用 FileUni',
@@ -15,7 +18,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: '登录',
         userCenter: '个人中心',
         fileManager: '文件管理',
-        cacheManager: '缓存管理与清理'
+        cacheManager: '缓存管理与清理',
+        badgeFast: '极速',
+        badgeSecure: '安全核心',
+        badgeModular: '模块化'
     },
     es: {
         title: 'Bienvenido a FileUni',
@@ -23,7 +29,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: 'Iniciar sesión',
         userCenter: 'Centro de usuario',
         fileManager: 'Gestor de archivos',
-        cacheManager: 'Gestión y limpieza de caché'
+        cacheManager: 'Gestión y limpieza de caché',
+        badgeFast: 'Muy rápido',
+        badgeSecure: 'Núcleo seguro',
+        badgeModular: 'Modular'
     },
     de: {
         title: 'Willkommen bei FileUni',
@@ -31,7 +40,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: 'Anmelden',
         userCenter: 'Benutzerzentrum',
         fileManager: 'Dateimanager',
-        cacheManager: 'Cache-Verwaltung und Bereinigung'
+        cacheManager: 'Cache-Verwaltung und Bereinigung',
+        badgeFast: 'Blitzschnell',
+        badgeSecure: 'Sicherer Kern',
+        badgeModular: 'Modular'
     },
     fr: {
         title: 'Bienvenue sur FileUni',
@@ -39,7 +51,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: 'Se connecter',
         userCenter: 'Centre utilisateur',
         fileManager: 'Gestionnaire de fichiers',
-        cacheManager: 'Gestion et nettoyage du cache'
+        cacheManager: 'Gestion et nettoyage du cache',
+        badgeFast: 'Ultra rapide',
+        badgeSecure: 'Noyau sécurisé',
+        badgeModular: 'Modulaire'
     },
     ru: {
         title: 'Добро пожаловать в FileUni',
@@ -47,7 +62,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: 'Войти',
         userCenter: 'Центр пользователя',
         fileManager: 'Файловый менеджер',
-        cacheManager: 'Управление и очистка кэша'
+        cacheManager: 'Управление и очистка кэша',
+        badgeFast: 'Очень быстро',
+        badgeSecure: 'Безопасное ядро',
+        badgeModular: 'Модульность'
     },
     ja: {
         title: 'FileUniへようこそ',
@@ -55,7 +73,10 @@ const welcomeBundle = defineLocaleBundle({
         getStarted: 'ログイン',
         userCenter: 'ユーザーセンター',
         fileManager: 'ファイルマネージャー',
-        cacheManager: 'キャッシュの管理とクリーンアップ'
+        cacheManager: 'キャッシュの管理とクリーンアップ',
+        badgeFast: '高速',
+        badgeSecure: '安全なコア',
+        badgeModular: 'モジュール式'
     }
 });
 type WelcomeMessages = {

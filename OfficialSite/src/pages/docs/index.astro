@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DocsPageContent from '../../components/DocsPageContent.astro';
+import { getDoc } from '../../lib/docs';
+
+const entry = await getDoc('en', 'index');
+if (!entry) throw new Error('Missing docs index');
+---
+
+<Layout title={entry.data.title} description={entry.data.description} lang="en">
+  <DocsPageContent lang="en" entry={entry} />
+</Layout>

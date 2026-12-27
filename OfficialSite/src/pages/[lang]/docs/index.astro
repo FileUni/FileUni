@@ -1,0 +1,18 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import DocsPageContent from '../../../components/DocsPageContent.astro';
+import { SUPPORTED_LANGS, type Lang } from '../../../i18n/routing';
+import { getDoc } from '../../../lib/docs';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.filter((lang) => lang !== 'en').map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const entry = await getDoc(lang, 'index');
+if (!entry) throw new Error(`Missing docs index for ${lang}`);
+---
+
+<Layout title={entry.data.title} description={entry.data.description} lang={lang}>
+  <DocsPageContent lang={lang} entry={entry} />
+</Layout>

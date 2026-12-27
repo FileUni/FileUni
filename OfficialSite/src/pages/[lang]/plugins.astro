@@ -3,30 +3,19 @@ import Layout from '../../layouts/Layout.astro';
 import { pluginMarketPageCopy } from '../../i18n/plugins';
 import { getLocaleCopy } from '../../i18n/shared';
 import type { Lang } from '../../i18n/routing';
-import { getLangMeta } from '../../i18n/routing';
-import { getPublicPluginCatalog, type PluginCatalog } from '../../lib/plugin-market';
+import { SUPPORTED_LANGS, getLangMeta } from '../../i18n/routing';
+import { getStaticPluginCatalog } from '../../lib/plugin-market';
 
-export const prerender = false;
 
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, must-revalidate');
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.filter((l) => l !== 'en').map((lang) => ({ params: { lang } }));
+}
 
 const lang = Astro.params['lang'] as Lang;
 const t = getLocaleCopy(pluginMarketPageCopy, lang);
 const dateLocale = getLangMeta(lang).dateLocale;
-const catalogUrl = new URL('/api/plugins', Astro.url).toString();
-
-let catalog: PluginCatalog;
-try {
-  catalog = await getPublicPluginCatalog(catalogUrl);
-} catch {
-  catalog = {
-    schemaVersion: 1,
-    generatedAt: new Date().toISOString(),
-    jsonUrl: catalogUrl,
-    source: 'local-empty',
-    plugins: [],
-  };
-}
+const catalog = getStaticPluginCatalog();
 
 function formatDate(value: string | null): string {
   if (!value) {

@@ -1,0 +1,15 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import LegalPageContent from '../../components/LegalPageContent.astro';
+import { SUPPORTED_LANGS, type Lang } from '../../i18n/routing';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.filter((lang) => lang !== 'en').map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+---
+
+<Layout title="terms" lang={lang}>
+  <LegalPageContent lang={lang} kind="terms" />
+</Layout>

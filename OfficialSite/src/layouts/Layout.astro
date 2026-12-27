@@ -1,11 +1,11 @@
 ---
 import '../styles/global.css';
-import { Menu, X, ShieldCheck } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 import LanguageMenuButton from '../components/LanguageMenuButton';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 import { buildThemeHeadBootstrap } from '../i18n/core';
-import { getAdminUrl, getAlternateLangEntries, getLangFromUrl, getLangMeta, getRoute, getUserUrl, translatePath } from '../i18n/routing';
+import { getAlternateLangEntries, getLangFromUrl, getLangMeta, getRoute, translatePath } from '../i18n/routing';
 import { getLocaleCopy, layoutCopy } from '../i18n/shared';
 
 interface Props {
@@ -34,7 +34,7 @@ const navItems = [
 ];
 
 
-const githubUrl = 'https://github.com/FileUni/';
+const githubUrl = 'https://github.com/FileUni/FileUni';
 
 const footerLinks = {
   product: {
@@ -48,16 +48,13 @@ const footerLinks = {
   support: {
     title: getLocaleCopy(layoutCopy.footer['supportTitle'], lang),
     links: [
-      { name: getLocaleCopy(layoutCopy.auth['feedback'], lang), href: getUserUrl(lang, 'feedback') },
-      { name: getLocaleCopy(layoutCopy.footer['githubCommunity'], lang), href: "https://github.com/FileUni/FileUni/discussions" },
+      { name: getLocaleCopy(layoutCopy.footer['githubCommunity'], lang), href: "https://github.com/FileUni/FileUni/issues" },
       { name: getLocaleCopy(layoutCopy.footer['contact'], lang), href: 'mailto:support@fileuni.com' },
     ]
   }
 };
 
 
-const sessionToken = false;
-const isAdmin = false;
 const layoutBootstrap = JSON.stringify({ currentLang: lang });
 const themeHeadBootstrap = buildThemeHeadBootstrap({
   storage: {
@@ -124,11 +121,11 @@ const themeHeadBootstrap = buildThemeHeadBootstrap({
   </head>
   <body class="min-h-screen bg-background text-foreground transition-colors duration-300 font-sans">
     <header class="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md" data-toast-top-anchor="true">
-      <div class="container mx-auto flex h-16 items-center justify-between px-4">
-        <div class="flex items-center gap-8">
-          <a href={getRoute('home', lang)} class="flex items-center space-x-2 group">
+      <div class="container mx-auto flex h-16 items-center justify-between gap-2 px-4">
+        <div class="flex min-w-0 items-center gap-8">
+          <a href={getRoute('home', lang)} class="flex shrink-0 items-center space-x-2 group">
             <img src="/favicon.svg" alt="FileUni Logo" width={32} height={32} class="shadow-lg transition-transform group-hover:rotate-6 duration-300" />
-            <span class="text-xl font-black tracking-tight">FileUni</span>
+            <span class="whitespace-nowrap text-xl font-black tracking-tight">FileUni</span>
           </a>
           <nav class="hidden md:flex items-center gap-6">
             {navItems.map(item => (
@@ -136,20 +133,11 @@ const themeHeadBootstrap = buildThemeHeadBootstrap({
                 {item.name}
               </a>
             ))}
-            {isAdmin && (
-              <a
-                href={getAdminUrl(lang, 'dashboard')}
-                class="text-sm font-bold text-primary px-3 py-1 rounded-full bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-all flex items-center gap-1"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {getLocaleCopy(layoutCopy.nav['adminPortal'], lang)}
-              </a>
-            )}
           </nav>
         </div>
 
-<div class="flex items-center gap-3">
-          <a href="https://github.com/FileUni" target="_blank" rel="noopener noreferrer" class="p-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors hidden sm:block" aria-label="GitHub">
+<div class="flex shrink-0 items-center gap-1 sm:gap-3">
+          <a href="https://github.com/FileUni/FileUni" target="_blank" rel="noopener noreferrer" class="p-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors hidden sm:block" aria-label="GitHub">
             <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5 fill-current">
               <path d="M12 .5C5.65.5.5 5.66.5 12.02c0 5.1 3.3 9.42 7.88 10.94.58.1.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.69 1.26 3.35.97.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.03 11.03 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.43-2.69 5.4-5.25 5.68.41.36.78 1.08.78 2.19 0 1.58-.01 2.86-.01 3.25 0 .31.21.67.8.56a11.52 11.52 0 0 0 7.87-10.94C23.5 5.66 18.35.5 12 .5Z" />
             </svg>
@@ -157,46 +145,6 @@ const themeHeadBootstrap = buildThemeHeadBootstrap({
           <LanguageMenuButton client:load />
           <ThemeToggleButton client:load />
 
-
-          {sessionToken ? (
-            <div class="relative group">
-              <button class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium border border-primary/20 hover:bg-primary/20 transition-all">
-                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
-                {getLocaleCopy(layoutCopy.auth['account'], lang)}
-              </button>
-              <div class="absolute right-0 mt-2 w-48 bg-popover border rounded-md shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-                <div class="px-4 py-2 border-b text-sm text-muted-foreground uppercase font-bold tracking-wider">Dashboard</div>
-                {isAdmin && (
-                   <a href={getAdminUrl(lang, 'dashboard')} class="block px-4 py-2 text-sm bg-primary/5 hover:bg-primary/10 text-primary font-bold flex items-center gap-2">
-                      {getLocaleCopy(layoutCopy.nav['adminPortal'], lang)}
-                   </a>
-                 )}
-                 <a href={getUserUrl(lang, 'dashboard')} class="block px-4 py-2 text-sm hover:bg-accent flex items-center gap-2">
-                    {getLocaleCopy(layoutCopy.auth['dashboard'], lang)}
-                 </a>
-                 <a href={getUserUrl(lang, 'feedback')} class="block px-4 py-2 text-sm hover:bg-accent flex items-center gap-2">
-                    {getLocaleCopy(layoutCopy.auth['feedback'], lang)}
-                 </a>
-                 <a href={getUserUrl(lang, 'settings')} class="block px-4 py-2 text-sm hover:bg-accent flex items-center gap-2">
-                    {getLocaleCopy(layoutCopy.auth['settings'], lang)}
-                 </a>
-                <div class="border-t"></div>
-                <button id="logout-btn" class="w-full text-left px-4 py-2 text-sm text-destructive hover:bg-destructive/10">
-                   {getLocaleCopy(layoutCopy.auth['logout'], lang)}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div class="flex items-center gap-2">
-              <a href={getRoute('login', lang)} class="text-sm font-medium px-4 py-2 hover:text-primary transition-colors">
-                {getLocaleCopy(layoutCopy.auth['login'], lang)}
-              </a>
-              <div class="w-px h-4 bg-border mx-1"></div>
-              <a href={getRoute('register', lang)} class="text-sm font-medium px-4 py-2 hover:text-primary transition-colors">
-                {getLocaleCopy(layoutCopy.auth['register'], lang)}
-              </a>
-            </div>
-          )}
 
            <button id="mobile-menu-toggle" class="md:hidden p-2 rounded-md hover:bg-muted text-muted-foreground" aria-label="Toggle menu">
               <Menu className="h-5 w-5" id="mobile-menu-icon" />
@@ -213,32 +161,9 @@ const themeHeadBootstrap = buildThemeHeadBootstrap({
               {item.name}
             </a>
           ))}
-          {isAdmin && (
-            <a href={getAdminUrl(lang, 'dashboard')} class="flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-bold text-primary bg-primary/5 border border-primary/10">
-              <ShieldCheck className="h-4 w-4" />
-              {getLocaleCopy(layoutCopy.nav['adminPortal'], lang)}
             </a>
           )}
           <div class="border-t my-2"></div>
-          {sessionToken ? (
-            <div class="space-y-1">
-              <a href={getRoute('dashboard', lang)} class="block px-4 py-3 rounded-lg text-sm font-medium text-muted-foreground hover:text-primary hover:bg-muted transition-colors">
-                {getLocaleCopy(layoutCopy.auth['dashboard'], lang)}
-              </a>
-              <button id="mobile-logout-btn" class="w-full text-left px-4 py-3 rounded-lg text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors">
-                {getLocaleCopy(layoutCopy.auth['logout'], lang)}
-              </button>
-            </div>
-          ) : (
-            <div class="flex gap-3 px-4 py-3">
-              <a href={getRoute('login', lang)} class="flex-1 text-center py-2.5 rounded-lg border text-sm font-medium hover:bg-muted transition-colors">
-                {getLocaleCopy(layoutCopy.auth['login'], lang)}
-              </a>
-              <a href={getRoute('register', lang)} class="flex-1 text-center py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors">
-                {getLocaleCopy(layoutCopy.auth['register'], lang)}
-              </a>
-            </div>
-          )}
         </nav>
       </div>
     </header>
@@ -284,55 +209,12 @@ const themeHeadBootstrap = buildThemeHeadBootstrap({
         <div class="border-t mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} FileUni. All rights reserved.</p>
           <div class="flex gap-6">
-            <a href="#" class="hover:text-primary">{getLocaleCopy(layoutCopy.footer['privacy'], lang)}</a>
-            <a href="#" class="hover:text-primary">{getLocaleCopy(layoutCopy.footer['terms'], lang)}</a>
+            <a href={translatePath('/privacy/', lang)} class="hover:text-primary">{getLocaleCopy(layoutCopy.footer['privacy'], lang)}</a>
+            <a href={translatePath('/terms/', lang)} class="hover:text-primary">{getLocaleCopy(layoutCopy.footer['terms'], lang)}</a>
             <a href="https://github.com/FileUni/FileUni/blob/main/LICENSE" class="hover:text-primary">License</a>
           </div>
         </div>
       </div>
     </footer>
-
-    <script is:inline define:vars={{ logoutRedirect: getRoute('home', lang) }}>
-
-      const logoutBtn = document.getElementById('logout-btn');
-      const mobileLogoutBtn = document.getElementById('mobile-logout-btn');
-
-      const handleLogout = async () => {
-        try {
-          await fetch('/api/auth/logout', { method: 'POST' });
-        } catch (e) {
-          console.error("Logout failed", e);
-        }
-
-        window.location.href = `${logoutRedirect}?logout=${Date.now()}`;
-      };
-      if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
-      if (mobileLogoutBtn) mobileLogoutBtn.addEventListener('click', handleLogout);
-
-
-      const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
-      const mobileMenu = document.getElementById('mobile-menu');
-      const menuIcon = document.getElementById('mobile-menu-icon');
-      const closeIcon = document.getElementById('mobile-close-icon');
-      if (mobileMenuToggle && mobileMenu && menuIcon && closeIcon) {
-        mobileMenuToggle.addEventListener('click', () => {
-          const isOpen = mobileMenu.classList.toggle('hidden');
-
-
-          menuIcon.classList.toggle('hidden', !isOpen);
-          closeIcon.classList.toggle('hidden', isOpen);
-        });
-      }
-
-      if (mobileMenu && menuIcon && closeIcon) {
-        mobileMenu.querySelectorAll('a').forEach((link) => {
-          link.addEventListener('click', () => {
-            mobileMenu.classList.add('hidden');
-            menuIcon.classList.remove('hidden');
-            closeIcon.classList.add('hidden');
-          });
-        });
-      }
-    </script>
   </body>
 </html>

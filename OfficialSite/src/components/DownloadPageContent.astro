@@ -58,20 +58,20 @@ function formatReleaseDate(value: string | null): string {
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z"/></svg>
           {t.npmLabel}
         </a>
-        <a href="https://github.com/FileUni/homebrew-fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
-          {t.brewLabel}
-        </a>
-        <a href="https://github.com/FileUni/scoop-fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
-          {t.scoopLabel}
-        </a>
-        <a href="https://github.com/FileUni/nixpkgs-fileuni" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-sm font-bold transition hover:bg-muted">
-          {t.nixLabel}
-        </a>
       </div>
 
       <div class="mt-6 max-w-4xl rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm font-semibold leading-6 text-amber-950 shadow-sm shadow-amber-500/10 dark:text-amber-100">
         {t.notice}
       </div>
+
+      {!catalog.stable && !catalog.prerelease && (
+        <div class="mt-4 max-w-4xl rounded-2xl border border-border bg-background/70 px-5 py-4 text-sm leading-6 text-muted-foreground">
+          {t.noReleaseNotice}{' '}
+          <a href={catalog.releasesUrl} target="_blank" rel="noopener noreferrer" class="font-bold text-primary hover:underline">
+            {t.repoLabel}
+          </a>
+        </div>
+      )}
 
       <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {}

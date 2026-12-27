@@ -19,7 +19,7 @@ use tar::Archive;
 use utoipa::ToSchema;
 use zip::ZipArchive;
 
-pub const FILEUNI_PLUGIN_MARKET_BASE_URL: &str = "https://www.fileuni.com/api/plugins";
+pub const FILEUNI_PLUGIN_MARKET_BASE_URL: &str = "https://fileuni.com/plugins.json";
 
 pub const PLUGIN_MANIFEST_FILE_NAME: &str = "plugin.json";
 pub const PLUGIN_DEFAULT_CONFIG_FILE_NAME: &str = "config.toml";

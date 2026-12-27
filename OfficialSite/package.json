@@ -3,19 +3,16 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
-    "dev": "XDG_CONFIG_HOME=.wrangler-home astro dev",
+    "dev": "astro dev",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix --max-warnings=0",
     "typecheck": "bunx astro check",
     "check:i18n": "bun ../script/check-canonical-locales.mjs && bash scripts/check-i18n-patterns.sh && bun scripts/check-i18n-modules.mjs && bun run typecheck",
     "verify": "bun run lint && bun run check:i18n && bun run build",
-    "build": "XDG_CONFIG_HOME=.wrangler-home astro build && printf \"_worker.js\\n_routes.json\\n\" > dist/.assetsignore",
-    "db:migrate": "XDG_CONFIG_HOME=.wrangler-home wrangler d1 migrations apply fileuni-website --local",
-    "db:migrate:remote": "XDG_CONFIG_HOME=.wrangler-home wrangler d1 migrations apply fileuni-website --remote"
+    "build": "astro build"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.4",
-    "@astrojs/cloudflare": "^12.1.2",
     "@astrojs/react": "^4.2.0",
     "@fileuni/ts-shared": "file:../ts_shared",
     "@tailwindcss/postcss": "^4.0.5",
@@ -34,7 +31,6 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260410.1",
     "@eslint/js": "^9.39.4",
     "@types/node": "^24.10.9",
     "astro-eslint-parser": "^1.4.0",
@@ -45,7 +41,6 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^15.15.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.57.2",
-    "wrangler": "^3.107.3"
+    "typescript-eslint": "^8.57.2"
   }
 }
