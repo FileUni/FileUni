@@ -18,6 +18,7 @@ interface Env {
 
 const apiPrefixesRequiringAuth = [
   '/api/v1/users/auth/',
+  '/api/v1/users/me/',
   '/api/v1/file/',
   '/api/v1/notifications/',
   '/api/v1/admin/',

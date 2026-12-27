@@ -1,6 +1,7 @@
-import type { DemoSession } from '../session';
+import type { DemoSession, DemoTotpState } from '../session';
 import { fail, ok } from '../response';
-import { getAuthorizedUser, getDefaultDemoCredentials, loginAsDemoUser, refreshAccessToken } from '../session';
+import { buildOtpauthUrl, createBackupCodes, createTotpSecret, normalizeBackupCode, verifyTotpCode } from '../totp';
+import { buildTotpCookieHeader, buildTotpSetupToken, clearTotpCookieHeader, getAuthorizedUser, getDefaultDemoCredentials, loginAsDemoUser, parseTotpSetupToken, readTotpCookieState, refreshAccessToken } from '../session';
 import { getAdminEntitlements, getDemoUserById, listDemoUsers, toUserResponse, verifyDemoLogin } from '../adminData';
 
 const svgCaptcha = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="56" viewBox="0 0 160 56"><rect width="160" height="56" fill="#0f172a" rx="8"/><text x="80" y="35" font-size="24" text-anchor="middle" fill="#f8fafc" font-family="monospace">D3MO</text></svg>`;
@@ -92,6 +93,46 @@ const buildUserResponse = (session: DemoSession) => {
   };
 };
 
+const getTotpState = (session: DemoSession, userId: string): DemoTotpState => {
+  session.totpByUser[userId] ??= {
+    enabled: false,
+    secret: '',
+    backupCodes: [],
+    pendingSecret: null,
+    setupToken: null,
+  };
+  return session.totpByUser[userId];
+};
+
+const verifyTotpOrBackupCode = async (state: DemoTotpState, code: string): Promise<boolean> => {
+  if (await verifyTotpCode(state.secret, code)) {
+    return true;
+  }
+  const normalized = normalizeBackupCode(code);
+  const index = state.backupCodes.findIndex((item) => normalizeBackupCode(item) === normalized);
+  if (index === -1) {
+    return false;
+  }
+  state.backupCodes.splice(index, 1);
+  return true;
+};
+
+const resolveTotpState = async (session: DemoSession, request: Request, userId: string): Promise<DemoTotpState> => {
+  const state = getTotpState(session, userId);
+  const cookieState = await readTotpCookieState(request);
+  if (cookieState && cookieState.userId === userId) {
+    state.enabled = true;
+    state.secret = cookieState.secret;
+    state.backupCodes = [...cookieState.backupCodes];
+  }
+  return state;
+};
+
+const totpCookieInit = async (userId: string, state: DemoTotpState): Promise<ResponseInit> => {
+  const header = await buildTotpCookieHeader({ userId, secret: state.secret, backupCodes: state.backupCodes });
+  return { headers: { 'set-cookie': header } };
+};
+
 export const handleAuthRequest = async (
   pathname: string,
   request: Request,
@@ -121,10 +162,27 @@ export const handleAuthRequest = async (
       ? body.username_or_email_or_phone_or_uid
       : getDefaultDemoCredentials().username;
     const password = typeof body.password === 'string' ? body.password : '';
+    const verifiedUser = verifyDemoLogin(identifier, password);
+    let loginTotpState: DemoTotpState | null = null;
+    if (verifiedUser) {
+      loginTotpState = await resolveTotpState(session, request, verifiedUser.id);
+      if (loginTotpState.enabled) {
+        const totpCode = typeof body.totp_code === 'string' ? body.totp_code.trim() : '';
+        if (!totpCode) {
+          return fail(40102, 'Enter the code from your authenticator app.', 'totp_required', { status: 401 });
+        }
+        if (!await verifyTotpOrBackupCode(loginTotpState, totpCode)) {
+          return fail(40103, 'Invalid verification code.', 'totp_invalid', { status: 401 });
+        }
+      }
+    }
     const loggedIn = await loginAsDemoUser(session, identifier, password);
     if (!loggedIn) {
       return fail(40101, 'Invalid demo credentials. Sign in with fileuni / fileuni888.', 'INVALID_CREDENTIALS', { status: 401 });
     }
+    const loginInit = verifiedUser && loginTotpState?.enabled
+      ? await totpCookieInit(verifiedUser.id, loginTotpState)
+      : {};
     return ok({
       user: buildUserResponse(session),
       tokens: {
@@ -133,7 +191,7 @@ export const handleAuthRequest = async (
         token_type: 'Bearer',
         expires_in: 3600,
       },
-    });
+    }, 'OK', loginInit);
   }
 
   if (pathname === '/api/v1/users/public/refresh-token') {
@@ -430,6 +488,100 @@ export const handleAuthRequest = async (
       success: true,
       message: 'Password updated in the current OfficialDemo session.',
     });
+  }
+
+  if (pathname === '/api/v1/users/me/totp/status' && request.method === 'GET') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const state = await resolveTotpState(session, request, user.id);
+    return ok({
+      enabled: state.enabled,
+      backup_remaining: state.enabled ? state.backupCodes.length : 0,
+    });
+  }
+
+  if (pathname === '/api/v1/users/me/totp/begin' && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!verifyDemoLogin(user.username, password)) {
+      return fail(40101, 'Current password is incorrect.', 'INVALID_CREDENTIALS', { status: 401 });
+    }
+    const state = await resolveTotpState(session, request, user.id);
+    if (state.enabled) {
+      return fail(40026, 'Two-factor authentication is already enabled.', 'TOTP_ALREADY_ENABLED', { status: 400 });
+    }
+    state.pendingSecret = createTotpSecret();
+    state.setupToken = await buildTotpSetupToken(user.id, state.pendingSecret);
+    return ok({
+      secret: state.pendingSecret,
+      otpauth_url: buildOtpauthUrl(user.username, state.pendingSecret),
+      setup_token: state.setupToken,
+    });
+  }
+
+  if (pathname === '/api/v1/users/me/totp/confirm' && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const setupToken = typeof body.setup_token === 'string' ? body.setup_token : '';
+    const code = typeof body.code === 'string' ? body.code : '';
+    const state = await resolveTotpState(session, request, user.id);
+    const pendingSecret = await parseTotpSetupToken(setupToken, user.id)
+      ?? (state.pendingSecret && setupToken === state.setupToken ? state.pendingSecret : null);
+    if (!pendingSecret) {
+      return fail(40027, 'Setup session expired. Start again.', 'TOTP_SETUP_EXPIRED', { status: 400 });
+    }
+    if (!await verifyTotpCode(pendingSecret, code)) {
+      return fail(40028, 'Invalid verification code.', 'totp_invalid', { status: 400 });
+    }
+    state.enabled = true;
+    state.secret = pendingSecret;
+    state.pendingSecret = null;
+    state.setupToken = null;
+    state.backupCodes = createBackupCodes();
+    return ok({ backup_codes: state.backupCodes }, 'OK', await totpCookieInit(user.id, state));
+  }
+
+  if (pathname === '/api/v1/users/me/totp/disable' && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const code = typeof body.code === 'string' ? body.code : '';
+    const state = await resolveTotpState(session, request, user.id);
+    if (!state.enabled || !await verifyTotpOrBackupCode(state, code)) {
+      return fail(40028, 'Invalid verification code.', 'totp_invalid', { status: 400 });
+    }
+    state.enabled = false;
+    state.secret = '';
+    state.backupCodes = [];
+    state.pendingSecret = null;
+    state.setupToken = null;
+    return ok({ success: true }, 'OK', { headers: { 'set-cookie': clearTotpCookieHeader() } });
+  }
+
+  if (pathname === '/api/v1/users/me/totp/regenerate' && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const code = typeof body.code === 'string' ? body.code : '';
+    const state = await resolveTotpState(session, request, user.id);
+    if (!state.enabled || !await verifyTotpOrBackupCode(state, code)) {
+      return fail(40028, 'Invalid verification code.', 'totp_invalid', { status: 400 });
+    }
+    state.backupCodes = createBackupCodes();
+    return ok({ backup_codes: state.backupCodes }, 'OK', await totpCookieInit(user.id, state));
   }
 
   return null;

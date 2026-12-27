@@ -1,3 +1,4 @@
+pub mod account_totp;
 pub mod blacklist;
 pub mod dtos;
 pub mod permissions;
@@ -15,6 +16,11 @@ pub use users::Model;
 pub use users::Relation;
 pub use users::UserStatus;
 
+pub use account_totp::ActiveModel as AccountTotpActiveModel;
+pub use account_totp::Column as AccountTotpColumn;
+pub use account_totp::Entity as AccountTotpEntity;
+pub use account_totp::Model as AccountTotpModel;
+pub use account_totp::Relation as AccountTotpRelation;
 pub use blacklist::ActiveModel as BlacklistActiveModel;
 pub use blacklist::BlacklistType;
 pub use blacklist::Column as BlacklistColumn;

@@ -139,6 +139,34 @@ type LocalPathOverrides = {
   };
   "/api/v1/admin/system/backup/run-local": PostPathItem<BaseResponse<string>>;
   "/api/v1/admin/system/config/save": MainPaths["/api/v1/admin/system/config/save"];
+  "/api/v1/users/public/login": PostPathItem<
+    BaseResponse<components["schemas"]["LoginResponse"]>,
+    components["schemas"]["LoginRequest"] & { totp_code?: string | null }
+  >;
+  "/api/v1/users/me/totp/status": {
+    parameters: EmptyParameters;
+    get: JsonOperation<BaseResponse<import("@/components/user-center/components/TotpPanel").TotpStatus>>;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/me/totp/begin": PostPathItem<
+    BaseResponse<import("@/components/user-center/components/TotpPanel").TotpBeginResponse>,
+    { password: string }
+  >;
+  "/api/v1/users/me/totp/confirm": PostPathItem<
+    BaseResponse<import("@/components/user-center/components/TotpPanel").TotpBackupCodesResponse>,
+    { setup_token: string; code: string }
+  >;
+  "/api/v1/users/me/totp/disable": PostPathItem<BaseResponse<Record<string, unknown>>, { code: string }>;
+  "/api/v1/users/me/totp/regenerate": PostPathItem<
+    BaseResponse<import("@/components/user-center/components/TotpPanel").TotpBackupCodesResponse>,
+    { code: string }
+  >;
 };
 
 export type paths = Omit<MainPaths, keyof LocalPathOverrides> & LocalPathOverrides;
@@ -497,6 +525,7 @@ client.use({
       const rec = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
       const msg = typeof rec['msg'] === 'string' ? rec['msg'] : undefined;
       const bizCode = typeof rec['biz_code'] === 'string' ? rec['biz_code'] : undefined;
+      if (bizCode && bizCode.toLowerCase() === "totp_required") return response;
       const { addToast } = useToastStore.getState();
 
       let errorMsg = msg || response.statusText || "Network Error";

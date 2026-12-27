@@ -8,6 +8,7 @@ import type { DemoZeroTierState } from './zerotierData';
 import { createDefaultZeroTierState } from './zerotierData';
 
 const SESSION_COOKIE = 'officialdemo_sid';
+const TOTP_COOKIE = 'officialdemo_totp';
 const SESSION_TTL_SECONDS = 60 * 60 * 12;
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 12;
 const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -111,6 +112,15 @@ export interface DemoSession {
   walIssues: DemoWalIssueEntry[];
   verificationChallenges: Record<string, DemoVerificationChallenge>;
   passwordResetTokens: Record<string, DemoPasswordResetToken>;
+  totpByUser: Record<string, DemoTotpState>;
+}
+
+export interface DemoTotpState {
+  enabled: boolean;
+  secret: string;
+  backupCodes: string[];
+  pendingSecret: string | null;
+  setupToken: string | null;
 }
 
 export interface DemoTaskRecord {
@@ -272,6 +282,7 @@ const cloneSessionState = (id: string): DemoSession => ({
   walIssues: createDefaultWalIssues(),
   verificationChallenges: {},
   passwordResetTokens: {},
+  totpByUser: {},
 });
 
 const parseCookies = (value: string | null): Record<string, string> => {
@@ -350,6 +361,66 @@ const parseAndVerifyToken = async (token: string, expectedType: DemoTokenPayload
   if (parsed.typ !== expectedType) return null;
   if (parsed.exp <= Math.floor(Date.now() / 1000)) return null;
   return parsed;
+};
+
+export interface DemoTotpCookieState {
+  userId: string;
+  secret: string;
+  backupCodes: string[];
+}
+
+const signJsonPayload = async (payload: unknown): Promise<string> => {
+  const payloadEncoded = toBase64Url(JSON.stringify(payload));
+  const signature = await signPayload(payloadEncoded);
+  return `${payloadEncoded}.${signature}`;
+};
+
+const parseSignedJsonPayload = async (value: string): Promise<Record<string, unknown> | null> => {
+  const parts = value.split('.');
+  if (parts.length !== 2) return null;
+  const expectedSignature = await signPayload(parts[0]);
+  if (parts[1] !== expectedSignature) return null;
+  try {
+    const parsed = JSON.parse(decoder.decode(fromBase64Url(parts[0]))) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+};
+
+export const readTotpCookieState = async (request: Request): Promise<DemoTotpCookieState | null> => {
+  const cookies = parseCookies(request.headers.get('cookie'));
+  const raw = cookies[TOTP_COOKIE];
+  if (!raw) return null;
+  const parsed = await parseSignedJsonPayload(raw);
+  if (!parsed) return null;
+  if (typeof parsed.userId !== 'string' || typeof parsed.secret !== 'string' || !parsed.secret) return null;
+  const backupCodes = Array.isArray(parsed.backupCodes)
+    ? parsed.backupCodes.filter((item): item is string => typeof item === 'string')
+    : [];
+  return { userId: parsed.userId, secret: parsed.secret, backupCodes };
+};
+
+export const buildTotpCookieHeader = async (state: DemoTotpCookieState): Promise<string> => {
+  const value = await signJsonPayload(state);
+  return `${TOTP_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
+};
+
+export const clearTotpCookieHeader = (): string => {
+  return `${TOTP_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+};
+
+export const buildTotpSetupToken = async (userId: string, secret: string): Promise<string> => {
+  return signJsonPayload({ userId, secret, exp: Math.floor(Date.now() / 1000) + 600 });
+};
+
+export const parseTotpSetupToken = async (token: string, userId: string): Promise<string | null> => {
+  const parsed = await parseSignedJsonPayload(token.trim());
+  if (!parsed) return null;
+  if (parsed.userId !== userId || typeof parsed.secret !== 'string' || !parsed.secret) return null;
+  if (typeof parsed.exp !== 'number' || parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+  return parsed.secret;
 };
 
 const issueTokenPair = async (user: DemoUser) => {

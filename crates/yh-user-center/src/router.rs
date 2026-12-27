@@ -1,5 +1,5 @@
 use crate::handlers::common::UserApi;
-use crate::handlers::{admin, auth, forgot_password, reset_password, user, verification};
+use crate::handlers::{admin, auth, forgot_password, reset_password, totp, user, verification};
 use axum::{
     Router, middleware,
     routing::{delete, get, post, put},
@@ -45,6 +45,11 @@ pub async fn create_authenticated_router(api: Arc<UserApi>) -> Result<Router, St
     Ok(Router::new()
         .route("/me", get(user::me))
         .route("/me/entitlements", get(user::me_entitlements))
+        .route("/me/totp/status", get(totp::totp_status))
+        .route("/me/totp/begin", post(totp::totp_begin))
+        .route("/me/totp/confirm", post(totp::totp_confirm))
+        .route("/me/totp/disable", post(totp::totp_disable))
+        .route("/me/totp/regenerate", post(totp::totp_regenerate))
         .route("/{user_id}/change-password", post(user::change_password))
         .route("/{user_id}/username", put(user::change_username))
         .route("/{user_id}/profile", put(user::update_profile))
@@ -91,6 +96,10 @@ pub async fn create_admin_router(api: Arc<UserApi>) -> Result<Router, String> {
         .route(
             "/users/{user_id}/reset-password",
             post(admin::admin_reset_password),
+        )
+        .route(
+            "/users/{user_id}/reset-totp",
+            post(totp::admin_reset_totp),
         )
         .route(
             "/blacklist",
@@ -222,8 +231,21 @@ pub async fn create_public_router(api: Arc<UserApi>) -> Result<Router, String> {
             mw.run(req, next).await
         })))
 }
+pub async fn create_totp_router(api: Arc<UserApi>) -> Result<Router, String> {
+    let jwt_config = get_jwt_config().await?;
+    Ok(Router::new()
+        .route("/status", get(totp::totp_status))
+        .route("/begin", post(totp::totp_begin))
+        .route("/confirm", post(totp::totp_confirm))
+        .route("/disable", post(totp::totp_disable))
+        .route("/regenerate", post(totp::totp_regenerate))
+        .with_state(api)
+        .layer(middleware::from_fn(jwt_auth_middleware))
+        .layer(axum::Extension(jwt_config)))
+}
 pub async fn create_complete_router(api: Arc<UserApi>) -> Result<Router, String> {
     Ok(Router::new()
+        .nest("/me/totp", create_totp_router(Arc::clone(&api)).await?)
         .nest("/public", create_public_router(Arc::clone(&api)).await?)
         .nest(
             "/auth",

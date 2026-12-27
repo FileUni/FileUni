@@ -5,5 +5,6 @@ pub mod auth;
 pub mod forgot_password;
 pub mod reset_password;
 pub mod sessions;
+pub mod totp;
 pub mod user;
 pub mod verification;

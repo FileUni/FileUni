@@ -570,9 +570,11 @@ pub async fn login(
         user_agent,
     )
     .await;
+    let password_verified = res.is_ok()
+        || matches!(&res, Err(error) if error.to_string().contains(crate::consts::ERR_TOTP_REQUIRED));
     state
         .sentinel
-        .report_auth_result(&ctx.client_ip, &normalized_identifier, "LOGIN", res.is_ok())
+        .report_auth_result(&ctx.client_ip, &normalized_identifier, "LOGIN", password_verified)
         .await;
     match res {
         Ok(Some((user, tokens))) => Ok(state.create_success_response_ctx(
@@ -587,6 +589,23 @@ pub async fn login(
             let error_msg = e.to_string();
             if error_msg.contains(crate::consts::ERR_MAX_DEVICES_EXCEEDED) {
                 return Err(state.error(&ctx, ErrorCode::MaxDevicesExceeded, error_msg));
+            }
+            if error_msg.contains(crate::consts::ERR_TOTP_REQUIRED) {
+                return Err(state.error(
+                    &ctx,
+                    ErrorCode::TotpRequired,
+                    "Authenticator code required",
+                ));
+            }
+            if error_msg.contains(crate::consts::ERR_TOTP_TOO_MANY_ATTEMPTS) {
+                return Err(state.error(&ctx, ErrorCode::TooManyAttempts, "Too many failed attempts"));
+            }
+            if error_msg.contains(crate::consts::ERR_TOTP_INVALID) {
+                return Err(state.error(
+                    &ctx,
+                    ErrorCode::TotpInvalid,
+                    "Invalid authenticator or backup code",
+                ));
             }
             Err(state.error(&ctx, ErrorCode::UserOperationFailed, error_msg))
         }

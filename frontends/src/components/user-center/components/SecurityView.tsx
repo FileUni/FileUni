@@ -25,6 +25,7 @@ import { useResolvedTheme } from '@/hooks/useResolvedTheme';
 import { useToastStore } from '@/stores/toast';
 import { useConfigStore } from '@/stores/config.ts';
 import { PasswordChangeForm } from './PasswordChangeForm.tsx';
+import { TotpPanel } from './TotpPanel.tsx';
 import { DashboardLoading, DashboardSection } from './dashboard-ui';
 import { PasswordInput } from '@/components/common/PasswordInput.tsx';
 
@@ -356,6 +357,9 @@ export const SecurityView = () => {
             {t('security.change') || 'Update Password'}
           </Button>
         </DashboardSection>
+
+        {}
+        <TotpPanel />
 
         {}
         {capabilities?.enable_s3 !== false && (

@@ -53,10 +53,45 @@ pub struct UpdateProfileRequest {
 pub struct LoginRequest {
     pub username_or_email_or_phone_or_uid: String,
     pub password: String,
+    #[serde(default)]
+    pub totp_code: Option<String>,
 
     pub captcha_token: Option<String>,
 
     pub captcha_code: Option<String>,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct TotpStatusResponse {
+    pub enabled: bool,
+    pub backup_remaining: usize,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct TotpBeginRequest {
+    pub password: String,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct TotpBeginResponse {
+    pub secret: String,
+    pub otpauth_url: String,
+    pub setup_token: String,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct TotpConfirmRequest {
+    pub setup_token: String,
+    pub code: String,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct TotpCodeRequest {
+    pub code: String,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct TotpBackupCodesResponse {
+    pub backup_codes: Vec<String>,
+}
+#[derive(Debug, Default, Serialize, Deserialize, ToSchema)]
+pub struct AdminResetTotpRequest {
+    #[serde(default)]
+    pub totp_code: Option<String>,
 }
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct ChangePasswordRequest {

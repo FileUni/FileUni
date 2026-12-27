@@ -90,6 +90,14 @@ export const ErrorCode = {
 
   InvalidCaptcha: 11006 as const,
 
+  TotpRequired: 11007 as const,
+
+  TotpInvalid: 11008 as const,
+
+  TotpNotEnabled: 11009 as const,
+
+  TotpAlreadyEnabled: 11010 as const,
+
   FileNotFound: 12000 as const,
 
   FileAlreadyExists: 12001 as const,
@@ -206,6 +214,10 @@ export const ErrorMessages: Record<number, string> = {
   [11004]: "Registration disabled",
   [11005]: "Captcha required",
   [11006]: "Invalid captcha",
+  [11007]: "Authenticator code required",
+  [11008]: "Invalid authenticator or backup code",
+  [11009]: "Authenticator is not enabled",
+  [11010]: "Authenticator is already enabled",
   [12000]: "File not found",
   [12001]: "File already exists",
   [12002]: "File access denied",

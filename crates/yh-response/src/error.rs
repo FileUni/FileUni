@@ -60,6 +60,10 @@ pub enum ErrorCode {
     InvalidCaptcha,
     TooManyAttempts,
     InvalidCredentials,
+    TotpRequired,
+    TotpInvalid,
+    TotpNotEnabled,
+    TotpAlreadyEnabled,
     InvalidUserId,
     PermissionDenied,
     UsernameAlreadyInUse,
@@ -163,6 +167,10 @@ impl ErrorCode {
             ErrorCode::InvalidCaptcha => "INVALID_CAPTCHA",
             ErrorCode::TooManyAttempts => "TOO_MANY_ATTEMPTS",
             ErrorCode::InvalidCredentials => "INVALID_CREDENTIALS",
+            ErrorCode::TotpRequired => "totp_required",
+            ErrorCode::TotpInvalid => "totp_invalid",
+            ErrorCode::TotpNotEnabled => "totp_not_enabled",
+            ErrorCode::TotpAlreadyEnabled => "totp_already_enabled",
             ErrorCode::InvalidUserId => "INVALID_USER_ID",
             ErrorCode::PermissionDenied => "PERMISSION_DENIED",
             ErrorCode::UsernameAlreadyInUse => "USERNAME_ALREADY_IN_USE",
@@ -265,11 +273,15 @@ impl ErrorCode {
             | ErrorCode::MissingRequiredConfig
             | ErrorCode::SetupSecurityViolation
             | ErrorCode::MultipartParseFailed
+            | ErrorCode::TotpNotEnabled
+            | ErrorCode::TotpAlreadyEnabled
             | ErrorCode::InvalidParameter => StatusCode::BAD_REQUEST,
             ErrorCode::TokenGenerationFailed => StatusCode::BAD_REQUEST,
             ErrorCode::Unauthorized
             | ErrorCode::TokenExpired
             | ErrorCode::InvalidCredentials
+            | ErrorCode::TotpRequired
+            | ErrorCode::TotpInvalid
             | ErrorCode::ChatUnauthorized
             | ErrorCode::ShareCredentialInvalid
             | ErrorCode::UserContextMissing => StatusCode::UNAUTHORIZED,
@@ -444,6 +456,10 @@ pub fn generate_error_codes_ts() -> String {
         (11004, "RegistrationDisabled", "Registration disabled"),
         (11005, "CaptchaRequired", "Captcha required"),
         (11006, "InvalidCaptcha", "Invalid captcha"),
+        (11007, "TotpRequired", "Authenticator code required"),
+        (11008, "TotpInvalid", "Invalid authenticator or backup code"),
+        (11009, "TotpNotEnabled", "Authenticator is not enabled"),
+        (11010, "TotpAlreadyEnabled", "Authenticator is already enabled"),
         (12000, "FileNotFound", "File not found"),
         (12001, "FileAlreadyExists", "File already exists"),
         (12002, "FileAccessDenied", "File access denied"),

@@ -19,6 +19,11 @@ impl DatabaseService {
             .if_not_exists()
             .to_owned();
         db.execute(backend.build(&seq_stmt)).await?;
+        let totp_stmt = schema
+            .create_table_from_entity(crate::models::AccountTotpEntity)
+            .if_not_exists()
+            .to_owned();
+        db.execute(backend.build(&totp_stmt)).await?;
         yhlog("info", "Users table ensured successfully");
         Self::create_unique_indexes(db).await
     }

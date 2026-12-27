@@ -520,6 +520,25 @@ impl UserBasicService {
             );
             return Ok(None);
         }
+        match super::totp::TotpService::verify_login(db, user.id, request.totp_code.as_deref()).await {
+            Ok(()) => {}
+            Err(super::totp::TotpError::Required) => {
+                return Err(sea_orm::DbErr::Custom(
+                    crate::consts::ERR_TOTP_REQUIRED.to_string(),
+                ));
+            }
+            Err(super::totp::TotpError::Invalid) => {
+                return Err(sea_orm::DbErr::Custom(
+                    crate::consts::ERR_TOTP_INVALID.to_string(),
+                ));
+            }
+            Err(super::totp::TotpError::TooManyAttempts) => {
+                return Err(sea_orm::DbErr::Custom(
+                    crate::consts::ERR_TOTP_TOO_MANY_ATTEMPTS.to_string(),
+                ));
+            }
+            Err(error) => return Err(sea_orm::DbErr::Custom(error.to_string())),
+        }
         let final_client_id = client_id.unwrap_or("web");
         let (tokens, _session_id) =
             Self::generate_login_session(db, &user, final_client_id, ip_address, user_agent)

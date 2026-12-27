@@ -6,6 +6,7 @@ import { useAuthStore } from "@/stores/auth.ts";
 import { useToastStore } from '@/stores/toast';
 import { useConfigStore } from "@/stores/config.ts";
 import { Button } from "@/components/ui/Button.tsx";
+import { Input } from "@/components/ui/Input.tsx";
 import { useNavigationStore } from "@/stores/navigation.ts";
 import { cn } from "@/lib/utils.ts";
 import { showApiErrorToast } from '@/lib/feedback.ts';
@@ -59,6 +60,9 @@ export const LoginView = () => {
   const [rememberMe, setRememberMe] = useState(true);
 
 
+  const [showTotp, setShowTotp] = useState(false);
+  const [totpCode, setTotpCode] = useState("");
+
   const [showDeviceLimit, setShowDeviceLimit] = useState(false);
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [limitInfo, setLimitInfo] = useState({ current: 0, max: 0 });
@@ -100,7 +104,7 @@ export const LoginView = () => {
     }
   };
 
-  const handleLogin = async (e?: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleLogin = async (e?: React.SyntheticEvent<HTMLFormElement>, submittedTotpCode?: string) => {
     if (e) e.preventDefault();
     if (!agreement) {
       addToast(t("auth.agreement"), "warning");
@@ -147,6 +151,7 @@ export const LoginView = () => {
             password: password,
             captcha_token: captchaTokenForSubmit || null,
             captcha_code: isTurnstileCaptcha ? null : (captchaCode || null),
+            ...(submittedTotpCode ? { totp_code: submittedTotpCode } : {}),
           },
         })
       );
@@ -163,6 +168,8 @@ export const LoginView = () => {
         isDefaultAdmin,
       );
 
+      setShowTotp(false);
+      setTotpCode("");
       addToast(t("auth.loginSuccess"), "success");
 
       if (!redirect && hash.includes('mod=') && !hash.includes('mod=public')) {
@@ -186,6 +193,20 @@ export const LoginView = () => {
       });
     } catch (e: unknown) {
       if (isApiError(e)) {
+        if (e.biz_code && e.biz_code.toLowerCase() === "totp_required") {
+          setShowTotp(true);
+          if (submittedTotpCode) {
+            addToast(t("auth.totpInvalidCode"), "error");
+          }
+          return;
+        }
+
+        if (e.biz_code && e.biz_code.toLowerCase() === "totp_invalid") {
+          setShowTotp(true);
+          addToast(t("auth.totpInvalidCode"), "error");
+          return;
+        }
+
         if (e.code === 40301) {
           setNeedCaptcha(true);
           fetchCaptcha();
@@ -451,6 +472,64 @@ export const LoginView = () => {
           )}
 
           {}
+          {showTotp && (
+            <GlassModalShell
+              title={t("auth.totpLoginTitle")}
+              onClose={() => {
+                setShowTotp(false);
+                setTotpCode("");
+              }}
+              closeLabel={t("common.close") || 'Close'}
+              maxWidthClassName="max-w-lg"
+              panelClassName=""
+            >
+              <form
+                className="space-y-5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!totpCode.trim()) {
+                    addToast(t("auth.totpCodeRequired"), "warning");
+                    return;
+                  }
+                  void handleLogin(undefined, totpCode.trim());
+                }}
+              >
+                <p className="text-sm font-bold opacity-60 leading-relaxed">
+                  {t("auth.totpLoginDesc")}
+                </p>
+                <FormField label={t("auth.totpCodeLabel")}>
+                  <Input
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value)}
+                    placeholder={t("auth.totpCodePlaceholder")}
+                    autoComplete="one-time-code"
+                    spellCheck={false}
+                    className="font-mono tracking-widest text-center"
+                  />
+                </FormField>
+                <Button type="submit" className="h-12 w-full text-base" disabled={loading}>
+                  {loading ? (
+                    <span className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    t("auth.totpVerify")
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full"
+                  disabled={loading}
+                  onClick={() => {
+                    setShowTotp(false);
+                    setTotpCode("");
+                  }}
+                >
+                  {t("common.cancel")}
+                </Button>
+              </form>
+            </GlassModalShell>
+          )}
+
           {showDeviceLimit && (
             <GlassModalShell
               title={t("auth.deviceLimitExceeded")}

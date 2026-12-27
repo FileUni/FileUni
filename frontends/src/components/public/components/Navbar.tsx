@@ -138,6 +138,7 @@ export const Navbar = () => {
 
   const handleLogout = () => {
     const currentUrl = window.location.href;
+    setIsMenuOpen(false);
     logout();
 
     window.location.hash = `mod=public&page=login&redirect=${encodeURIComponent(currentUrl)}`;
