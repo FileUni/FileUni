@@ -664,6 +664,10 @@ pub async fn start_plugin_runtime(
         .ensure_plugin_config_paths(&plugin_id)
         .await
         .map_err(|e| AppError::internal(e, ctx.request_id.to_owned(), ctx.client_ip.to_owned()))?;
+    let plugin_data_dir = manager
+        .ensure_plugin_data_dir(&plugin_id)
+        .await
+        .map_err(|e| AppError::internal(e, ctx.request_id.to_owned(), ctx.client_ip.to_owned()))?;
 
 
     let _ = registry::update_plugin_runtime_state(state.db.as_ref(), &plugin_id, true, INSTALL_STATUS_RUNNING).await;
@@ -679,6 +683,7 @@ pub async fn start_plugin_runtime(
                 &manager.host_api_secret_base64(),
                 &plugin_config_dir,
                 &plugin_config_file,
+                &plugin_data_dir,
                 &manager.status_snapshot().layout.logs_dir,
             )
             .await
@@ -694,6 +699,7 @@ pub async fn start_plugin_runtime(
                     host_api_token: &manager.host_api_secret_base64(),
                     plugin_config_dir: &plugin_config_dir,
                     plugin_config_file: &plugin_config_file,
+                    plugin_data_dir: &plugin_data_dir,
                 },
             )
             .await
@@ -703,10 +709,13 @@ pub async fn start_plugin_runtime(
                 &plugin_id,
                 &install_root,
                 runtime_manifest,
-                &manager.status_snapshot().host_api_base_url,
-                &manager.host_api_secret_base64(),
-                &plugin_config_dir,
-                &plugin_config_file,
+                &crate::runtime::wasm::WasmRuntimeLaunch {
+                    host_api_base_url: &manager.status_snapshot().host_api_base_url,
+                    host_api_token: &manager.host_api_secret_base64(),
+                    plugin_config_dir: &plugin_config_dir,
+                    plugin_config_file: &plugin_config_file,
+                    plugin_data_dir: &plugin_data_dir,
+                },
             )
             .await
         }
@@ -715,10 +724,13 @@ pub async fn start_plugin_runtime(
                 &plugin_id,
                 &install_root,
                 runtime_manifest,
-                &manager.status_snapshot().host_api_base_url,
-                &manager.host_api_secret_base64(),
-                &plugin_config_dir,
-                &plugin_config_file,
+                &crate::runtime::wasm::WasmRuntimeLaunch {
+                    host_api_base_url: &manager.status_snapshot().host_api_base_url,
+                    host_api_token: &manager.host_api_secret_base64(),
+                    plugin_config_dir: &plugin_config_dir,
+                    plugin_config_file: &plugin_config_file,
+                    plugin_data_dir: &plugin_data_dir,
+                },
             )
             .await
         }

@@ -44,6 +44,7 @@ pub async fn start_process_runtime(
     host_api_token: &str,
     plugin_config_dir: &str,
     plugin_config_file: &str,
+    plugin_data_dir: &str,
     logs_dir: &str,
 ) -> Result<RuntimeHandle, String> {
     let program = install_root.join(&runtime.program);
@@ -64,6 +65,7 @@ pub async fn start_process_runtime(
     command.env("FILEUNI_PLUGIN_HOST_API_TOKEN", host_api_token);
     command.env("FILEUNI_PLUGIN_CONFIG_DIR", plugin_config_dir);
     command.env("FILEUNI_PLUGIN_CONFIG_FILE", plugin_config_file);
+    command.env("FILEUNI_PLUGIN_DATA_DIR", plugin_data_dir);
 
 
     #[cfg(unix)]

@@ -207,11 +207,8 @@ impl PluginRuntimeManagerV2 {
     }
 
 
-    pub async fn ensure_plugin_config_paths(
-        &self,
-        plugin_id: &str,
-    ) -> Result<(String, String), String> {
-        let plugin_component = plugin_id
+    fn plugin_fs_component(plugin_id: &str) -> String {
+        plugin_id
             .chars()
             .map(|ch| {
                 if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' || ch == '.' {
@@ -220,7 +217,27 @@ impl PluginRuntimeManagerV2 {
                     '_'
                 }
             })
-            .collect::<String>();
+            .collect::<String>()
+    }
+
+    pub async fn ensure_plugin_data_dir(&self, plugin_id: &str) -> Result<String, String> {
+        let data_dir = PathBuf::from(&self.snapshot.layout.state_dir)
+            .join(Self::plugin_fs_component(plugin_id));
+        tokio::fs::create_dir_all(&data_dir).await.map_err(|e| {
+            format!(
+                "failed to create plugin data dir '{}': {}",
+                data_dir.display(),
+                e
+            )
+        })?;
+        Ok(data_dir.to_string_lossy().to_string())
+    }
+
+    pub async fn ensure_plugin_config_paths(
+        &self,
+        plugin_id: &str,
+    ) -> Result<(String, String), String> {
+        let plugin_component = Self::plugin_fs_component(plugin_id);
         let config_dir = PathBuf::from(&self.snapshot.layout.config_dir).join(&plugin_component);
         tokio::fs::create_dir_all(&config_dir).await.map_err(|e| {
             format!(

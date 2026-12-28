@@ -47,6 +47,9 @@ fn safe_join(base: &StdPath, name: &str) -> Result<PathBuf, AppError> {
 }
 
 fn should_forward_request_header(name: &axum::http::header::HeaderName) -> bool {
+    if name.as_str().starts_with("x-plugin-") || name.as_str().starts_with("x-fileuni-") {
+        return false;
+    }
     !matches!(
         name.as_str(),
         "connection"
@@ -102,6 +105,30 @@ fn forwarded_user_from_request(
         claims.role_id,
         Some(claims.username.to_string()),
     ))
+}
+
+fn host_context_from_query(query: &str) -> (Option<&'static str>, Option<&'static str>) {
+    let mut theme = None;
+    let mut locale = None;
+    for pair in query.split('&') {
+        let Some((key, value)) = pair.split_once('=') else {
+            continue;
+        };
+        match (key, value) {
+            ("fileuni_theme", "light") => theme = Some("light"),
+            ("fileuni_theme", "dark") => theme = Some("dark"),
+            ("fileuni_locale", "en") => locale = Some("en"),
+            ("fileuni_locale", "zh-CN") => locale = Some("zh-CN"),
+            ("fileuni_locale", "zh-Hant") => locale = Some("zh-Hant"),
+            ("fileuni_locale", "es") => locale = Some("es"),
+            ("fileuni_locale", "de") => locale = Some("de"),
+            ("fileuni_locale", "fr") => locale = Some("fr"),
+            ("fileuni_locale", "ru") => locale = Some("ru"),
+            ("fileuni_locale", "ja") => locale = Some("ja"),
+            _ => {}
+        }
+    }
+    (theme, locale)
 }
 
 fn is_html_like_path(value: &str) -> bool {
@@ -336,6 +363,13 @@ pub async fn proxy_plugin_api(
     let manager = get_plugin_runtime_manager().ok_or_else(|| {
         internal_error(&ctx, "plugin runtime manager is not initialized")
     })?;
+    let (host_theme, host_locale) = host_context_from_query(&query);
+    if let Some(theme) = host_theme {
+        builder = builder.header("X-FileUni-Theme", theme);
+    }
+    if let Some(locale) = host_locale {
+        builder = builder.header("X-FileUni-Locale", locale);
+    }
     let plugin_id_signature = manager.sign_user_context(&plugin_id, "", 0);
     builder = builder.header("X-Plugin-ID", &plugin_id);
     builder = builder.header("X-Plugin-ID-Signature", plugin_id_signature);

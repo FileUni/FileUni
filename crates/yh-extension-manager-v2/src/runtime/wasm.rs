@@ -3,6 +3,14 @@ use crate::runtime::{RuntimeHandle, RuntimeStatus};
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
+pub struct WasmRuntimeLaunch<'a> {
+    pub host_api_base_url: &'a str,
+    pub host_api_token: &'a str,
+    pub plugin_config_dir: &'a str,
+    pub plugin_config_file: &'a str,
+    pub plugin_data_dir: &'a str,
+}
+
 struct WasmRuntimeLaunchContext<'a> {
     runner: &'a str,
     install_root: &'a Path,
@@ -13,6 +21,7 @@ struct WasmRuntimeLaunchContext<'a> {
     host_api_token: &'a str,
     plugin_config_dir: &'a str,
     plugin_config_file: &'a str,
+    plugin_data_dir: &'a str,
     is_component: bool,
 }
 
@@ -44,10 +53,7 @@ pub async fn start_wasm_module_runtime(
     plugin_id: &str,
     install_root: &Path,
     runtime: &WasmRuntimeManifest,
-    host_api_base_url: &str,
-    host_api_token: &str,
-    plugin_config_dir: &str,
-    plugin_config_file: &str,
+    launch: &WasmRuntimeLaunch<'_>,
 ) -> Result<RuntimeHandle, String> {
     let artifact = install_root.join(&runtime.artifact);
     if !artifact.exists() {
@@ -64,10 +70,11 @@ pub async fn start_wasm_module_runtime(
         artifact: &artifact,
         runtime,
         plugin_id,
-        host_api_base_url,
-        host_api_token,
-        plugin_config_dir,
-        plugin_config_file,
+        host_api_base_url: launch.host_api_base_url,
+        host_api_token: launch.host_api_token,
+        plugin_config_dir: launch.plugin_config_dir,
+        plugin_config_file: launch.plugin_config_file,
+        plugin_data_dir: launch.plugin_data_dir,
         is_component: false,
     })
     .await?;
@@ -87,10 +94,7 @@ pub async fn start_wasm_component_runtime(
     plugin_id: &str,
     install_root: &Path,
     runtime: &WasmRuntimeManifest,
-    host_api_base_url: &str,
-    host_api_token: &str,
-    plugin_config_dir: &str,
-    plugin_config_file: &str,
+    launch: &WasmRuntimeLaunch<'_>,
 ) -> Result<RuntimeHandle, String> {
     let artifact = install_root.join(&runtime.artifact);
     if !artifact.exists() {
@@ -109,10 +113,11 @@ pub async fn start_wasm_component_runtime(
         artifact: &artifact,
         runtime,
         plugin_id,
-        host_api_base_url,
-        host_api_token,
-        plugin_config_dir,
-        plugin_config_file,
+        host_api_base_url: launch.host_api_base_url,
+        host_api_token: launch.host_api_token,
+        plugin_config_dir: launch.plugin_config_dir,
+        plugin_config_file: launch.plugin_config_file,
+        plugin_data_dir: launch.plugin_data_dir,
         is_component: true,
     })
     .await?;
@@ -162,6 +167,7 @@ async fn spawn_wasm_or_dev_fallback(
     command.env("FILEUNI_PLUGIN_HOST_API_TOKEN", launch.host_api_token);
     command.env("FILEUNI_PLUGIN_CONFIG_DIR", launch.plugin_config_dir);
     command.env("FILEUNI_PLUGIN_CONFIG_FILE", launch.plugin_config_file);
+    command.env("FILEUNI_PLUGIN_DATA_DIR", launch.plugin_data_dir);
     match command.spawn() {
         Ok(child) => {
             let pid = child
@@ -208,6 +214,7 @@ async fn spawn_wasm_or_dev_fallback(
     fallback.env("FILEUNI_PLUGIN_HOST_API_TOKEN", launch.host_api_token);
     fallback.env("FILEUNI_PLUGIN_CONFIG_DIR", launch.plugin_config_dir);
     fallback.env("FILEUNI_PLUGIN_CONFIG_FILE", launch.plugin_config_file);
+    fallback.env("FILEUNI_PLUGIN_DATA_DIR", launch.plugin_data_dir);
     let child = fallback.spawn().map_err(|e| {
         format!(
             "failed to spawn development fallback '{}': {}",
