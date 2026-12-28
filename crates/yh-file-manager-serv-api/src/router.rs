@@ -330,7 +330,7 @@ mod tests {
             "[branding]\n",
             "footer_text = \"© 2026 FileUni\"\n",
             "logo_name = \"FileUni\"\n",
-            "logo_url = \"/logo.png\"\n\n",
+            "logo_url = \"/favicon.svg\"\n\n",
             "[memory_allocator]\n",
             "policy = \"auto\"\n",
             "profile = \"balanced\"\n\n",

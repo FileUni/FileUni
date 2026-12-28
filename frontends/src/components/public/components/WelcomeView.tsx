@@ -59,6 +59,7 @@ export const WelcomeView = () => {
         <div className="inline-flex mb-5 transform rotate-3 hover:rotate-0 transition-transform duration-500 sm:mb-8">
           <img
             src={capabilities?.branding?.logo_url || "/favicon.svg"}
+            onError={(event) => { if (!event.currentTarget.src.endsWith('/favicon.svg')) event.currentTarget.src = '/favicon.svg'; }}
             alt={t("common.logoAlt")}
             width={80}
             height={80}

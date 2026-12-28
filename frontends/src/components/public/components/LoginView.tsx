@@ -311,6 +311,7 @@ export const LoginView = () => {
               <div className="mb-3 inline-flex items-center justify-center sm:mb-4">
                 <img
                   src={capabilities?.branding?.logo_url || "/favicon.svg"}
+                  onError={(event) => { if (!event.currentTarget.src.endsWith('/favicon.svg')) event.currentTarget.src = '/favicon.svg'; }}
                   alt={capabilities?.branding?.logo_name || t('common.logoAlt')}
                   width={64}
                   height={64}

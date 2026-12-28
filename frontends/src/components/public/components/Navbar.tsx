@@ -174,6 +174,7 @@ export const Navbar = () => {
         <a href={`${base}mod=public&page=index`} className="flex items-center gap-3 group shrink-0">
           <img
             src={capabilities?.branding?.logo_url || "/favicon.svg"}
+            onError={(event) => { if (!event.currentTarget.src.endsWith('/favicon.svg')) event.currentTarget.src = '/favicon.svg'; }}
             alt={t('common.logoAlt')}
             width={36}
             height={36}
