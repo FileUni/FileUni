@@ -2,6 +2,7 @@
 name = "yh-config-macros"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 
 [lib]
 proc-macro = true

@@ -2,6 +2,7 @@
 name = "yh-journal-log"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 
 [dependencies]
 tokio = { version = "1.48", features = ["full"] }

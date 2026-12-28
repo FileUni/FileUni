@@ -2,6 +2,7 @@
 name = "yh-external-process-manager"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 description = "Generic external process manager and scheduler for FileUni"
 
 [dependencies]

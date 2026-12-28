@@ -3,7 +3,7 @@
 FileUni is a free and open source modular file platform. This single repository contains everything: the Rust backend, the web frontend, the official website, the documentation site, the online demo, shared UI code, and CI.
 
 Repository: https://github.com/FileUni/FileUni
-License: MIT
+License: AGPL-3.0
 
 ## Project Structure
 
@@ -41,4 +41,4 @@ Development environment is provided by `flake.nix` (Nix devShell) with Rust and 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+AGPL-3.0. See [LICENSE](LICENSE).

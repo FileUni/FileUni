@@ -2,6 +2,7 @@
 name = "yh-safeaccess-guard"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 authors = ["lyndon"]
 description = "Security guard for access control, rate limiting and brute force protection"
 

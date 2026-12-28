@@ -1963,7 +1963,7 @@ jobs:
           maintainer: FileUni Team <contact@fileuni.com>
           description: FileUni - Modular file platform
           homepage: https://github.com/FileUni
-          license: MIT
+          license: AGPL-3.0
           contents:
             - src: ./binary/fileuni
               dst: /usr/bin/fileuni

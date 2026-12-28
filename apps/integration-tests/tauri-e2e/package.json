@@ -1,5 +1,6 @@
 {
   "name": "fileuni-tauri-e2e",
+  "license": "AGPL-3.0",
   "private": true,
   "type": "module",
   "scripts": {

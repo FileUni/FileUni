@@ -2,6 +2,7 @@
 name = "fileuni-lib"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 description = "FileUni shared library for CLI and GUI applications"
 
 [dependencies]

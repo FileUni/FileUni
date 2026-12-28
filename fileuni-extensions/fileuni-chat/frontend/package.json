@@ -1,5 +1,6 @@
 {
   "name": "fileuni-chat-frontend",
+  "license": "AGPL-3.0",
   "private": true,
   "type": "module",
   "scripts": {

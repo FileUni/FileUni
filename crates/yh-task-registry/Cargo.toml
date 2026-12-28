@@ -2,6 +2,7 @@
 name = "yh-task-registry"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 
 [dependencies]
 tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "fs"] }

@@ -2,6 +2,7 @@
 name = "yh-extension-manager-v2"
 version = "0.1.13"
 edition = "2024"
+license = "AGPL-3.0"
 
 [dependencies]
 axum = { version = "0.8.8", features = ["multipart", "ws"] }
