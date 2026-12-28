@@ -64,20 +64,40 @@ export function getStaticPluginCatalog(): PluginCatalog {
   return catalogData as PluginCatalog;
 }
 
-export function getStaticPluginDetail(pluginId: string): PluginDetail | null {
-  const item = getStaticPluginCatalog().plugins.find((plugin) => plugin.id === pluginId);
+export function getStaticPluginDetail(pluginId: string): PluginDetailResponse | null {
+  const catalog = getStaticPluginCatalog();
+  const item = catalog.plugins.find((plugin) => plugin.id === pluginId);
   if (!item) {
     return null;
   }
-  return { ...item, description: item.summary, permissions: [], screenshots: [], websiteUrl: null, repositoryUrl: null };
+  return {
+    schemaVersion: catalog.schemaVersion,
+    generatedAt: catalog.generatedAt,
+    detailUrl: item.detailUrl,
+    plugin: { ...item, description: item.summary, permissions: [], screenshots: [], websiteUrl: null, repositoryUrl: null },
+  };
 }
 
 export function getStaticPluginVersions(pluginId: string): PluginVersionsResponse {
+  const catalog = getStaticPluginCatalog();
+  const item = catalog.plugins.find((plugin) => plugin.id === pluginId);
   return {
-    schemaVersion: 1,
-    generatedAt: getStaticPluginCatalog().generatedAt,
+    schemaVersion: catalog.schemaVersion,
+    generatedAt: catalog.generatedAt,
     pluginId,
-    versionsUrl: 'https://fileuni.com/plugins.json',
-    versions: [],
+    versionsUrl: item?.versionsUrl ?? 'https://fileuni.com/plugins.json',
+    versions: item?.latestVersion
+      ? [
+          {
+            version: item.latestVersion,
+            releasedAt: item.updatedAt,
+            downloadUrl: item.downloadUrl,
+            checksumSha256: null,
+            compatibleFileUni: null,
+            runtimes: item.runtimes,
+            notes: null,
+          },
+        ]
+      : [],
   };
 }
