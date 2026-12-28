@@ -8,7 +8,7 @@ use crate::manager::{
 use crate::market;
 use crate::permissions::{self, PluginPermissionGrantItem};
 use crate::registry::{self, RegistryStats};
-use crate::runtime::RuntimeHandle;
+use crate::runtime::{RuntimeHandle, RuntimeStatus};
 use axum::{
     Json,
     extract::{Path, Request, State},
@@ -863,12 +863,35 @@ pub(crate) async fn stop_plugin_core(
     }
 
 
-    let handle = manager.remove_runtime_handle(plugin_id).ok_or_else(|| {
-        format!(
-            "Plugin '{}' is not running or already being stopped",
-            plugin_id
+    let Some(handle) = manager.remove_runtime_handle(plugin_id) else {
+        let _ = registry::update_plugin_runtime_state(
+            db,
+            plugin_id,
+            false,
+            INSTALL_STATUS_INSTALLED,
         )
-    })?;
+        .await;
+        let _ = registry::append_audit_log(
+            db,
+            plugin_id,
+            "stop",
+            format!(
+                "Stopped plugin {} with no live runtime handle",
+                plugin_id
+            ),
+            actor_user_id.clone(),
+        )
+        .await;
+        return Ok(RuntimeHandle {
+            plugin_id: plugin_id.to_string(),
+            runtime_kind: "process".to_string(),
+            status: RuntimeStatus::Stopped,
+            detail: String::new(),
+            pid: None,
+            instance_ref: None,
+            route_base_url: None,
+        });
+    };
 
 
     let stop_result = match handle.runtime_kind.as_str() {
