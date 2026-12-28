@@ -65,8 +65,8 @@
   "install_commands": [
     {
       "action": "chmod",
-      "dest": "runtime/fileuni-email-manager",
-      "mode": "755"
+      "mode": "755",
+      "source": "runtime/fileuni-email-manager"
     },
     {
       "action": "mkdir",
@@ -80,8 +80,8 @@
   "upgrade_commands": [
     {
       "action": "chmod",
-      "dest": "runtime/fileuni-email-manager",
-      "mode": "755"
+      "mode": "755",
+      "source": "runtime/fileuni-email-manager"
     }
   ],
   "uninstall_commands": [

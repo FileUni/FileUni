@@ -65,8 +65,8 @@
   "install_commands": [
     {
       "action": "chmod",
-      "dest": "runtime/fileuni-chat.wasm",
-      "mode": "644"
+      "mode": "644",
+      "source": "runtime/fileuni-chat.wasm"
     },
     {
       "action": "mkdir",
@@ -76,8 +76,8 @@
   "upgrade_commands": [
     {
       "action": "chmod",
-      "dest": "runtime/fileuni-chat.wasm",
-      "mode": "644"
+      "mode": "644",
+      "source": "runtime/fileuni-chat.wasm"
     }
   ],
   "uninstall_commands": [
