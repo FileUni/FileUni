@@ -23,6 +23,7 @@ pub mod pool;
 pub mod protected;
 pub mod scoped;
 pub mod task;
+pub mod telegram;
 mod video_compress_task;
 pub mod wal;
 

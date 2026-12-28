@@ -16,6 +16,7 @@ pub struct VfsStorageHub {
     db: Arc<DatabaseConnection>,
     _operators: HashMap<String, Operator>,
     pools: HashMap<String, Arc<VfsPool>>,
+    telegram_pools: HashMap<String, Arc<crate::vfs::telegram::TelegramBackend>>,
     pub task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
     pub wal_manager: Option<Arc<crate::vfs::wal::VfsWalManager>>,
 
@@ -31,8 +32,21 @@ impl VfsStorageHub {
             ));
         }
         let mut operators = HashMap::with_capacity(connectors.len());
+        let mut telegram_connectors: HashMap<
+            String,
+            Arc<crate::vfs::telegram::TelegramBackend>,
+        > = HashMap::new();
 
         for connector in connectors {
+            if connector.get_driver() == crate::vfs::telegram::TELEGRAM_DRIVER {
+                let telegram_config =
+                    crate::vfs::telegram::TelegramConnectorConfig::from_connector(connector)?;
+                telegram_connectors.insert(
+                    connector.get_name().to_string(),
+                    Arc::new(crate::vfs::telegram::TelegramBackend::new(telegram_config)),
+                );
+                continue;
+            }
             let op = crate::vfs::connector::build_operator(connector).await?;
             operators.insert(connector.get_name().to_string(), op);
         }
@@ -43,6 +57,10 @@ impl VfsStorageHub {
             ));
         }
         let mut pools = HashMap::with_capacity(pools_cfg.len());
+        let mut telegram_pools: HashMap<
+            String,
+            Arc<crate::vfs::telegram::TelegramBackend>,
+        > = HashMap::new();
         let read_cache_cfg = config.get_read_cache().clone();
         let write_cache_cfg = config.get_write_cache().clone();
         for pool_cfg in pools_cfg {
@@ -57,6 +75,10 @@ impl VfsStorageHub {
                 "vfs_storage_hub",
                 "pool.primary_connector"
             );
+            if let Some(backend) = telegram_connectors.get(primary_connector_name) {
+                telegram_pools.insert(pool_cfg.get_name().to_string(), Arc::clone(backend));
+                continue;
+            }
             let primary = operators
                 .get(primary_connector_name)
                 .cloned()
@@ -133,6 +155,7 @@ impl VfsStorageHub {
             db,
             _operators: operators,
             pools,
+            telegram_pools,
             task_handler: None,
             wal_manager: None,
             settings_cache: dashmap::DashMap::new(),
@@ -201,6 +224,65 @@ impl VfsStorageHub {
         }
         self.route_by_role(role_id)
     }
+    pub fn telegram_backend_for_pool(
+        &self,
+        pool_name: &str,
+    ) -> Option<Arc<crate::vfs::telegram::TelegramBackend>> {
+        self.telegram_pools.get(pool_name).map(Arc::clone)
+    }
+
+    pub fn telegram_backends(
+        &self,
+    ) -> Vec<(String, Arc<crate::vfs::telegram::TelegramBackend>)> {
+        let mut backends: Vec<_> = self
+            .telegram_pools
+            .iter()
+            .map(|(name, backend)| (name.clone(), Arc::clone(backend)))
+            .collect();
+        backends.sort_by(|a, b| a.0.cmp(&b.0));
+        backends
+    }
+
+    pub fn resolve_pool_name_by_role(&self, role_id: &str) -> Option<String> {
+        for policy in self.config.get_policies() {
+            if policy.role_id.as_deref() == Some(role_id)
+                && let Some(pool_name) = &policy.pool_name
+                && (self.pools.contains_key(pool_name.as_ref())
+                    || self.telegram_pools.contains_key(pool_name.as_ref()))
+            {
+                return Some(pool_name.to_string());
+            }
+        }
+        if let Some(default_pool) = self.config.default_pool.as_deref()
+            && !default_pool.trim().is_empty()
+            && (self.pools.contains_key(default_pool)
+                || self.telegram_pools.contains_key(default_pool))
+        {
+            return Some(default_pool.to_string());
+        }
+        self.pools
+            .keys()
+            .next()
+            .cloned()
+            .or_else(|| self.telegram_pools.keys().next().cloned())
+    }
+
+    pub async fn resolve_pool_name_for_user(
+        &self,
+        db: &sea_orm::DatabaseConnection,
+        user_id: &str,
+        role_id: &str,
+    ) -> Option<String> {
+        use crate::business::entities::user_settings;
+        if let Ok(Some(settings)) = user_settings::Entity::find_by_id(user_id).one(db).await
+            && (self.pools.contains_key(&settings.pool_name)
+                || self.telegram_pools.contains_key(&settings.pool_name))
+        {
+            return Some(settings.pool_name);
+        }
+        self.resolve_pool_name_by_role(role_id)
+    }
+
     pub async fn ensure_user_settings(
         self: &Arc<Self>,
         db: &sea_orm::DatabaseConnection,
@@ -249,8 +331,24 @@ impl VfsStorageHub {
                     }
                 }
             }
-            let pool = self.route_by_role(role_id)?;
-            let pool_name = pool.config.get_name();
+            let pool_name_owned;
+            let pool_holder;
+            let pool_name = match self.route_by_role(role_id) {
+                Ok(pool) => {
+                    pool_holder = pool;
+                    pool_holder.config.get_name()
+                }
+                Err(_) => {
+                    pool_name_owned = self
+                        .resolve_pool_name_by_role(role_id)
+                        .ok_or_else(|| {
+                            crate::vfs::error::VfsError::Internal(
+                                "No pools configured or initialized".to_string(),
+                            )
+                        })?;
+                    &pool_name_owned
+                }
+            };
             let base_dir = format!("/users/{}", user_id);
             UserSettingsService::upsert_user_settings(
                 db,
@@ -302,6 +400,14 @@ impl VfsStorageHub {
         role_id: &str,
         journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
     ) -> VfsResult<Arc<dyn crate::vfs::VfsStorage>> {
+        if let Some(pool_name) = self
+            .resolve_pool_name_for_user(db.as_ref(), user_id, role_id)
+            .await
+            && let Some(backend) = self.telegram_backend_for_pool(&pool_name)
+        {
+            let storage = backend.storage_for_user(db, user_id).await?;
+            return Ok(Arc::new(storage));
+        }
         crate::vfs::mounted::build_user_storage_with_mounts(
             db,
             Arc::clone(self),
@@ -320,6 +426,12 @@ impl VfsStorageHub {
         pool_name: &str,
         journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
     ) -> VfsResult<Arc<crate::vfs::scoped::ScopedVfsStorageEngine>> {
+        if self.telegram_pools.contains_key(pool_name) {
+            return Err(crate::vfs::error::VfsError::Internal(
+                "telegram storage pool does not use the scoped engine; use create_user_storage"
+                    .to_string(),
+            ));
+        }
         let pool = if let Some(pool) = self.pools.get(pool_name) {
             Arc::clone(pool)
         } else {

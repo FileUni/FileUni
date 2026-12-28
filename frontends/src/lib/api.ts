@@ -121,6 +121,33 @@ type LocalPathOverrides = {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/file/admin/telegram/status": {
+    parameters: EmptyParameters;
+    get: JsonOperation<BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>>;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/file/admin/telegram/login/phone": PostPathItem<
+    BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>,
+    { pool_name?: string; phone: string }
+  >;
+  "/api/v1/file/admin/telegram/login/code": PostPathItem<
+    BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>,
+    { pool_name?: string; code: string }
+  >;
+  "/api/v1/file/admin/telegram/login/password": PostPathItem<
+    BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>,
+    { pool_name?: string; password: string }
+  >;
+  "/api/v1/file/admin/telegram/rebuild-index": PostPathItem<
+    BaseResponse<{ pool_name: string; rebuilt_files: number }>,
+    { pool_name?: string }
+  >;
   "/api/v1/admin/zerotier-embedded/join": PostPathItem<BaseResponse<import("@/components/setting/ZeroTierEmbeddedInlinePanel").ZeroTierRuntimeSnapshot>>;
   "/api/v1/admin/zerotier-embedded/disconnect": PostPathItem<BaseResponse<import("@/components/setting/ZeroTierEmbeddedInlinePanel").ZeroTierRuntimeSnapshot>>;
   "/api/v1/admin/zerotier-embedded/reconnect": PostPathItem<BaseResponse<import("@/components/setting/ZeroTierEmbeddedInlinePanel").ZeroTierRuntimeSnapshot>>;

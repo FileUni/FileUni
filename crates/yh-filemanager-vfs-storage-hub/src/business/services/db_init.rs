@@ -1,4 +1,7 @@
-use crate::business::entities::{file_index, file_share, remote_mount, ssh_keys, user_settings};
+use crate::business::entities::{
+    file_index, file_share, remote_mount, ssh_keys, telegram_file, telegram_file_part,
+    telegram_part, user_settings,
+};
 use sea_orm::sea_query::{Alias, ColumnDef, Index, Table};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DbErr, EntityTrait, QueryFilter, Schema,
@@ -144,6 +147,68 @@ pub async fn init_vfs_tables(db: &Arc<sea_orm::DatabaseConnection>) -> Result<()
     db.execute(backend.build(&idx_vfs_remote_mount_due)).await?;
     db.execute(backend.build(&uidx_vfs_remote_mount_user_dir))
         .await?;
+
+    for stmt in [
+        schema
+            .create_table_from_entity(telegram_file::Entity)
+            .if_not_exists()
+            .to_owned(),
+        schema
+            .create_table_from_entity(telegram_part::Entity)
+            .if_not_exists()
+            .to_owned(),
+        schema
+            .create_table_from_entity(telegram_file_part::Entity)
+            .if_not_exists()
+            .to_owned(),
+    ] {
+        db.execute(backend.build(&stmt)).await?;
+    }
+    for idx in [
+        Index::create()
+            .name("idx_telegram_files_list")
+            .table(telegram_file::Entity)
+            .col(telegram_file::Column::StorageId)
+            .col(telegram_file::Column::UserId)
+            .col(telegram_file::Column::ParentPath)
+            .col(telegram_file::Column::State)
+            .col(telegram_file::Column::TrashedAt)
+            .if_not_exists()
+            .to_owned(),
+        Index::create()
+            .name("idx_telegram_files_path")
+            .table(telegram_file::Entity)
+            .col(telegram_file::Column::StorageId)
+            .col(telegram_file::Column::UserId)
+            .col(telegram_file::Column::Path)
+            .col(telegram_file::Column::State)
+            .if_not_exists()
+            .to_owned(),
+        Index::create()
+            .name("idx_telegram_files_trash")
+            .table(telegram_file::Entity)
+            .col(telegram_file::Column::StorageId)
+            .col(telegram_file::Column::UserId)
+            .col(telegram_file::Column::TrashedAt)
+            .if_not_exists()
+            .to_owned(),
+        Index::create()
+            .name("uidx_telegram_parts_message")
+            .table(telegram_part::Entity)
+            .col(telegram_part::Column::StorageId)
+            .col(telegram_part::Column::MessageId)
+            .unique()
+            .if_not_exists()
+            .to_owned(),
+        Index::create()
+            .name("idx_telegram_file_parts_part")
+            .table(telegram_file_part::Entity)
+            .col(telegram_file_part::Column::PartId)
+            .if_not_exists()
+            .to_owned(),
+    ] {
+        db.execute(backend.build(&idx)).await?;
+    }
 
     let stmt_file_shares = schema
         .create_table_from_entity(file_share::Entity)

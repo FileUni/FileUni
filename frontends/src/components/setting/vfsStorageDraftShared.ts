@@ -3,9 +3,9 @@ export type TomlAdapter = {
   stringify: (value: unknown) => string;
 };
 
-export type VfsDriver = 'fs' | 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive' | 'memory' | 'android_saf' | 'ios_scoped_fs';
+export type VfsDriver = 'fs' | 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive' | 'memory' | 'android_saf' | 'ios_scoped_fs' | 'telegram';
 
-export type RemoteConnectorDriver = 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive';
+export type RemoteConnectorDriver = 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive' | 'telegram';
 
 export type ConnectorOptionField = {
   key: string;
@@ -77,7 +77,7 @@ export type ActiveTab = 'pools' | 'connectors' | 'policies';
 
 export type ViewMode = 'main' | 'advanced';
 
-export const storageDriverOptions: VfsDriver[] = ['fs', 's3', 'webdav', 'dropbox', 'onedrive', 'gdrive', 'memory', 'android_saf', 'ios_scoped_fs'];
+export const storageDriverOptions: VfsDriver[] = ['fs', 's3', 'webdav', 'dropbox', 'onedrive', 'gdrive', 'memory', 'android_saf', 'ios_scoped_fs', 'telegram'];
 
 export const remoteConnectorFields: Record<RemoteConnectorDriver, ConnectorOptionField[]> = {
   s3: [
@@ -110,6 +110,17 @@ export const remoteConnectorFields: Record<RemoteConnectorDriver, ConnectorOptio
     { key: 'client_id' },
     { key: 'client_secret', secret: true },
   ],
+  telegram: [
+    { key: 'api_id' },
+    { key: 'api_hash', secret: true },
+    { key: 'proxy_mode' },
+    { key: 'web_proxy_url', fullWidth: true },
+    { key: 'web_proxy_secret', secret: true },
+    { key: 'socks5_url', fullWidth: true },
+    { key: 'session_file', fullWidth: true },
+    { key: 'temp_dir', fullWidth: true },
+    { key: 'part_size_bytes' },
+  ],
 };
 
 export const isRemoteConnectorDriver = (driver: VfsDriver): driver is RemoteConnectorDriver => {
@@ -117,7 +128,7 @@ export const isRemoteConnectorDriver = (driver: VfsDriver): driver is RemoteConn
 };
 
 export const driverUsesSlashRoot = (driver: VfsDriver): boolean => {
-  return isRemoteConnectorDriver(driver);
+  return isRemoteConnectorDriver(driver) && driver !== 'telegram';
 };
 
 export const getConnectorOptionFields = (driver: VfsDriver): ConnectorOptionField[] => {
@@ -125,10 +136,15 @@ export const getConnectorOptionFields = (driver: VfsDriver): ConnectorOptionFiel
 };
 
 export const getConnectorFieldLabelKey = (driver: RemoteConnectorDriver, key: string): string => {
-  return `systemConfig.setup.storagePool.${driver}.${key}`;
+  return driver === 'telegram'
+    ? `telegramStorage.fields.${key}`
+    : `systemConfig.setup.storagePool.${driver}.${key}`;
 };
 
 export const getConnectorFieldHintKey = (driver: RemoteConnectorDriver, key: string): string => {
+  if (driver === 'telegram') {
+    return `telegramStorage.hints.${key}`;
+  }
   return driver === 's3'
     ? `systemConfig.setup.storagePool.s3Hints.${key}`
     : `systemConfig.setup.storagePool.${driver}Hints.${key}`;
