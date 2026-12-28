@@ -1,5 +1,6 @@
 use super::common::UserApi;
 use crate::services::UserService;
+use crate::services::totp::{TotpError, TotpService};
 use axum::Extension;
 use axum::{
     extract::{Json as AxumJson, Path, State},
@@ -181,6 +182,25 @@ pub struct BatchDeleteSessionsRequest {
 pub struct PublicSessionRequest {
     pub username_or_email_or_phone_or_uid: String,
     pub password: String,
+    pub totp_code: Option<String>,
+}
+async fn verify_public_session_totp(
+    state: &UserApi,
+    ctx: &RequestContext,
+    user_id: i64,
+    totp_code: Option<&str>,
+) -> Result<(), AppError> {
+    TotpService::verify_session_access(state.db.as_ref(), user_id, totp_code)
+        .await
+        .map_err(|error| {
+            let code = match error {
+                TotpError::Required => ErrorCode::TotpRequired,
+                TotpError::Invalid => ErrorCode::TotpInvalid,
+                TotpError::TooManyAttempts => ErrorCode::TooManyAttempts,
+                _ => ErrorCode::InternalError,
+            };
+            state.error(ctx, code, error.to_string())
+        })
 }
 #[utoipa::path(
     post,
@@ -230,6 +250,7 @@ pub async fn public_get_sessions(
             "User account has been disabled",
         ));
     }
+    verify_public_session_totp(&state, &ctx, user.id, request.totp_code.as_deref()).await?;
     let user_id_str = user.id.to_string();
     match UserService::get_user_sessions(&state.db, &user_id_str, None).await {
         Ok((sessions, total, max_devices, can_add_more)) => {
@@ -256,6 +277,7 @@ pub struct PublicSessionDeleteRequest {
     pub username_or_email_or_phone_or_uid: String,
     pub password: String,
     pub session_id: String,
+    pub totp_code: Option<String>,
 }
 
 #[utoipa::path(
@@ -308,6 +330,7 @@ pub async fn public_delete_session(
             "User account has been disabled",
         ));
     }
+    verify_public_session_totp(&state, &ctx, user.id, request.totp_code.as_deref()).await?;
     let user_id_str = user.id.to_string();
     match UserService::delete_session(&state.db, &user_id_str, &request.session_id).await {
         Ok(true) => {
@@ -384,6 +407,7 @@ pub async fn public_delete_all_sessions(
             "User account has been disabled",
         ));
     }
+    verify_public_session_totp(&state, &ctx, user.id, request.totp_code.as_deref()).await?;
     let user_id_str = user.id.to_string();
 
     let (sessions, _, _, _) =

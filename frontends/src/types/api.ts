@@ -5218,10 +5218,12 @@ export interface components {
         PublicSessionDeleteRequest: {
             password: string;
             session_id: string;
+            totp_code?: string | null;
             username_or_email_or_phone_or_uid: string;
         };
         PublicSessionRequest: {
             password: string;
+            totp_code?: string | null;
             username_or_email_or_phone_or_uid: string;
         };
         PublicShareInfo: {

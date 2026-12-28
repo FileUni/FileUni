@@ -217,7 +217,7 @@ export const LoginView = () => {
         const msg = e.msg || "";
 
         if (msg.includes("MAX_DEVICES_EXCEEDED")) {
-          await fetchPublicSessions();
+          await fetchPublicSessions(submittedTotpCode);
           setShowDeviceLimit(true);
           return;
         }
@@ -247,13 +247,15 @@ export const LoginView = () => {
     }
   };
 
-  const fetchPublicSessions = async () => {
+  const fetchPublicSessions = async (submittedTotpCode?: string) => {
     try {
+      const sessionTotpCode = submittedTotpCode || totpCode.trim();
       const resData = await extractData<components["schemas"]["SessionListResponse"]>(
         client.POST("/api/v1/users/public/sessions/list", {
           body: {
             username_or_email_or_phone_or_uid: identifier,
             password: password,
+            ...(sessionTotpCode ? { totp_code: sessionTotpCode } : {}),
           },
         })
       );
@@ -277,12 +279,13 @@ export const LoginView = () => {
             username_or_email_or_phone_or_uid: identifier,
             password: password,
             session_id: sessionId,
+            ...(totpCode.trim() ? { totp_code: totpCode.trim() } : {}),
           },
         },
       ));
       addToast(t("sessions.revokeAccess"), "success");
       setShowDeviceLimit(false);
-      void handleLogin();
+      void handleLogin(undefined, totpCode.trim() || undefined);
     } catch (error) {
       console.error(error);
       showApiErrorToast(addToast, t, error);
@@ -606,12 +609,13 @@ export const LoginView = () => {
                         body: {
                           username_or_email_or_phone_or_uid: identifier,
                           password: password,
+                          ...(totpCode.trim() ? { totp_code: totpCode.trim() } : {}),
                         },
                       },
                     );
                     if (data?.['success']) {
                       setShowDeviceLimit(false);
-                      handleLogin();
+                      void handleLogin(undefined, totpCode.trim() || undefined);
                     }
                   }}
                 >
