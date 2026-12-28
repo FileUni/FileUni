@@ -1848,6 +1848,7 @@ mod tests {
                 root_dir: Some("{RUNTIMEDIR}/plugins".into()),
                 temp_dir: Some("{TEMPDIR}/extension".into()),
                 market_request_timeout_sec: Some(30),
+                market_catalog_url: Some("https://fileuni.com/plugins.json".into()),
                 allow_sideload: Some(true),
                 enable_wasm_runtime: Some(true),
                 enable_process_runtime: Some(true),

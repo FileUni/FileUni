@@ -9,6 +9,7 @@ use axum::{
     },
     http::{HeaderValue, StatusCode},
     response::{IntoResponse, Response},
+    Json,
 };
 use futures_util::{SinkExt, StreamExt};
 use jsonwebtoken::{DecodingKey, Validation, decode};
@@ -17,7 +18,9 @@ use std::sync::Arc;
 use tokio_tungstenite::{connect_async, tungstenite::Message as TungsteniteMessage};
 use url::Url;
 use yh_config_infra::RequestContext;
-use yh_response::{AppError, error::ErrorCode};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use yh_response::{AppError, Resp, error::ErrorCode};
 
 fn internal_error(ctx: &RequestContext, message: impl Into<String>) -> AppError {
     AppError::internal(
@@ -301,12 +304,28 @@ async fn serve_plugin_ui_file(
     let entry_relative = ui_entry_relative_path(&ui.root);
     let requested_relative = ui_requested_relative_path(&ui.root, &path);
     let entry_file = safe_join(&root, &entry_relative)?;
-    let candidate = safe_join(&root, &requested_relative)?;
+    let mount_entry = ui
+        .mount_entry
+        .as_deref()
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty());
+    let candidate = if mount_entry == Some(path.trim_matches('/')) {
+        safe_join(&root, path.trim_matches('/'))?
+    } else {
+        safe_join(&root, &requested_relative)?
+    };
     let selected = if tokio::fs::try_exists(&candidate)
         .await
         .map_err(|e| internal_error(&ctx, format!("failed to check ui asset: {}", e)))?
     {
         candidate
+    } else if StdPath::new(path.trim_matches('/')).extension().is_some() {
+        return Err(AppError::new(
+            ErrorCode::NotFound,
+            format!("Plugin '{}' UI asset '{}' not found", plugin_id, path),
+            ctx.request_id.to_owned(),
+            ctx.client_ip.to_owned(),
+        ));
     } else {
         entry_file
     };
@@ -326,6 +345,42 @@ async fn serve_plugin_ui_file(
         .body(Body::from(bytes))
         .map_err(|e| internal_error(&ctx, format!("failed to build ui response: {}", e)))?;
     Ok(response)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, ToSchema)]
+pub struct PluginUiManifestResponse {
+    pub plugin_id: String,
+    pub mount_entry: Option<String>,
+    pub official: bool,
+    pub mount_allowed: bool,
+    pub sandboxed: Option<bool>,
+    pub mount_path: Option<String>,
+}
+
+pub async fn get_plugin_ui_manifest(
+    axum::Extension(db): axum::Extension<Arc<sea_orm::DatabaseConnection>>,
+    Path(plugin_id): Path<String>,
+    axum::Extension(ctx): axum::Extension<RequestContext>,
+) -> Result<impl IntoResponse, AppError> {
+    let (_, manifest) = load_package_root(&db, &plugin_id).await?;
+    let ui = manifest.ui.as_ref();
+    let data = serde_json::to_value(PluginUiManifestResponse {
+        mount_allowed: crate::official::mount_allowed(&plugin_id, ui),
+        plugin_id,
+        mount_entry: ui.and_then(|value| value.mount_entry.clone()),
+        official: ui.is_some_and(|value| value.official == Some(true)),
+        sandboxed: ui.and_then(|value| value.sandboxed),
+        mount_path: ui.and_then(|value| value.mount_path.clone()),
+    })
+    .map_err(|e| {
+        AppError::new(
+            ErrorCode::SerializationFailed,
+            e.to_string(),
+            ctx.request_id.to_owned(),
+            ctx.client_ip.to_owned(),
+        )
+    })?;
+    Ok(Json(Resp::ok(ctx.request_id, ctx.client_ip, data)))
 }
 
 pub async fn proxy_plugin_api(
@@ -527,6 +582,10 @@ async fn forward_websocket(client_socket: WebSocket, target: Url) -> Result<(), 
 
 pub fn create_public_router(_db: Arc<sea_orm::DatabaseConnection>) -> axum::Router {
     axum::Router::new()
+        .route(
+            "/{plugin_id}/ui-manifest",
+            axum::routing::get(get_plugin_ui_manifest),
+        )
         .route("/{plugin_id}/ui", axum::routing::get(serve_plugin_ui_root))
         .route(
             "/{plugin_id}/ui/{*path}",

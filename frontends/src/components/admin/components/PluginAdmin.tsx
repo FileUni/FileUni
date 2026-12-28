@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import '@/lib/i18n';
 import { useToastStore } from '@/stores/toast';
 import { useAuthStore } from '@/stores/auth';
+import { useNavigationStore } from '@/stores/navigation';
 import { Button } from '@/components/ui/Button';
 import { AdminCard, AdminPage, AdminPageHeader } from './admin-ui';
 import { PlugZap, RefreshCw, Upload, Download, Play, Square, Trash2, Settings2, X, Wrench } from 'lucide-react';
@@ -55,9 +56,30 @@ type PluginConfig = {
   content: string;
 };
 
+type OfficialPlugin = {
+  plugin_id: string;
+  name: string;
+  summary: string;
+  preset_permissions: string[];
+  installed: boolean;
+  running: boolean;
+  enabled: boolean;
+  install_status: string | null;
+  current_version: string | null;
+};
+
 type PluginPermissionGrant = {
   permission_key: string;
   granted: boolean;
+};
+
+const readErrorMessage = async (response: Response): Promise<string> => {
+  const fallback = `HTTP ${response.status}`;
+  const json = (await response.json().catch(() => null)) as {
+    msg?: string;
+    message?: string;
+  } | null;
+  return json?.msg || json?.message || fallback;
 };
 
 const authHeaders = (token: string | undefined) => {
@@ -70,6 +92,7 @@ export const PluginAdmin: React.FC = () => {
   const { t } = useTranslation();
   const { addToast } = useToastStore();
   const token = useAuthStore((s) => s.currentUserData?.access_token);
+  const navigate = useNavigationStore((s) => s.navigate);
 
   const [market, setMarket] = useState<MarketPlugin[]>([]);
   const [registry, setRegistry] = useState<RegistryPlugin[]>([]);
@@ -105,6 +128,11 @@ export const PluginAdmin: React.FC = () => {
   } | null>(null);
   const [materializing, setMaterializing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [officialPlugins, setOfficialPlugins] = useState<OfficialPlugin[]>([]);
+  const [officialBusyId, setOfficialBusyId] = useState<string>('');
+  const [officialProgress, setOfficialProgress] = useState<string>('');
+  const [officialError, setOfficialError] = useState<string>('');
+  const [marketLoaded, setMarketLoaded] = useState(false);
 
   const selectedRuntime = useMemo(
     () => runtimes.find((item) => item.plugin_id === selectedPluginId) ?? null,
@@ -122,14 +150,7 @@ export const PluginAdmin: React.FC = () => {
       headers: init?.headers ?? authHeaders(token),
     });
     if (!response.ok) {
-      let message = `HTTP ${response.status}`;
-      try {
-        const json = (await response.json()) as { msg?: string; message?: string };
-        message = json.msg || json.message || message;
-      } catch {
-
-      }
-      throw new Error(message);
+      throw new Error(await readErrorMessage(response));
     }
     const json = (await response.json()) as { data: T };
     return json.data;
@@ -138,13 +159,20 @@ export const PluginAdmin: React.FC = () => {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [marketData, registryData, runtimeData, statusData] = await Promise.all([
-        fetchJson<{ plugins?: MarketPlugin[] }>('/api/v1/admin/plugins/market/catalog').catch(() => ({ plugins: [] })),
+      const [marketResult, registryData, runtimeData, statusData, officialData] = await Promise.all([
+        fetchJson<{ plugins?: MarketPlugin[] }>('/api/v1/admin/plugins/market/catalog')
+          .then((data) => ({ data, loaded: true }))
+          .catch(() => ({ data: { plugins: [] as MarketPlugin[] }, loaded: false })),
         fetchJson<RegistryPlugin[]>('/api/v1/admin/plugins/registry'),
         fetchJson<{ runtimes: RuntimeHandle[] }>('/api/v1/admin/plugins/runtimes'),
         fetchJson<PluginStatus>('/api/v1/admin/plugins/status'),
+        fetchJson<{ plugins?: OfficialPlugin[] }>('/api/v1/admin/plugins/official').catch(
+          () => ({ plugins: [] as OfficialPlugin[] }),
+        ),
       ]);
-      setMarket(marketData.plugins ?? []);
+      setMarket(marketResult.data.plugins ?? []);
+      setMarketLoaded(marketResult.loaded);
+      setOfficialPlugins(officialData.plugins ?? []);
       setRegistry(registryData);
       setRuntimes(runtimeData.runtimes ?? []);
       setStatus(statusData);
@@ -163,6 +191,46 @@ export const PluginAdmin: React.FC = () => {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  const handleOfficialToggle = async (plugin: OfficialPlugin, checked: boolean) => {
+    setOfficialBusyId(plugin.plugin_id);
+    setOfficialError('');
+    setOfficialProgress(
+      checked
+        ? t('common.officialPluginEnableProgress', {
+            defaultValue: 'Downloading, installing and starting…',
+          })
+        : t('common.officialPluginDisableProgress', {
+            defaultValue: 'Stopping and uninstalling, keeping data…',
+          }),
+    );
+    try {
+      await fetchJson(
+        `/api/v1/admin/plugins/official/${encodeURIComponent(plugin.plugin_id)}/${checked ? 'enable' : 'disable'}`,
+        {
+          method: 'POST',
+          headers: authHeaders(token),
+        },
+      );
+      await reload();
+      if (checked) {
+        navigate({
+          mod: 'plugin',
+          page: 'view',
+          plugin_id: plugin.plugin_id,
+          plugin_route: '/',
+        });
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update plugin';
+      setOfficialError(message);
+      addToast(message, 'error');
+      await reload().catch(() => undefined);
+    } finally {
+      setOfficialBusyId('');
+      setOfficialProgress('');
+    }
+  };
 
   const handleInstallFromMarket = async () => {
     if (!marketUrl.trim()) return;
@@ -259,12 +327,7 @@ export const PluginAdmin: React.FC = () => {
         body: JSON.stringify(body),
       });
       if (!response.ok) {
-        let message = `HTTP ${response.status}`;
-        try {
-          const json = await response.json() as { msg?: string; message?: string };
-          message = json.msg || json.message || message;
-        } catch {  }
-        throw new Error(message);
+        throw new Error(await readErrorMessage(response));
       }
       addToast('Plugin materialized successfully', 'success');
       setMaterializeDialogOpen(false);
@@ -288,14 +351,7 @@ export const PluginAdmin: React.FC = () => {
         body: await file.arrayBuffer(),
       });
       if (!response.ok) {
-        let message = `HTTP ${response.status}`;
-        try {
-          const json = (await response.json()) as { msg?: string; message?: string };
-          message = json.msg || json.message || message;
-        } catch {
-
-        }
-        throw new Error(message);
+        throw new Error(await readErrorMessage(response));
       }
       addToast('Local plugin package installed', 'success');
       await reload();
@@ -407,6 +463,109 @@ export const PluginAdmin: React.FC = () => {
         title={t('common.plugins', { defaultValue: 'Plugins' })}
         subtitle={'Plugin market, installation, runtime, and package management'}
       />
+
+      <AdminCard variant="glass" className="p-6 rounded-[2rem] space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-lg font-black">
+            {t('common.officialPlugins', { defaultValue: 'Official plugins' })}
+          </h2>
+          <div className="text-sm opacity-70">
+            {t('common.officialPluginsHint', {
+              defaultValue:
+                'Turn one on to download it, grant its preset permissions and start it. Turn it off to uninstall it and keep its data.',
+            })}
+          </div>
+        </div>
+        {officialPlugins.length === 0 ? (
+          <div className="text-sm opacity-60">
+            {loading ? 'Loading plugins...' : 'No official plugins available.'}
+          </div>
+        ) : (
+          officialPlugins.map((plugin) => {
+            const busy = officialBusyId === plugin.plugin_id;
+            const inMarket = market.some((item) => item.id === plugin.plugin_id);
+            const summary =
+              plugin.plugin_id === 'com.fileuni.ikuai-bypass'
+                ? t('common.officialIkuaiSummary', {
+                    defaultValue: 'Sync bypass rules to an iKuai router',
+                  })
+                : plugin.summary;
+            const statusText = plugin.running
+              ? t('common.officialPluginRunning', { defaultValue: 'Running' })
+              : plugin.installed
+                ? t('common.officialPluginInstalledStopped', {
+                    defaultValue: 'Installed, not running',
+                  })
+                : t('common.officialPluginNotInstalled', { defaultValue: 'Not installed' });
+            return (
+              <div
+                key={plugin.plugin_id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-background/60 p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <label
+                    htmlFor={`official-plugin-${plugin.plugin_id}`}
+                    className="flex min-h-11 cursor-pointer items-center gap-3"
+                  >
+                    <input
+                      id={`official-plugin-${plugin.plugin_id}`}
+                      type="checkbox"
+                      className="h-6 w-6 shrink-0 accent-primary"
+                      checked={plugin.running}
+                      disabled={busy || officialBusyId !== ''}
+                      onChange={(event) => void handleOfficialToggle(plugin, event.target.checked)}
+                    />
+                    <span className="font-black">{plugin.name}</span>
+                  </label>
+                  <span>
+                    <span className="block text-sm opacity-70">{summary}</span>
+                    <span className="block text-xs opacity-50">
+                      {plugin.plugin_id}
+                      {plugin.current_version ? ` · ${plugin.current_version}` : ''}
+                      {` · ${plugin.preset_permissions.join(', ')}`}
+                    </span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold opacity-70">
+                    {busy ? officialProgress : statusText}
+                  </span>
+                  {plugin.running ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        navigate({
+                          mod: 'plugin',
+                          page: 'view',
+                          plugin_id: plugin.plugin_id,
+                          plugin_route: '/',
+                        })
+                      }
+                    >
+                      {t('common.officialPluginOpenSettings', {
+                        defaultValue: 'Open settings',
+                      })}
+                    </Button>
+                  ) : null}
+                </div>
+                {!plugin.installed && marketLoaded && !inMarket ? (
+                  <div className="w-full text-sm text-amber-600 dark:text-amber-400">
+                    {t('common.officialPluginNotInMarket', {
+                      defaultValue: 'Not available in the plugin market yet',
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })
+        )}
+        {officialError ? (
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+            {officialError}
+          </div>
+        ) : null}
+      </AdminCard>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_1fr] gap-6">
         <AdminCard variant="glass" className="p-6 rounded-[2rem] space-y-4">

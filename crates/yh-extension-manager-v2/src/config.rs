@@ -32,6 +32,12 @@ pub struct ExtensionManagerV2Config {
     )]
     pub market_request_timeout_sec: Option<u64>,
     #[config(
+        desc_zh = "插件市场目录地址",
+        desc_en = "Plugin market catalog URL",
+        example = "https://fileuni.com/plugins.json"
+    )]
+    pub market_catalog_url: Option<String>,
+    #[config(
         desc_zh = "是否允许本地 sideload 安装插件包",
         desc_en = "Allow local sideload plugin packages",
         example = "true"
@@ -73,6 +79,12 @@ impl ExtensionManagerV2Config {
             self.market_request_timeout_sec,
             s,
             "market_request_timeout_sec",
+            errors
+        );
+        yh_config_infra::config_collect_not_empty!(
+            self.market_catalog_url,
+            s,
+            "market_catalog_url",
             errors
         );
         yh_config_infra::config_collect_bool!(self.allow_sideload, s, "allow_sideload", errors);
@@ -119,6 +131,14 @@ impl ExtensionManagerV2Config {
             self.market_request_timeout_sec,
             "extension_manager_v2",
             "market_request_timeout_sec"
+        )
+    }
+
+    pub fn get_market_catalog_url(&self) -> String {
+        yh_config_infra::config_require_clone!(
+            self.market_catalog_url,
+            "extension_manager_v2",
+            "market_catalog_url"
         )
     }
 

@@ -1,4 +1,5 @@
 use crate::handlers::{self, PluginAdminState};
+use crate::official;
 use axum::{Router, middleware::from_fn, routing::get};
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
@@ -50,6 +51,15 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
         .route(
             "/{plugin_id}/uninstall",
             axum::routing::post(handlers::uninstall_plugin),
+        )
+        .route("/official", get(official::list_official_plugins))
+        .route(
+            "/official/{plugin_id}/enable",
+            axum::routing::post(official::enable_official_plugin),
+        )
+        .route(
+            "/official/{plugin_id}/disable",
+            axum::routing::post(official::disable_official_plugin),
         )
         .route("/market/catalog", get(handlers::get_market_catalog))
         .route(

@@ -73,6 +73,10 @@ pub struct PluginUiManifest {
     pub root: String,
     pub mount_path: Option<String>,
     pub sandboxed: Option<bool>,
+    #[serde(default)]
+    pub mount_entry: Option<String>,
+    #[serde(default)]
+    pub official: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, ToSchema)]
@@ -318,6 +322,25 @@ impl PluginManifest {
         }
         if self.author.trim().is_empty() {
             return Err("plugin author is required".to_string());
+        }
+
+        if let Some(ui) = &self.ui
+            && let Some(mount_entry) = &ui.mount_entry
+        {
+            let entry = mount_entry.trim();
+            let entry_path = std::path::Path::new(entry);
+            if entry.is_empty()
+                || entry_path.is_absolute()
+                || entry_path
+                    .components()
+                    .any(|component| matches!(component, std::path::Component::ParentDir))
+                || !entry.ends_with(".js")
+            {
+                return Err(
+                    "ui.mount_entry must be a relative .js path inside the ui directory"
+                        .to_string(),
+                );
+            }
         }
 
         match &self.runtime {
