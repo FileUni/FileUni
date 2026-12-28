@@ -14,7 +14,7 @@
       "tags": ["email", "imap", "smtp"],
       "updatedAt": "2026-12-28T02:40:00.000Z",
       "iconUrl": null,
-      "detailUrl": "https://fileuni.com/en/plugins/com.fileuni.email-manager",
+      "detailUrl": "https://fileuni.com/zh-CN/plugins/com.fileuni.email-manager",
       "versionsUrl": "https://fileuni.com/plugins.json",
       "downloadUrl": "https://github.com/FileUni/FileUni/releases/download/plugins-0.1.0/fileuni-email-manager-0.1.0.zip.fupkg"
     },
@@ -28,7 +28,7 @@
       "tags": ["chat", "webrtc", "mqtt"],
       "updatedAt": "2026-12-28T02:40:00.000Z",
       "iconUrl": null,
-      "detailUrl": "https://fileuni.com/en/plugins/com.fileuni.chat",
+      "detailUrl": "https://fileuni.com/zh-CN/plugins/com.fileuni.chat",
       "versionsUrl": "https://fileuni.com/plugins.json",
       "downloadUrl": "https://github.com/FileUni/FileUni/releases/download/plugins-0.1.0/FileUni-fileuni-chat-plugin-0.1.0.zip.fupkg"
     }
