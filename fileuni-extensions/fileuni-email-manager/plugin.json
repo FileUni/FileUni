@@ -56,11 +56,11 @@
       "email-manager"
     ],
     "screenshots": [],
-    "homepage_url": "https://github.com/FileUni/fileuni-email-manager",
-    "repository_url": "https://github.com/FileUni/fileuni-email-manager"
+    "homepage_url": "https://github.com/FileUni/FileUni",
+    "repository_url": "https://github.com/FileUni/FileUni"
   },
-  "homepage_url": "https://github.com/FileUni/fileuni-email-manager",
-  "repository_url": "https://github.com/FileUni/fileuni-email-manager",
+  "homepage_url": "https://github.com/FileUni/FileUni",
+  "repository_url": "https://github.com/FileUni/FileUni",
   "checksum_sha256": null,
   "install_commands": [
     {

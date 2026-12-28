@@ -56,11 +56,11 @@
       "real-time"
     ],
     "screenshots": [],
-    "homepage_url": "https://github.com/FileUni/fileuni-chat",
-    "repository_url": "https://github.com/FileUni/fileuni-chat"
+    "homepage_url": "https://github.com/FileUni/FileUni",
+    "repository_url": "https://github.com/FileUni/FileUni"
   },
-  "homepage_url": "https://github.com/FileUni/fileuni-chat",
-  "repository_url": "https://github.com/FileUni/fileuni-chat",
+  "homepage_url": "https://github.com/FileUni/FileUni",
+  "repository_url": "https://github.com/FileUni/FileUni",
   "checksum_sha256": null,
   "install_commands": [
     {

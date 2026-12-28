@@ -1,7 +1,36 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T00:00:00.000Z",
+  "generatedAt": "2026-12-28T02:40:00.000Z",
   "jsonUrl": "https://fileuni.com/plugins.json",
   "source": "static",
-  "plugins": []
+  "plugins": [
+    {
+      "id": "com.fileuni.email-manager",
+      "name": "FileUni Email Manager",
+      "summary": "Email accounts, IMAP sync, message reading and SMTP sending inside FileUni",
+      "author": "FileUni",
+      "latestVersion": "0.1.0",
+      "runtimes": ["process"],
+      "tags": ["email", "imap", "smtp"],
+      "updatedAt": "2026-12-28T02:40:00.000Z",
+      "iconUrl": null,
+      "detailUrl": "https://fileuni.com/en/plugins/com.fileuni.email-manager",
+      "versionsUrl": "https://fileuni.com/plugins.json",
+      "downloadUrl": "https://github.com/FileUni/FileUni/releases/download/plugins-0.1.0/fileuni-email-manager-0.1.0.zip.fupkg"
+    },
+    {
+      "id": "com.fileuni.chat",
+      "name": "FileUni Chat",
+      "summary": "Chat plugin development skeleton for demonstration, not a complete chat service yet",
+      "author": "FileUni",
+      "latestVersion": "0.1.0",
+      "runtimes": ["wasm-component"],
+      "tags": ["chat", "webrtc", "mqtt"],
+      "updatedAt": "2026-12-28T02:40:00.000Z",
+      "iconUrl": null,
+      "detailUrl": "https://fileuni.com/en/plugins/com.fileuni.chat",
+      "versionsUrl": "https://fileuni.com/plugins.json",
+      "downloadUrl": "https://github.com/FileUni/FileUni/releases/download/plugins-0.1.0/FileUni-fileuni-chat-plugin-0.1.0.zip.fupkg"
+    }
+  ]
 }
