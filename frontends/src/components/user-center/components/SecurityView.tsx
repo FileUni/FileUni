@@ -26,6 +26,7 @@ import { useToastStore } from '@/stores/toast';
 import { useConfigStore } from '@/stores/config.ts';
 import { PasswordChangeForm } from './PasswordChangeForm.tsx';
 import { TotpPanel } from './TotpPanel.tsx';
+import { ClientPasswordPanel } from './ClientPasswordPanel.tsx';
 import { DashboardLoading, DashboardSection } from './dashboard-ui';
 import { PasswordInput } from '@/components/common/PasswordInput.tsx';
 
@@ -360,6 +361,9 @@ export const SecurityView = () => {
 
         {}
         <TotpPanel />
+
+        {}
+        <ClientPasswordPanel />
 
         {}
         {capabilities?.enable_s3 !== false && (

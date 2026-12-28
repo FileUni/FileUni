@@ -5,7 +5,7 @@ use std::sync::Arc;
 use yh_filemanager_vfs_storage_hub::VfsStorage;
 use yh_filemanager_vfs_storage_hub::VfsStorageHub;
 use yh_filemanager_vfs_storage_hub::business::services::SshKeyService;
-use yh_user_center::check_user_by_password::CheckUserByPasswordService;
+use yh_user_center::services::ClientPasswordService;
 use yh_user_center::models::Model as UserModel;
 use yh_user_center::services::UserBasicService;
 
@@ -81,7 +81,7 @@ impl SftpAuthenticator {
             return Err(SftpError::AuthFailed);
         }
         let res =
-            CheckUserByPasswordService::check_user_by_password(&self.db, username, password).await;
+            ClientPasswordService::authenticate_protocol_user(&self.db, username, password).await;
 
         let is_success = matches!(res, Ok(Some(_)));
         self.sentinel

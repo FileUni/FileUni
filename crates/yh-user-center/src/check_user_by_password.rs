@@ -42,6 +42,17 @@ impl CheckUserByPasswordService {
         identifier: &str,
         password: &str,
     ) -> Result<Option<Model>, DbErr> {
+        let user = Self::find_user_by_identifier(db, identifier).await?;
+        let Some(user_model) = user else {
+            return Ok(None);
+        };
+        Self::verify_account_password(db, &user_model, password).await
+    }
+
+    pub(crate) async fn find_user_by_identifier(
+        db: &DatabaseConnection,
+        identifier: &str,
+    ) -> Result<Option<Model>, DbErr> {
         yh_console_log::yhlog(
             "info",
             &format!(
@@ -88,12 +99,19 @@ impl CheckUserByPasswordService {
             .filter(UserColumn::DeletedAt.is_null())
             .one(db)
             .await?;
-        let Some(user_model) = user else {
+        if user.is_none() {
             yh_console_log::yhlog("warn", "User not found");
-            return Ok(None);
-        };
-        yh_console_log::yhlog("info", "User found, about to verify password");
+        } else {
+            yh_console_log::yhlog("info", "User found, about to verify password");
+        }
+        Ok(user)
+    }
 
+    pub(crate) async fn verify_account_password(
+        db: &DatabaseConnection,
+        user_model: &Model,
+        password: &str,
+    ) -> Result<Option<Model>, DbErr> {
         if user_model.role_id == -1 {
             yh_console_log::yhlog(
                 "warn",
@@ -144,7 +162,7 @@ impl CheckUserByPasswordService {
                         };
                     let upgraded = upgrade_record.is_some();
                     let updated_user =
-                        match update_user_after_login(db, &user_model, upgrade_record.as_ref())
+                        match update_user_after_login(db, user_model, upgrade_record.as_ref())
                             .await
                         {
                             Ok(updated_user) => updated_user,
@@ -156,7 +174,7 @@ impl CheckUserByPasswordService {
                                         user_model.username, error
                                     ),
                                 );
-                                update_user_after_login(db, &user_model, None).await?
+                                update_user_after_login(db, user_model, None).await?
                             }
                             Err(error) => return Err(error),
                         };

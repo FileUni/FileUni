@@ -2,6 +2,7 @@ pub mod common;
 pub use common::UserApi;
 pub mod admin;
 pub mod auth;
+pub mod client_passwords;
 pub mod forgot_password;
 pub mod reset_password;
 pub mod sessions;

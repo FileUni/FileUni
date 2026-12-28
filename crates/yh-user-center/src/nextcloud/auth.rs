@@ -1,4 +1,4 @@
-use crate::CheckUserByPasswordService;
+use crate::services::ClientPasswordService;
 use crate::models::users::Model as UserModel;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -37,7 +37,7 @@ pub async fn authenticate_basic(
         .split_once(':')
         .ok_or_else(unauthorized_response)?;
 
-    match CheckUserByPasswordService::check_user_by_password(db, identifier, password).await {
+    match ClientPasswordService::authenticate_protocol_user(db, identifier, password).await {
         Ok(Some(user)) => Ok(AuthenticatedUser {
             user,
             identifier: identifier.to_string(),

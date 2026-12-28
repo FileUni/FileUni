@@ -98,6 +98,12 @@ export const ErrorCode = {
 
   TotpAlreadyEnabled: 11010 as const,
 
+  ClientPasswordNotFound: 11011 as const,
+
+  ClientPasswordLimitReached: 11012 as const,
+
+  InvalidClientPasswordName: 11013 as const,
+
   FileNotFound: 12000 as const,
 
   FileAlreadyExists: 12001 as const,
@@ -218,6 +224,9 @@ export const ErrorMessages: Record<number, string> = {
   [11008]: "Invalid authenticator or backup code",
   [11009]: "Authenticator is not enabled",
   [11010]: "Authenticator is already enabled",
+  [11011]: "Client password not found",
+  [11012]: "Client password limit reached",
+  [11013]: "Invalid client password name",
   [12000]: "File not found",
   [12001]: "File already exists",
   [12002]: "File access denied",

@@ -64,6 +64,9 @@ pub enum ErrorCode {
     TotpInvalid,
     TotpNotEnabled,
     TotpAlreadyEnabled,
+    ClientPasswordNotFound,
+    ClientPasswordLimitReached,
+    InvalidClientPasswordName,
     InvalidUserId,
     PermissionDenied,
     UsernameAlreadyInUse,
@@ -171,6 +174,9 @@ impl ErrorCode {
             ErrorCode::TotpInvalid => "totp_invalid",
             ErrorCode::TotpNotEnabled => "totp_not_enabled",
             ErrorCode::TotpAlreadyEnabled => "totp_already_enabled",
+            ErrorCode::ClientPasswordNotFound => "client_password_not_found",
+            ErrorCode::ClientPasswordLimitReached => "client_password_limit_reached",
+            ErrorCode::InvalidClientPasswordName => "invalid_client_password_name",
             ErrorCode::InvalidUserId => "INVALID_USER_ID",
             ErrorCode::PermissionDenied => "PERMISSION_DENIED",
             ErrorCode::UsernameAlreadyInUse => "USERNAME_ALREADY_IN_USE",
@@ -275,6 +281,8 @@ impl ErrorCode {
             | ErrorCode::MultipartParseFailed
             | ErrorCode::TotpNotEnabled
             | ErrorCode::TotpAlreadyEnabled
+            | ErrorCode::ClientPasswordLimitReached
+            | ErrorCode::InvalidClientPasswordName
             | ErrorCode::InvalidParameter => StatusCode::BAD_REQUEST,
             ErrorCode::TokenGenerationFailed => StatusCode::BAD_REQUEST,
             ErrorCode::Unauthorized
@@ -306,6 +314,7 @@ impl ErrorCode {
             | ErrorCode::ChatInviteNotFound
             | ErrorCode::ChatGroupNotFound
             | ErrorCode::TaskNotFound
+            | ErrorCode::ClientPasswordNotFound
             | ErrorCode::EmailMessageNotFound
             | ErrorCode::EmailAccountNotFound
             | ErrorCode::EmailFolderNotFound
@@ -460,6 +469,9 @@ pub fn generate_error_codes_ts() -> String {
         (11008, "TotpInvalid", "Invalid authenticator or backup code"),
         (11009, "TotpNotEnabled", "Authenticator is not enabled"),
         (11010, "TotpAlreadyEnabled", "Authenticator is already enabled"),
+        (11011, "ClientPasswordNotFound", "Client password not found"),
+        (11012, "ClientPasswordLimitReached", "Client password limit reached"),
+        (11013, "InvalidClientPasswordName", "Invalid client password name"),
         (12000, "FileNotFound", "File not found"),
         (12001, "FileAlreadyExists", "File already exists"),
         (12002, "FileAccessDenied", "File access denied"),

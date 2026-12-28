@@ -9,6 +9,7 @@ import { createDefaultZeroTierState } from './zerotierData';
 
 const SESSION_COOKIE = 'officialdemo_sid';
 const TOTP_COOKIE = 'officialdemo_totp';
+const CLIENT_PASSWORDS_COOKIE = 'officialdemo_client_passwords';
 const SESSION_TTL_SECONDS = 60 * 60 * 12;
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 12;
 const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -113,6 +114,7 @@ export interface DemoSession {
   verificationChallenges: Record<string, DemoVerificationChallenge>;
   passwordResetTokens: Record<string, DemoPasswordResetToken>;
   totpByUser: Record<string, DemoTotpState>;
+  clientPasswordsByUser: Record<string, DemoClientPasswordRecord[]>;
 }
 
 export interface DemoTotpState {
@@ -121,6 +123,13 @@ export interface DemoTotpState {
   backupCodes: string[];
   pendingSecret: string | null;
   setupToken: string | null;
+}
+
+export interface DemoClientPasswordRecord {
+  id: string;
+  name: string;
+  created_at: string;
+  last_used_at: string | null;
 }
 
 export interface DemoTaskRecord {
@@ -283,6 +292,7 @@ const cloneSessionState = (id: string): DemoSession => ({
   verificationChallenges: {},
   passwordResetTokens: {},
   totpByUser: {},
+  clientPasswordsByUser: {},
 });
 
 const parseCookies = (value: string | null): Record<string, string> => {
@@ -409,6 +419,40 @@ export const buildTotpCookieHeader = async (state: DemoTotpCookieState): Promise
 
 export const clearTotpCookieHeader = (): string => {
   return `${TOTP_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+};
+
+export interface DemoClientPasswordsCookieState {
+  userId: string;
+  items: DemoClientPasswordRecord[];
+}
+
+export const readClientPasswordsCookieState = async (
+  request: Request,
+): Promise<DemoClientPasswordsCookieState | null> => {
+  const cookies = parseCookies(request.headers.get('cookie'));
+  const raw = cookies[CLIENT_PASSWORDS_COOKIE];
+  if (!raw) return null;
+  const parsed = await parseSignedJsonPayload(raw);
+  if (!parsed || typeof parsed.userId !== 'string' || !Array.isArray(parsed.items)) return null;
+  const items: DemoClientPasswordRecord[] = [];
+  for (const item of parsed.items) {
+    if (!Array.isArray(item) || item.length !== 4) return null;
+    const [id, name, createdAt, lastUsedAt] = item as unknown[];
+    if (typeof id !== 'string' || typeof name !== 'string' || typeof createdAt !== 'string') return null;
+    if (lastUsedAt !== null && typeof lastUsedAt !== 'string') return null;
+    items.push({ id, name, created_at: createdAt, last_used_at: lastUsedAt });
+  }
+  return { userId: parsed.userId, items };
+};
+
+export const buildClientPasswordsCookieHeader = async (
+  state: DemoClientPasswordsCookieState,
+): Promise<string> => {
+  const value = await signJsonPayload({
+    userId: state.userId,
+    items: state.items.map((item) => [item.id, item.name, item.created_at, item.last_used_at]),
+  });
+  return `${CLIENT_PASSWORDS_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
 };
 
 export const buildTotpSetupToken = async (userId: string, secret: string): Promise<string> => {

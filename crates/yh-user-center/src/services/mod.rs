@@ -1,6 +1,7 @@
 pub mod authz;
 pub mod blacklist;
 pub mod bloom_service;
+pub mod client_password;
 pub mod database;
 pub mod jwt_utils;
 pub mod session;
@@ -19,6 +20,7 @@ pub use crate::config::{
 pub use crate::models::JwtTokens;
 pub use authz::AuthzService;
 pub use blacklist::BlacklistService;
+pub use client_password::{ClientPasswordError, ClientPasswordService, CreatedClientPassword};
 pub use bloom_service::BloomService;
 pub use database::DatabaseService;
 pub use jwt_utils::{AppUserStatusChecker, JwtUtils};

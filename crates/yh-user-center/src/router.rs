@@ -1,5 +1,7 @@
 use crate::handlers::common::UserApi;
-use crate::handlers::{admin, auth, forgot_password, reset_password, totp, user, verification};
+use crate::handlers::{
+    admin, auth, client_passwords, forgot_password, reset_password, totp, user, verification,
+};
 use axum::{
     Router, middleware,
     routing::{delete, get, post, put},
@@ -243,9 +245,29 @@ pub async fn create_totp_router(api: Arc<UserApi>) -> Result<Router, String> {
         .layer(middleware::from_fn(jwt_auth_middleware))
         .layer(axum::Extension(jwt_config)))
 }
+pub async fn create_client_password_router(api: Arc<UserApi>) -> Result<Router, String> {
+    let jwt_config = get_jwt_config().await?;
+    Ok(Router::new()
+        .route(
+            "/",
+            get(client_passwords::list_client_passwords)
+                .post(client_passwords::create_client_password),
+        )
+        .route(
+            "/{id}",
+            delete(client_passwords::revoke_client_password),
+        )
+        .with_state(api)
+        .layer(middleware::from_fn(jwt_auth_middleware))
+        .layer(axum::Extension(jwt_config)))
+}
 pub async fn create_complete_router(api: Arc<UserApi>) -> Result<Router, String> {
     Ok(Router::new()
         .nest("/me/totp", create_totp_router(Arc::clone(&api)).await?)
+        .nest(
+            "/me/client-passwords",
+            create_client_password_router(Arc::clone(&api)).await?,
+        )
         .nest("/public", create_public_router(Arc::clone(&api)).await?)
         .nest(
             "/auth",

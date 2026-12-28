@@ -1,3 +1,4 @@
+use super::client_passwords::Model as ClientPasswordModel;
 use super::users::{Model as UserModel, UserStatus};
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
@@ -92,6 +93,41 @@ pub struct TotpBackupCodesResponse {
 pub struct AdminResetTotpRequest {
     #[serde(default)]
     pub totp_code: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct CreateClientPasswordRequest {
+    pub name: String,
+    pub password: String,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct ClientPasswordItem {
+    pub id: String,
+    pub name: String,
+    pub created_at: String,
+    pub last_used_at: Option<String>,
+}
+impl From<ClientPasswordModel> for ClientPasswordItem {
+    fn from(item: ClientPasswordModel) -> Self {
+        ClientPasswordItem {
+            id: item.id,
+            name: item.name,
+            created_at: item.created_at.to_rfc3339(),
+            last_used_at: item.last_used_at.map(|dt| dt.to_rfc3339()),
+        }
+    }
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct ClientPasswordListResponse {
+    pub items: Vec<ClientPasswordItem>,
+}
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct ClientPasswordCreatedResponse {
+    pub id: String,
+    pub name: String,
+    pub password: String,
+    pub created_at: String,
+    pub last_used_at: Option<String>,
 }
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct ChangePasswordRequest {

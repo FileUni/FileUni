@@ -503,7 +503,7 @@ impl WebDav {
         if assessment.recommendation != yh_safeaccess_guard::AuthRecommendation::Allow {
             return Err(());
         }
-        let res = yh_user_center::check_user_by_password::CheckUserByPasswordService::check_user_by_password(&self.db, username, password).await;
+        let res = yh_user_center::services::ClientPasswordService::authenticate_protocol_user(&self.db, username, password).await;
         let is_success = matches!(res, Ok(Some(_)));
         self.sentinel
             .report_auth_result(remote_ip, username, "WEBDAV", is_success)

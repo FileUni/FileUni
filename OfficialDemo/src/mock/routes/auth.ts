@@ -1,7 +1,7 @@
-import type { DemoSession, DemoTotpState } from '../session';
+import type { DemoClientPasswordRecord, DemoSession, DemoTotpState } from '../session';
 import { fail, ok } from '../response';
 import { buildOtpauthUrl, createBackupCodes, createTotpSecret, normalizeBackupCode, verifyTotpCode } from '../totp';
-import { buildTotpCookieHeader, buildTotpSetupToken, clearTotpCookieHeader, getAuthorizedUser, getDefaultDemoCredentials, loginAsDemoUser, parseTotpSetupToken, readTotpCookieState, refreshAccessToken } from '../session';
+import { buildClientPasswordsCookieHeader, buildTotpCookieHeader, buildTotpSetupToken, clearTotpCookieHeader, getAuthorizedUser, getDefaultDemoCredentials, loginAsDemoUser, parseTotpSetupToken, readClientPasswordsCookieState, readTotpCookieState, refreshAccessToken } from '../session';
 import { getAdminEntitlements, getDemoUserById, listDemoUsers, toUserResponse, verifyDemoLogin } from '../adminData';
 
 const svgCaptcha = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="56" viewBox="0 0 160 56"><rect width="160" height="56" fill="#0f172a" rx="8"/><text x="80" y="35" font-size="24" text-anchor="middle" fill="#f8fafc" font-family="monospace">D3MO</text></svg>`;
@@ -130,6 +130,50 @@ const resolveTotpState = async (session: DemoSession, request: Request, userId: 
 
 const totpCookieInit = async (userId: string, state: DemoTotpState): Promise<ResponseInit> => {
   const header = await buildTotpCookieHeader({ userId, secret: state.secret, backupCodes: state.backupCodes });
+  return { headers: { 'set-cookie': header } };
+};
+
+
+const CLIENT_PASSWORD_LIMIT = 50;
+const CLIENT_PASSWORD_ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
+
+const createDemoClientPassword = (): string => {
+  const bytes = new Uint8Array(25);
+  crypto.getRandomValues(bytes);
+  const chars = [...bytes].map((byte) => CLIENT_PASSWORD_ALPHABET[byte % CLIENT_PASSWORD_ALPHABET.length]);
+  const groups: string[] = [];
+  for (let index = 0; index < chars.length; index += 5) {
+    groups.push(chars.slice(index, index + 5).join(''));
+  }
+  return groups.join('-');
+};
+
+const resolveClientPasswords = async (
+  session: DemoSession,
+  request: Request,
+  userId: string,
+): Promise<DemoClientPasswordRecord[]> => {
+  const cookieState = await readClientPasswordsCookieState(request);
+  if (cookieState && cookieState.userId === userId) {
+    session.clientPasswordsByUser[userId] = cookieState.items.map((item) => ({ ...item }));
+    return session.clientPasswordsByUser[userId];
+  }
+  session.clientPasswordsByUser[userId] ??= [
+    {
+      id: 'demo-client-password-webdav',
+      name: 'Demo WebDAV',
+      created_at: '2026-04-01T00:00:00.000Z',
+      last_used_at: '2026-04-06T14:20:00.000Z',
+    },
+  ];
+  return session.clientPasswordsByUser[userId];
+};
+
+const clientPasswordsCookieInit = async (
+  userId: string,
+  items: DemoClientPasswordRecord[],
+): Promise<ResponseInit> => {
+  const header = await buildClientPasswordsCookieHeader({ userId, items });
   return { headers: { 'set-cookie': header } };
 };
 
@@ -582,6 +626,64 @@ export const handleAuthRequest = async (
     }
     state.backupCodes = createBackupCodes();
     return ok({ backup_codes: state.backupCodes }, 'OK', await totpCookieInit(user.id, state));
+  }
+
+  if (pathname === '/api/v1/users/me/client-passwords' && request.method === 'GET') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const items = await resolveClientPasswords(session, request, user.id);
+    return ok({ items: items.map((item) => ({ ...item })) });
+  }
+
+  if (pathname === '/api/v1/users/me/client-passwords' && request.method === 'POST') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!name || [...name].length > 64 || [...name].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) {
+      return fail(11013, 'Invalid client password name', 'invalid_client_password_name', { status: 400 });
+    }
+    if (!verifyDemoLogin(user.username, password)) {
+      return fail(11001, 'Invalid password', 'INVALID_PASSWORD', { status: 400 });
+    }
+    const items = await resolveClientPasswords(session, request, user.id);
+    if (items.length >= CLIENT_PASSWORD_LIMIT) {
+      return fail(11012, 'Client password limit reached', 'client_password_limit_reached', { status: 400 });
+    }
+    const created: DemoClientPasswordRecord = {
+      id: crypto.randomUUID(),
+      name,
+      created_at: new Date().toISOString(),
+      last_used_at: null,
+    };
+    items.push(created);
+    const init = await clientPasswordsCookieInit(user.id, items);
+    return ok(
+      { ...created, password: createDemoClientPassword() },
+      'OK',
+      { headers: { ...init.headers, 'cache-control': 'private, no-store' } },
+    );
+  }
+
+  const clientPasswordMatch = pathname.match(/^\/api\/v1\/users\/me\/client-passwords\/([^/]+)$/);
+  if (clientPasswordMatch && request.method === 'DELETE') {
+    const user = await getAuthorizedUser(request, session);
+    if (!user) {
+      return fail(40101, 'Please sign in to continue.', 'UNAUTHORIZED', { status: 401 });
+    }
+    const items = await resolveClientPasswords(session, request, user.id);
+    const id = decodeURIComponent(clientPasswordMatch[1] ?? '');
+    const index = items.findIndex((item) => item.id === id);
+    if (index === -1) {
+      return fail(11011, 'Client password not found', 'client_password_not_found', { status: 404 });
+    }
+    items.splice(index, 1);
+    return ok({}, 'OK', await clientPasswordsCookieInit(user.id, items));
   }
 
   return null;

@@ -3601,6 +3601,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/client-passwords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_client_passwords"];
+        put?: never;
+        post: operations["create_client_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+
+    "/api/v1/users/me/client-passwords/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke_client_password"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+
     "/api/v1/users/me/totp/begin": {
         parameters: {
             query?: never;
@@ -4269,6 +4303,25 @@ export interface components {
 
             client_id: string;
         };
+        ClientPasswordCreatedResponse: {
+            created_at: string;
+            id: string;
+            last_used_at?: string | null;
+            name: string;
+            password: string;
+        };
+
+        ClientPasswordItem: {
+            created_at: string;
+            id: string;
+            last_used_at?: string | null;
+            name: string;
+        };
+
+        ClientPasswordListResponse: {
+            items: components["schemas"]["ClientPasswordItem"][];
+        };
+
         CompressRequest: {
             delete_source?: boolean | null;
             encrypt_filenames?: boolean | null;
@@ -4317,6 +4370,11 @@ export interface components {
             dest_path: string;
             source_path: string;
         };
+        CreateClientPasswordRequest: {
+            name: string;
+            password: string;
+        };
+
         CreateFileQuery: {
             content?: string | null;
             is_base64?: boolean | null;
@@ -6148,6 +6206,121 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_client_passwords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client passwords */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPasswordListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+
+    create_client_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClientPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Client password created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPasswordCreatedResponse"];
+                };
+            };
+            /** @description Invalid name, invalid password, or limit reached */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+
+    revoke_client_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Client password ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client password revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+            /** @description Client password not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+
     admin_check_latest_release: {
         parameters: {
             query?: never;

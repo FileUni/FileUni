@@ -1,4 +1,4 @@
-use crate::CheckUserByPasswordService;
+use crate::services::ClientPasswordService;
 use crate::nextcloud::infer_server_origin;
 use crate::nextcloud::session_store::{KvSessionStore, NextcloudSessionNamespace};
 use axum::Extension;
@@ -142,7 +142,7 @@ pub async fn submit_login_v2_flow(
     Form(form): Form<LoginFormData>,
 ) -> Response {
     let Ok(Some(user)) =
-        CheckUserByPasswordService::check_user_by_password(db.as_ref(), &form.user, &form.password)
+        ClientPasswordService::authenticate_protocol_user(db.as_ref(), &form.user, &form.password)
             .await
     else {
         return login_error_response(&headers, "Invalid username or password.");
@@ -179,7 +179,7 @@ pub async fn submit_login_flow(
     Form(form): Form<LoginFormData>,
 ) -> Response {
     let Ok(Some(user)) =
-        CheckUserByPasswordService::check_user_by_password(db.as_ref(), &form.user, &form.password)
+        ClientPasswordService::authenticate_protocol_user(db.as_ref(), &form.user, &form.password)
             .await
     else {
         return login_error_response(&headers, "Invalid username or password.");

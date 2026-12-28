@@ -1,7 +1,7 @@
 use sea_orm::DatabaseConnection;
 use std::net::IpAddr;
 use std::sync::Arc;
-use yh_user_center::check_user_by_password::CheckUserByPasswordService;
+use yh_user_center::services::ClientPasswordService;
 pub struct AuthenticatedUser {
     pub user_id: String,
     pub role_id: String,
@@ -41,7 +41,7 @@ impl FtpAuthenticator {
             return None;
         }
         let res =
-            CheckUserByPasswordService::check_user_by_password(&self.db, username, password).await;
+            ClientPasswordService::authenticate_protocol_user(&self.db, username, password).await;
         let is_success = matches!(&res, Ok(Some(_)));
         self.sentinel
             .report_auth_result(&client_ip_str, username, "FTP", is_success)
