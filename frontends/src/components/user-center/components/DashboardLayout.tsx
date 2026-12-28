@@ -417,7 +417,7 @@ export const DashboardLayout: React.FC<{
           </div>
         )}
 
-        <p className={cn("px-4 text-sm font-black tracking-widest opacity-30 mb-4", isDark ? "text-white" : "text-gray-900")}>
+        <p className={cn("px-4 text-sm font-black tracking-widest mb-4", isDark ? "text-gray-400" : "text-gray-500")}>
           {t("common.manage")}
         </p>
 
@@ -433,11 +433,11 @@ export const DashboardLayout: React.FC<{
               "flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all",
               (mod === item.m && (item.p ? page === item.p : true))
                 ? "bg-primary text-white shadow-lg shadow-primary/20"
-                : cn("opacity-50 hover:opacity-100", isDark ? "hover:bg-white/5" : "hover:bg-gray-100"),
+                : cn(isDark ? "text-gray-200 hover:bg-white/5 hover:text-white" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"),
             )}
           >
             <IconRenderer name={item.icon} size={18} />
-            <span className={(mod === item.m && (item.p ? page === item.p : true)) ? "text-primary-foreground" : isDark ? "text-white" : "text-gray-900"}>{item.name}</span>
+            <span className={(mod === item.m && (item.p ? page === item.p : true)) ? "text-primary-foreground" : ""}>{item.name}</span>
           </button>
         ))}
 
@@ -452,17 +452,17 @@ export const DashboardLayout: React.FC<{
               "flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all",
               mod === "file-manager"
                 ? "bg-primary text-white shadow-lg shadow-primary/20"
-                : cn("opacity-50 hover:opacity-100", isDark ? "hover:bg-white/5" : "hover:bg-gray-100"),
+                : cn(isDark ? "text-gray-200 hover:bg-white/5 hover:text-white" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"),
             )}
           >
             <IconRenderer name="FolderOpen" size={18} />
-            <span className={mod === "file-manager" ? "text-primary-foreground" : isDark ? "text-white" : "text-gray-900"}>{t("nav.filemanager")}</span>
+            <span className={mod === "file-manager" ? "text-primary-foreground" : ""}>{t("nav.filemanager")}</span>
           </button>
         )}
 
         {pluginNavItems.length > 0 && (
           <div className={cn("mt-8 pt-4 border-t", isDark ? "border-white/5" : "border-gray-200")}>
-            <p className={cn("px-4 text-sm font-black tracking-widest opacity-30 mb-4", isDark ? "text-white" : "text-gray-900")}>
+            <p className={cn("px-4 text-sm font-black tracking-widest mb-4", isDark ? "text-gray-400" : "text-gray-500")}>
               Plugins
             </p>
             {pluginNavItems
@@ -487,11 +487,11 @@ export const DashboardLayout: React.FC<{
                       "flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all",
                       mod === 'plugin' && params['plugin_id'] === item.plugin_id
                         ? "bg-primary text-white shadow-lg shadow-primary/20"
-                        : cn("opacity-50 hover:opacity-100", isDark ? "hover:bg-white/5" : "hover:bg-gray-100"),
+                        : cn(isDark ? "text-gray-200 hover:bg-white/5 hover:text-white" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"),
                     )}
                   >
                     <IconRenderer name={item.icon || 'PanelLeft'} size={18} />
-                    <span className={mod === 'plugin' && params['plugin_id'] === item.plugin_id ? "text-primary-foreground" : isDark ? "text-white" : "text-gray-900"}>{item.label}</span>
+                    <span className={mod === 'plugin' && params['plugin_id'] === item.plugin_id ? "text-primary-foreground" : ""}>{item.label}</span>
                   </button>
                 );
               })}
@@ -500,7 +500,7 @@ export const DashboardLayout: React.FC<{
 
         {isAdmin && (
           <div className={cn("mt-8 pt-4 border-t", isDark ? "border-white/5" : "border-gray-200")}>
-            <p className="px-4 text-sm font-black tracking-widest opacity-30 mb-4 text-red-500">
+            <p className={cn("px-4 text-sm font-black tracking-widest mb-4", isDark ? "text-red-400" : "text-red-700")}>
               {t("common.admin")}
             </p>
             {filteredAdminItems.map((item) => (
@@ -515,11 +515,11 @@ export const DashboardLayout: React.FC<{
                   "flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all",
                   (mod === item.m && (item.p ? page === item.p : true))
                     ? "bg-red-500 text-white shadow-lg shadow-red-500/20"
-                    : cn("opacity-50 hover:opacity-100", isDark ? "hover:bg-red-500/5 hover:text-red-400" : "hover:bg-red-50 hover:text-red-600"),
+                    : cn(isDark ? "text-gray-200 hover:bg-red-500/5 hover:text-red-300" : "text-gray-700 hover:bg-red-50 hover:text-red-700"),
                 )}
               >
                 <IconRenderer name={item.icon} size={18} />
-                <span className={(mod === item.m && (item.p ? page === item.p : true)) ? "text-white" : isDark ? "text-white" : "text-gray-900"}>{item.name}</span>
+                <span className={(mod === item.m && (item.p ? page === item.p : true)) ? "text-white" : ""}>{item.name}</span>
               </button>
             ))}
           </div>
@@ -527,12 +527,12 @@ export const DashboardLayout: React.FC<{
       </div>
 
       <div className={cn("mt-auto pt-4 border-t flex flex-wrap gap-x-4 gap-y-2 px-2 pb-2", isDark ? "border-white/5" : "border-gray-200")}>
-        <button type="button" onClick={() => navigateToHash('#mod=public&page=tos')} className="text-sm font-black tracking-widest opacity-20 hover:opacity-100 hover:text-primary transition-all">{t("pages.tos.title")}</button>
-        <button type="button" onClick={() => navigateToHash('#mod=public&page=privacy')} className="text-sm font-black tracking-widest opacity-20 hover:opacity-100 hover:text-primary transition-all">{t("pages.privacy.title")}</button>
+        <button type="button" onClick={() => navigateToHash('#mod=public&page=tos')} className={cn("text-sm font-black tracking-widest hover:text-primary transition-all", isDark ? "text-gray-300" : "text-gray-600")}>{t("pages.tos.title")}</button>
+        <button type="button" onClick={() => navigateToHash('#mod=public&page=privacy')} className={cn("text-sm font-black tracking-widest hover:text-primary transition-all", isDark ? "text-gray-300" : "text-gray-600")}>{t("pages.privacy.title")}</button>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('fileuni:open-about'))}
-          className="text-sm font-black tracking-widest opacity-20 hover:opacity-100 hover:text-primary transition-all"
+          className={cn("text-sm font-black tracking-widest hover:text-primary transition-all", isDark ? "text-gray-300" : "text-gray-600")}
         >
           {t('about.open')}
         </button>
@@ -554,7 +554,7 @@ export const DashboardLayout: React.FC<{
         >
           {isMobileMenuOpen ? <IconRenderer name="X" size={20} /> : <IconRenderer name="Menu" size={20} />}
         </button>
-        <span className={cn("ml-2 text-sm font-black tracking-widest opacity-50", isDark ? "text-white" : "text-gray-900")}>
+        <span className={cn("ml-2 text-sm font-black tracking-widest", isDark ? "text-gray-300" : "text-gray-600")}>
           {title || t("nav.dashboard")}
         </span>
       </div>

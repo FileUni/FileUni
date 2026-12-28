@@ -87,7 +87,7 @@ export const Pagination: React.FC<PaginationProps> = ({
     return (
       <div
         className={cn(
-          'h-14 border-t border-white/5 bg-white/[0.01] backdrop-blur-xl shrink-0 flex items-center justify-center opacity-20',
+          'h-14 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-white/[0.01] backdrop-blur-xl shrink-0 flex items-center justify-center text-gray-600 dark:text-gray-300',
           className,
         )}
       >
@@ -101,12 +101,12 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        'h-16 md:h-20 border-t border-white/5 bg-black/40 backdrop-blur-2xl px-4 md:px-8 flex items-center justify-between relative z-50',
+        'h-16 md:h-20 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-black/40 backdrop-blur-2xl px-4 md:px-8 flex items-center justify-between relative z-50 text-gray-700 dark:text-gray-200',
         className,
       )}
     >
       <div className="hidden md:flex items-center gap-6">
-        <p className="text-sm font-black tracking-widest opacity-30">
+        <p className="text-sm font-black tracking-widest text-gray-600 dark:text-gray-300">
           {t('common.pagination.showing', {
             start: (current - 1) * pageSize + 1,
             end: Math.min(current * pageSize, total),
@@ -116,8 +116,8 @@ export const Pagination: React.FC<PaginationProps> = ({
 
         {onPageSizeChange && (
           <div className="flex items-center gap-3">
-            <span className="text-sm font-bold opacity-20 tracking-tighter">{t('common.pagination.limit')}:</span>
-            <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
+            <span className="text-sm font-bold text-gray-600 dark:text-gray-300 tracking-tighter">{t('common.pagination.limit')}:</span>
+            <div className="flex bg-gray-100 dark:bg-white/5 p-1 rounded-xl border border-gray-200 dark:border-white/5">
               {pageSizeOptions.slice(0, 3).map((size) => (
                 <button
                   type="button"
@@ -127,7 +127,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                     'px-2 py-1 rounded-lg text-sm font-black transition-all',
                     pageSize === size
                       ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                      : 'opacity-40 hover:opacity-100',
+                      : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white',
                   )}
                 >
                   {size}
@@ -145,7 +145,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             size="icon"
             onClick={() => onPageChange(current - 1)}
             disabled={current === 1}
-            className="h-9 w-9 p-0 rounded-xl hover:bg-white/10 disabled:opacity-10"
+            className="h-9 w-9 p-0 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-60"
           >
             <ChevronLeft size={18} />
           </Button>
@@ -153,7 +153,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           <div className="hidden lg:flex items-center gap-1 mx-2">
             {getPageRange().map((p, i, range) =>
               p === '...' ? (
-                <span key={`sep-${current}-${String(range[i - 1] ?? 'start')}-${String(range[i + 1] ?? 'end')}`} className="w-8 text-center text-sm font-black opacity-20">
+                <span key={`sep-${current}-${String(range[i - 1] ?? 'start')}-${String(range[i + 1] ?? 'end')}`} className="w-8 text-center text-sm font-black text-gray-500 dark:text-gray-400">
                   •••
                 </span>
               ) : (
@@ -165,7 +165,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                     'w-8 h-8 rounded-xl text-sm font-black transition-all',
                     current === p
                       ? 'bg-primary text-white shadow-lg'
-                      : 'hover:bg-white/5 opacity-40 hover:opacity-100',
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white',
                   )}
                 >
                   {p}
@@ -174,10 +174,10 @@ export const Pagination: React.FC<PaginationProps> = ({
             )}
           </div>
 
-          <div className="lg:hidden flex items-center px-3 bg-white/5 h-9 rounded-xl border border-white/5 gap-2">
+          <div className="lg:hidden flex items-center px-3 bg-gray-100 dark:bg-white/5 h-9 rounded-xl border border-gray-200 dark:border-white/5 gap-2">
             <span className="text-sm font-black text-primary">{current}</span>
-            <span className="text-sm font-black opacity-10">/</span>
-            <span className="text-sm font-black opacity-40">{totalPages}</span>
+            <span className="text-sm font-black text-gray-500 dark:text-gray-400">/</span>
+            <span className="text-sm font-black text-gray-600 dark:text-gray-300">{totalPages}</span>
           </div>
 
           <Button
@@ -185,7 +185,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             size="icon"
             onClick={() => onPageChange(current + 1)}
             disabled={current >= totalPages}
-            className="h-9 w-9 p-0 rounded-xl hover:bg-white/10 disabled:opacity-10"
+            className="h-9 w-9 p-0 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-60"
           >
             <ChevronRight size={18} />
           </Button>
@@ -197,22 +197,22 @@ export const Pagination: React.FC<PaginationProps> = ({
             size="icon"
             onClick={() => setShowOptions(!showOptions)}
             className={cn(
-              'h-9 w-9 md:h-10 md:w-10 p-0 rounded-xl border border-white/5 transition-all',
+              'h-9 w-9 md:h-10 md:w-10 p-0 rounded-xl border border-gray-200 dark:border-white/5 transition-all',
               showOptions
                 ? 'bg-primary text-white border-primary'
-                : 'bg-white/5 opacity-60 hover:opacity-100',
+                : 'bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white',
             )}
           >
             <MoreVertical size={18} />
           </Button>
 
           {showOptions && (
-            <div className="absolute bottom-full right-0 mb-3 w-64 bg-zinc-900/95 border border-white/10 rounded-[2rem] shadow-2xl backdrop-blur-2xl p-4 animate-in fade-in slide-in-from-bottom-2 duration-200 overflow-hidden">
+            <div className="absolute bottom-full right-0 mb-3 w-64 bg-white dark:bg-zinc-900/95 border border-gray-200 dark:border-white/10 rounded-[2rem] shadow-2xl backdrop-blur-2xl p-4 animate-in fade-in slide-in-from-bottom-2 duration-200 overflow-hidden text-gray-900 dark:text-white">
               <div className="space-y-5">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 px-1">
                     <Hash size={18} className="text-primary" />
-                    <span className="text-sm font-black tracking-widest opacity-40">
+                    <span className="text-sm font-black tracking-widest text-gray-600 dark:text-gray-300">
                       {t('common.pagination.jumpTo')}
                     </span>
                   </div>
@@ -222,7 +222,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                       value={jumpPage}
                       onChange={(e) => setJumpPage(e.target.value)}
                       placeholder={`1 - ${totalPages}`}
-                      className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm font-bold outline-none focus:border-primary/50 transition-all"
+                      className="flex-1 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2 text-sm font-bold text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 outline-none focus:border-primary/50 transition-all"
                     />
                     <button
                       type="submit"
@@ -236,7 +236,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 px-1">
                     <Settings2 size={18} className="text-primary" />
-                    <span className="text-sm font-black tracking-widest opacity-40">
+                    <span className="text-sm font-black tracking-widest text-gray-600 dark:text-gray-300">
                       {t('common.pagination.itemsPerPage')}
                     </span>
                   </div>
@@ -253,7 +253,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                           'py-2 rounded-xl text-sm font-black transition-all border',
                           pageSize === size
                             ? 'bg-primary text-white border-primary'
-                            : 'bg-white/5 border-white/5 opacity-40 hover:opacity-100',
+                            : 'bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/5 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white',
                         )}
                       >
                         {size}
@@ -265,7 +265,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAllPages(!showAllPages)}
-                  className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 flex items-center justify-center gap-3 transition-all group"
+                  className="w-full py-3 rounded-2xl bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 border border-gray-200 dark:border-white/5 text-gray-700 dark:text-gray-200 flex items-center justify-center gap-3 transition-all group"
                 >
                   <Layers size={16} className="text-primary transition-transform group-hover:scale-110" />
                   <span className="text-sm font-black tracking-widest">
@@ -275,7 +275,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               </div>
 
               {showAllPages && (
-                <div className="mt-4 pt-4 border-t border-white/5 max-h-48 overflow-y-auto no-scrollbar grid grid-cols-5 gap-1.5 animate-in fade-in slide-in-from-top-2">
+                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-white/5 max-h-48 overflow-y-auto no-scrollbar grid grid-cols-5 gap-1.5 animate-in fade-in slide-in-from-top-2">
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                     <button
                       type="button"
@@ -288,7 +288,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                         'aspect-square rounded-lg flex items-center justify-center text-sm font-black transition-all',
                         current === p
                           ? 'bg-primary text-white shadow-lg'
-                          : 'bg-white/5 opacity-40 hover:opacity-100',
+                          : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white',
                       )}
                     >
                       {p}
