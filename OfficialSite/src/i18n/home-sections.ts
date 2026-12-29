@@ -184,7 +184,7 @@ const en = {
       },
       {
         title: 'Multi-Backend Storage',
-        desc: 'Built on OpenDAL and remote mount capabilities, FileUni can bridge local storage, WebDAV, S3-compatible clouds, Google Drive, Dropbox, OneDrive, and more backends.',
+        desc: 'Built on OpenDAL and remote mount capabilities, FileUni can bridge local storage, WebDAV, S3-compatible clouds, and more backends.',
       },
       {
         title: 'Android / iPhone / iPad Packages',
@@ -364,7 +364,7 @@ const zhCn = {
       },
       {
         title: '多后端存储接入',
-        desc: '基于 OpenDAL 与远程挂载能力，支持本地存储、WebDAV、S3 兼容云存储、Google Drive、Dropbox、OneDrive 等多种后端，并可继续扩展更多云存储。',
+        desc: '基于 OpenDAL 与远程挂载能力，支持本地存储、WebDAV、S3 兼容云存储 等多种后端，并可继续扩展更多云存储。',
       },
       {
         title: 'Android / iPhone / iPad 安装包',
@@ -543,7 +543,7 @@ const es = {
       },
       {
         title: 'Integración de múltiples backends de almacenamiento',
-        desc: 'Basado en OpenDAL y en la capacidad de montaje remoto, FileUni puede conectar almacenamiento local, WebDAV, nubes compatibles con S3, Google Drive, Dropbox, OneDrive y más backends.',
+        desc: 'Basado en OpenDAL y en la capacidad de montaje remoto, FileUni puede conectar almacenamiento local, WebDAV, nubes compatibles con S3 y más backends.',
       },
       {
         title: 'Paquetes Android / iPhone / iPad',
@@ -722,7 +722,7 @@ const de = {
       },
       {
         title: 'Anbindung mehrerer Speicher-Backends',
-        desc: 'Auf Basis von OpenDAL und Remote-Mounts kann FileUni lokales Storage, WebDAV, S3-kompatible Clouds, Google Drive, Dropbox, OneDrive und weitere Backends anbinden.',
+        desc: 'Auf Basis von OpenDAL und Remote-Mounts kann FileUni lokales Storage, WebDAV, S3-kompatible Clouds und weitere Backends anbinden.',
       },
       {
         title: 'Android / iPhone / iPad Pakete',
@@ -901,7 +901,7 @@ const fr = {
       },
       {
         title: 'Intégration multi-backend de stockage',
-        desc: 'Basé sur OpenDAL et sur les capacités de montage distant, FileUni peut relier stockage local, WebDAV, clouds compatibles S3, Google Drive, Dropbox, OneDrive et d’autres backends.',
+        desc: 'Basé sur OpenDAL et sur les capacités de montage distant, FileUni peut relier stockage local, WebDAV, clouds compatibles S3 et d’autres backends.',
       },
       {
         title: 'Paquets Android / iPhone / iPad',
@@ -1080,7 +1080,7 @@ const ru = {
       },
       {
         title: 'Подключение разных хранилищ',
-        desc: 'На базе OpenDAL и механизма удалённых монтирований FileUni умеет подключать локальное хранилище, WebDAV, S3-совместимые облака, Google Drive, Dropbox, OneDrive и другие backend-системы.',
+        desc: 'На базе OpenDAL и механизма удалённых монтирований FileUni умеет подключать локальное хранилище, WebDAV, S3-совместимые облака и другие backend-системы.',
       },
       {
         title: 'Пакеты Android / iPhone / iPad',
@@ -1259,7 +1259,7 @@ const ja = {
       },
       {
         title: '複数ストレージバックエンド接続',
-        desc: 'OpenDAL とリモートマウント機能を基盤に、ローカルストレージ、WebDAV、S3 互換クラウド、Google Drive、Dropbox、OneDrive など複数のバックエンドへ接続できます。',
+        desc: 'OpenDAL とリモートマウント機能を基盤に、ローカルストレージ、WebDAV、S3 互換クラウド など複数のバックエンドへ接続できます。',
       },
       {
         title: 'Android / iPhone / iPad パッケージ',

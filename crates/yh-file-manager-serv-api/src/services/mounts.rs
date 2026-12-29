@@ -14,7 +14,7 @@ use yh_filemanager_vfs_storage_hub::business::{
 };
 use yh_filemanager_vfs_storage_hub::vfs::{VfsStorageHub, build_remote_storage};
 
-const SUPPORTED_REMOTE_DRIVERS: &[&str] = &["s3", "webdav", "dropbox", "onedrive", "gdrive"];
+const SUPPORTED_REMOTE_DRIVERS: &[&str] = &["s3", "webdav"];
 
 static MOUNT_SYNC_LOCKS: Lazy<Mutex<HashMap<String, Arc<AsyncMutex<()>>>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));

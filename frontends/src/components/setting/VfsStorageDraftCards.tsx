@@ -64,24 +64,6 @@ const CONNECTOR_FIELD_LABEL_KEYS = {
     username: "systemConfig.setup.storagePool.webdav.username",
     password: "systemConfig.setup.storagePool.webdav.password",
   },
-  dropbox: {
-    access_token: "systemConfig.setup.storagePool.dropbox.access_token",
-    refresh_token: "systemConfig.setup.storagePool.dropbox.refresh_token",
-    client_id: "systemConfig.setup.storagePool.dropbox.client_id",
-    client_secret: "systemConfig.setup.storagePool.dropbox.client_secret",
-  },
-  onedrive: {
-    access_token: "systemConfig.setup.storagePool.onedrive.access_token",
-    refresh_token: "systemConfig.setup.storagePool.onedrive.refresh_token",
-    client_id: "systemConfig.setup.storagePool.onedrive.client_id",
-    client_secret: "systemConfig.setup.storagePool.onedrive.client_secret",
-  },
-  gdrive: {
-    access_token: "systemConfig.setup.storagePool.gdrive.access_token",
-    refresh_token: "systemConfig.setup.storagePool.gdrive.refresh_token",
-    client_id: "systemConfig.setup.storagePool.gdrive.client_id",
-    client_secret: "systemConfig.setup.storagePool.gdrive.client_secret",
-  },
 } as const;
 
 const CONNECTOR_FIELD_HINT_KEYS = {
@@ -96,24 +78,6 @@ const CONNECTOR_FIELD_HINT_KEYS = {
     endpoint: "systemConfig.setup.storagePool.webdavHints.endpoint",
     username: "systemConfig.setup.storagePool.webdavHints.username",
     password: "systemConfig.setup.storagePool.webdavHints.password",
-  },
-  dropbox: {
-    access_token: "systemConfig.setup.storagePool.dropboxHints.access_token",
-    refresh_token: "systemConfig.setup.storagePool.dropboxHints.refresh_token",
-    client_id: "systemConfig.setup.storagePool.dropboxHints.client_id",
-    client_secret: "systemConfig.setup.storagePool.dropboxHints.client_secret",
-  },
-  onedrive: {
-    access_token: "systemConfig.setup.storagePool.onedriveHints.access_token",
-    refresh_token: "systemConfig.setup.storagePool.onedriveHints.refresh_token",
-    client_id: "systemConfig.setup.storagePool.onedriveHints.client_id",
-    client_secret: "systemConfig.setup.storagePool.onedriveHints.client_secret",
-  },
-  gdrive: {
-    access_token: "systemConfig.setup.storagePool.gdriveHints.access_token",
-    refresh_token: "systemConfig.setup.storagePool.gdriveHints.refresh_token",
-    client_id: "systemConfig.setup.storagePool.gdriveHints.client_id",
-    client_secret: "systemConfig.setup.storagePool.gdriveHints.client_secret",
   },
 } as const;
 
@@ -130,12 +94,6 @@ export const getStorageDriverLabel = (
       return t('admin.config.storage.drivers.s3');
     case 'webdav':
       return t('admin.config.storage.drivers.webdav');
-    case 'dropbox':
-      return t('admin.config.storage.drivers.dropbox');
-    case 'onedrive':
-      return t('admin.config.storage.drivers.onedrive');
-    case 'gdrive':
-      return t('admin.config.storage.drivers.gdrive');
     case 'android_saf':
       return t('admin.config.storage.drivers.android_saf');
     case 'ios_scoped_fs':
@@ -156,12 +114,6 @@ export const getStorageRootPlaceholder = (
       return t('admin.config.storage.placeholders.root.s3');
     case 'webdav':
       return t('admin.config.storage.placeholders.root.webdav');
-    case 'dropbox':
-      return t('admin.config.storage.placeholders.root.dropbox');
-    case 'onedrive':
-      return t('admin.config.storage.placeholders.root.onedrive');
-    case 'gdrive':
-      return t('admin.config.storage.placeholders.root.gdrive');
     case 'android_saf':
       return t('admin.config.storage.placeholders.root.android_saf');
     case 'ios_scoped_fs':
@@ -182,12 +134,6 @@ export const getStorageRootHint = (
       return t('admin.config.storage.hints.root.s3');
     case 'webdav':
       return t('admin.config.storage.hints.root.webdav');
-    case 'dropbox':
-      return t('admin.config.storage.hints.root.dropbox');
-    case 'onedrive':
-      return t('admin.config.storage.hints.root.onedrive');
-    case 'gdrive':
-      return t('admin.config.storage.hints.root.gdrive');
     case 'android_saf':
       return t('admin.config.storage.hints.root.android_saf');
     case 'ios_scoped_fs':
@@ -217,9 +163,6 @@ const translateStorageDriverLabel = (t: TFunction, driver: VfsDriver): string =>
     case "memory": return t("admin.config.storage.drivers.memory");
     case "s3": return t("admin.config.storage.drivers.s3");
     case "webdav": return t("admin.config.storage.drivers.webdav");
-    case "dropbox": return t("admin.config.storage.drivers.dropbox");
-    case "onedrive": return t("admin.config.storage.drivers.onedrive");
-    case "gdrive": return t("admin.config.storage.drivers.gdrive");
     case "android_saf": return t("admin.config.storage.drivers.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.drivers.ios_scoped_fs");
   }
@@ -231,9 +174,6 @@ const translateStorageRootPlaceholder = (t: TFunction, driver: VfsDriver): strin
     case "memory": return t("admin.config.storage.placeholders.root.memory");
     case "s3": return t("admin.config.storage.placeholders.root.s3");
     case "webdav": return t("admin.config.storage.placeholders.root.webdav");
-    case "dropbox": return t("admin.config.storage.placeholders.root.dropbox");
-    case "onedrive": return t("admin.config.storage.placeholders.root.onedrive");
-    case "gdrive": return t("admin.config.storage.placeholders.root.gdrive");
     case "android_saf": return t("admin.config.storage.placeholders.root.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.placeholders.root.ios_scoped_fs");
   }
@@ -245,9 +185,6 @@ const translateStorageRootHint = (t: TFunction, driver: VfsDriver): string => {
     case "memory": return t("admin.config.storage.hints.root.memory");
     case "s3": return t("admin.config.storage.hints.root.s3");
     case "webdav": return t("admin.config.storage.hints.root.webdav");
-    case "dropbox": return t("admin.config.storage.hints.root.dropbox");
-    case "onedrive": return t("admin.config.storage.hints.root.onedrive");
-    case "gdrive": return t("admin.config.storage.hints.root.gdrive");
     case "android_saf": return t("admin.config.storage.hints.root.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.hints.root.ios_scoped_fs");
   }
@@ -275,30 +212,6 @@ const translateConnectorFieldLabel = (
         case "password": return t("systemConfig.setup.storagePool.webdav.password");
       }
       break;
-    case "dropbox":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.dropbox.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.dropbox.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.dropbox.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.dropbox.client_secret");
-      }
-      break;
-    case "onedrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.onedrive.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.onedrive.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.onedrive.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.onedrive.client_secret");
-      }
-      break;
-    case "gdrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.gdrive.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.gdrive.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.gdrive.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.gdrive.client_secret");
-      }
-      break;
   }
   return getConnectorFieldLabelKey(driver, key);
 };
@@ -323,30 +236,6 @@ const translateConnectorFieldHint = (
         case "endpoint": return t("systemConfig.setup.storagePool.webdavHints.endpoint");
         case "username": return t("systemConfig.setup.storagePool.webdavHints.username");
         case "password": return t("systemConfig.setup.storagePool.webdavHints.password");
-      }
-      break;
-    case "dropbox":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.dropboxHints.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.dropboxHints.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.dropboxHints.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.dropboxHints.client_secret");
-      }
-      break;
-    case "onedrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.onedriveHints.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.onedriveHints.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.onedriveHints.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.onedriveHints.client_secret");
-      }
-      break;
-    case "gdrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.gdriveHints.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.gdriveHints.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.gdriveHints.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.gdriveHints.client_secret");
       }
       break;
   }
