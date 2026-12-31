@@ -216,7 +216,8 @@ fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
     diff == 0
 }
 fn verify_totp(secret: &[u8], code: &str, now: i64, last_step: i64) -> Option<i64> {
-    let code = code.trim();
+    let normalized: String = code.chars().filter(|ch| !ch.is_whitespace()).collect();
+    let code = normalized.as_str();
     if code.len() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }
