@@ -202,7 +202,7 @@ mod tests {
         let yaml = yh_config_infra::format::serialize_yaml(
             &serde_json::to_value(&cfg)?,
         )
-        .map_err(|error| anyhow::anyhow!(error))?;
+        .map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
         tokio::fs::write(&config_path, yaml).await?;
 
         init_user_center_config(&config_path).await?;
@@ -251,7 +251,7 @@ mod tests {
         let yaml = yh_config_infra::format::serialize_yaml(
             &serde_json::to_value(&cfg)?,
         )
-        .map_err(|error| anyhow::anyhow!(error))?;
+        .map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
         tokio::fs::write(&config_path, yaml).await?;
         init_user_center_config(&config_path).await?;
 

@@ -1206,7 +1206,7 @@ mod tests {
             .to_str()
             .ok_or("temp config path is not valid UTF-8")?
             .to_string();
-        tokio::fs::write(&config_path, "[database]\ndb_type = \"sqlite\"\nhealth_check_timeout_seconds = 5\nslow_query_threshold_ms = 1000\nconnection_leak_threshold = 10\n").await?;
+        tokio::fs::write(&config_path, "database:\n  db_type: sqlite\n  health_check_timeout_seconds: 5\n  slow_query_threshold_ms: 1000\n  connection_leak_threshold: 10\n").await?;
         let manager = DatabaseConfigManager::new(&config_path).await?;
         {
             let arc = manager.get_config_arc();

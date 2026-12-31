@@ -29,7 +29,7 @@ impl VfsTempFileManager {
             yh_config_infra::config_require_str!(config.dir, "vfs_storage_hub", "temp_file.dir");
         if temp_dir_str.trim().is_empty() {
             eprintln!(
-                "[vfs_storage_hub] temp_file.dir cannot be empty. Please configure it in .toml"
+                "[vfs_storage_hub] temp_file.dir cannot be empty. Please configure it in the config file"
             );
             std::process::exit(78);
         }

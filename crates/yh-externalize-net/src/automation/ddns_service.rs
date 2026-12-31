@@ -1582,28 +1582,28 @@ mod tests {
 
     async fn init_test_config() {
         let cfg_path = std::env::temp_dir().join(format!(
-            "fileuni-externalize-net-test-{}.toml",
+            "fileuni-externalize-net-test-{}.yml",
             uuid::Uuid::now_v7()
         ));
         let cfg_text = r#"
-[externalize_net]
-enabled = true
-allow_insecure_tls = false
-request_timeout_sec = 15
-webhook_timeout_sec = 10
-allow_command_method = false
-command_allow_prefixes = ["ip -4 addr", "ip -6 addr"]
-dns_servers = ["https://cloudflare-dns.com/dns-query"]
-acme_run_timeout_sec = 1800
-acme_renew_before_days = 30
-dns_propagation_wait_sec = 30
-challenge_poll_interval_sec = 2
-challenge_max_poll_count = 60
-renew_jitter_max_sec = 480
-renew_dynamic_ratio_divisor = 3
-renew_short_lifetime_days = 10
-renew_short_lifetime_divisor = 2
-encryption_key = "CHANGE_ME_TO_A_SECURE_STRING_32_BYTES"
+externalize_net:
+  enabled: true
+  allow_insecure_tls: false
+  request_timeout_sec: 15
+  webhook_timeout_sec: 10
+  allow_command_method: false
+  command_allow_prefixes: ["ip -4 addr", "ip -6 addr"]
+  dns_servers: ["https://cloudflare-dns.com/dns-query"]
+  acme_run_timeout_sec: 1800
+  acme_renew_before_days: 30
+  dns_propagation_wait_sec: 30
+  challenge_poll_interval_sec: 2
+  challenge_max_poll_count: 60
+  renew_jitter_max_sec: 480
+  renew_dynamic_ratio_divisor: 3
+  renew_short_lifetime_days: 10
+  renew_short_lifetime_divisor: 2
+  encryption_key: "CHANGE_ME_TO_A_SECURE_STRING_32_BYTES"
 "#;
         must_ok(
             std::fs::write(&cfg_path, cfg_text),

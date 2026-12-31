@@ -313,7 +313,7 @@ mod tests {
             .ok_or("unicode error")?
             .to_string();
 
-        let _ = tokio::fs::write(&config_path, "[fast_kv_storage_hub]\nkv_type=\"dashmap\"").await;
+        let _ = tokio::fs::write(&config_path, "fast_kv_storage_hub:\n  kv_type: dashmap\n").await;
         let manager = FastKvConfigManager::new(&config_path).await?;
         {
             let lock = manager.get_config_arc();
