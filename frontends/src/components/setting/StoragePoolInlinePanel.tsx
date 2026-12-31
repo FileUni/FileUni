@@ -15,13 +15,10 @@ type Driver =
   | "memory"
   | "s3"
   | "webdav"
-  | "dropbox"
-  | "onedrive"
-  | "gdrive"
   | "android_saf"
   | "ios_scoped_fs";
 
-type RemoteDriver = "s3" | "webdav" | "dropbox" | "onedrive" | "gdrive";
+type RemoteDriver = "s3" | "webdav";
 
 type DriverOptionField = {
   key: string;
@@ -55,9 +52,6 @@ const driverDefaults: Record<Driver, { root: string; tipsKey: string }> = {
   memory: { root: "/", tipsKey: "admin.config.storage.hints.root.memory" },
   s3: { root: "/", tipsKey: "admin.config.storage.hints.root.s3" },
   webdav: { root: "/", tipsKey: "admin.config.storage.hints.root.webdav" },
-  dropbox: { root: "/", tipsKey: "admin.config.storage.hints.root.dropbox" },
-  onedrive: { root: "/", tipsKey: "admin.config.storage.hints.root.onedrive" },
-  gdrive: { root: "/", tipsKey: "admin.config.storage.hints.root.gdrive" },
   android_saf: {
     root: "content://...",
     tipsKey: "admin.config.storage.hints.root.android_saf",
@@ -81,24 +75,6 @@ const remoteDriverFields: Record<RemoteDriver, DriverOptionField[]> = {
     { key: "username" },
     { key: "password", secret: true },
   ],
-  dropbox: [
-    { key: "access_token", secret: true },
-    { key: "refresh_token", secret: true },
-    { key: "client_id" },
-    { key: "client_secret", secret: true },
-  ],
-  onedrive: [
-    { key: "access_token", secret: true },
-    { key: "refresh_token", secret: true },
-    { key: "client_id" },
-    { key: "client_secret", secret: true },
-  ],
-  gdrive: [
-    { key: "access_token", secret: true },
-    { key: "refresh_token", secret: true },
-    { key: "client_id" },
-    { key: "client_secret", secret: true },
-  ],
 };
 
 const isRemoteDriver = (driver: Driver): driver is RemoteDriver => {
@@ -111,9 +87,6 @@ const translateDriverLabel = (t: TFunction, driver: Driver): string => {
     case "memory": return t("admin.config.storage.drivers.memory");
     case "s3": return t("admin.config.storage.drivers.s3");
     case "webdav": return t("admin.config.storage.drivers.webdav");
-    case "dropbox": return t("admin.config.storage.drivers.dropbox");
-    case "onedrive": return t("admin.config.storage.drivers.onedrive");
-    case "gdrive": return t("admin.config.storage.drivers.gdrive");
     case "android_saf": return t("admin.config.storage.drivers.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.drivers.ios_scoped_fs");
   }
@@ -135,30 +108,6 @@ const translateFieldLabel = (t: TFunction, driver: RemoteDriver, key: string): s
         case "endpoint": return t("systemConfig.setup.storagePool.webdav.endpoint");
         case "username": return t("systemConfig.setup.storagePool.webdav.username");
         case "password": return t("systemConfig.setup.storagePool.webdav.password");
-      }
-      break;
-    case "dropbox":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.dropbox.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.dropbox.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.dropbox.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.dropbox.client_secret");
-      }
-      break;
-    case "onedrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.onedrive.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.onedrive.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.onedrive.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.onedrive.client_secret");
-      }
-      break;
-    case "gdrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.gdrive.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.gdrive.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.gdrive.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.gdrive.client_secret");
       }
       break;
   }
@@ -183,30 +132,6 @@ const translateFieldHint = (t: TFunction, driver: RemoteDriver, key: string): st
         case "password": return t("systemConfig.setup.storagePool.webdavHints.password");
       }
       break;
-    case "dropbox":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.dropboxHints.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.dropboxHints.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.dropboxHints.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.dropboxHints.client_secret");
-      }
-      break;
-    case "onedrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.onedriveHints.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.onedriveHints.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.onedriveHints.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.onedriveHints.client_secret");
-      }
-      break;
-    case "gdrive":
-      switch (key) {
-        case "access_token": return t("systemConfig.setup.storagePool.gdriveHints.access_token");
-        case "refresh_token": return t("systemConfig.setup.storagePool.gdriveHints.refresh_token");
-        case "client_id": return t("systemConfig.setup.storagePool.gdriveHints.client_id");
-        case "client_secret": return t("systemConfig.setup.storagePool.gdriveHints.client_secret");
-      }
-      break;
   }
   throw new Error(`Missing storage pool hint key for ${driver}.${key}`);
 };
@@ -229,9 +154,6 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
       "fs",
       "s3",
       "webdav",
-      "dropbox",
-      "onedrive",
-      "gdrive",
     ];
     if (normalizedOs === "android") {
       next.push("android_saf");

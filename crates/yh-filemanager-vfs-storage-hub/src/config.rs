@@ -71,14 +71,14 @@ pub struct VfsConnectorConfig {
     )]
     pub name: Option<Arc<str>>,
     #[config(
-        desc_zh = "存储后端驱动类型，可选项: fs(本地文件系统)|memory(内存)|android_saf(Android SAF 授权目录)|ios_scoped_fs(iOS 安全作用域目录)|s3(AWS S3兼容)|webdav(WebDAV)|dropbox(Dropbox)|onedrive(OneDrive Personal)|gdrive(Google Drive)，默认fs",
-        desc_en = "Storage backend driver type, options: fs(local filesystem)|memory(in-memory)|android_saf(Android SAF granted directory)|ios_scoped_fs(iOS security-scoped directory)|s3(AWS S3 compatible)|webdav|dropbox|onedrive(OneDrive Personal)|gdrive(Google Drive), default fs",
+        desc_zh = "存储后端驱动类型，可选项: fs(本地文件系统)|memory(内存)|android_saf(Android SAF 授权目录)|ios_scoped_fs(iOS 安全作用域目录)|s3(AWS S3兼容)|webdav(WebDAV)，默认fs",
+        desc_en = "Storage backend driver type, options: fs(local filesystem)|memory(in-memory)|android_saf(Android SAF granted directory)|ios_scoped_fs(iOS security-scoped directory)|s3(AWS S3 compatible)|webdav, default fs",
         example = "fs"
     )]
     pub driver: Option<Arc<str>>,
     #[config(
-        desc_zh = "存储根定位：fs=目录路径；s3/webdav/dropbox/onedrive/gdrive=工作根目录；android_saf=SAF tree uri(content://...)；ios_scoped_fs=bookmark_b64:<BASE64>",
-        desc_en = "Storage root locator: fs=directory path; s3/webdav/dropbox/onedrive/gdrive=working root directory; android_saf=SAF tree uri (content://...); ios_scoped_fs=bookmark_b64:<BASE64>",
+        desc_zh = "存储根定位：fs=目录路径；s3/webdav=工作根目录；android_saf=SAF tree uri(content://...)；ios_scoped_fs=bookmark_b64:<BASE64>",
+        desc_en = "Storage root locator: fs=directory path; s3/webdav=working root directory; android_saf=SAF tree uri (content://...); ios_scoped_fs=bookmark_b64:<BASE64>",
         example = "{RUNTIMEDIR}/vfs"
     )]
     pub root: Option<Arc<str>>,

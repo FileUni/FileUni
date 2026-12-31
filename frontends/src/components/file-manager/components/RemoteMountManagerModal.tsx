@@ -20,8 +20,8 @@ import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/common/PasswordInput';
 import { cn } from '@/lib/utils';
 
-type Driver = 'fs' | 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive' | 'android_saf' | 'ios_scoped_fs' | 'memory';
-type RemoteDriver = 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive';
+type Driver = 'fs' | 's3' | 'webdav' | 'android_saf' | 'ios_scoped_fs' | 'memory';
+type RemoteDriver = 's3' | 'webdav';
 type MountDto = components['schemas']['RemoteMountDto'];
 type MountListDto = components['schemas']['RemoteMountListDto'];
 type MountPolicyDto = components['schemas']['RemoteMountPolicyDto'];
@@ -54,24 +54,6 @@ const DRIVER_FIELDS: Record<RemoteDriver, { key: string; secret?: boolean; wide?
     { key: 'username' },
     { key: 'password', secret: true },
   ],
-  dropbox: [
-    { key: 'access_token', secret: true, wide: true },
-    { key: 'refresh_token', secret: true, wide: true },
-    { key: 'client_id' },
-    { key: 'client_secret', secret: true },
-  ],
-  onedrive: [
-    { key: 'access_token', secret: true, wide: true },
-    { key: 'refresh_token', secret: true, wide: true },
-    { key: 'client_id' },
-    { key: 'client_secret', secret: true },
-  ],
-  gdrive: [
-    { key: 'access_token', secret: true, wide: true },
-    { key: 'refresh_token', secret: true, wide: true },
-    { key: 'client_id' },
-    { key: 'client_secret', secret: true },
-  ],
 };
 
 const trimTrailingSlashes = (value: string): string => {
@@ -98,9 +80,6 @@ const translateDriverLabel = (_t: TFunction, driver: Driver): string => {
   switch (driver) {
     case 's3': return 'S3';
     case 'webdav': return 'WebDAV';
-    case 'dropbox': return 'Dropbox';
-    case 'onedrive': return 'OneDrive';
-    case 'gdrive': return 'Google Drive';
     default: return driver;
   }
 };
@@ -121,30 +100,6 @@ const translateFieldLabel = (t: TFunction, driver: Driver, key: string): string 
         case 'endpoint': return t('filemanager.mounts.fields.endpoint');
         case 'username': return t('filemanager.mounts.fields.username');
         case 'password': return t('filemanager.mounts.fields.password');
-      }
-      break;
-    case 'dropbox':
-      switch (key) {
-        case 'access_token': return t('filemanager.mounts.fields.accessToken');
-        case 'refresh_token': return t('filemanager.mounts.fields.refreshToken');
-        case 'client_id': return t('filemanager.mounts.fields.clientId');
-        case 'client_secret': return t('filemanager.mounts.fields.clientSecret');
-      }
-      break;
-    case 'onedrive':
-      switch (key) {
-        case 'access_token': return t('filemanager.mounts.fields.accessToken');
-        case 'refresh_token': return t('filemanager.mounts.fields.refreshToken');
-        case 'client_id': return t('filemanager.mounts.fields.clientId');
-        case 'client_secret': return t('filemanager.mounts.fields.clientSecret');
-      }
-      break;
-    case 'gdrive':
-      switch (key) {
-        case 'access_token': return t('filemanager.mounts.fields.accessToken');
-        case 'refresh_token': return t('filemanager.mounts.fields.refreshToken');
-        case 'client_id': return t('filemanager.mounts.fields.clientId');
-        case 'client_secret': return t('filemanager.mounts.fields.clientSecret');
       }
       break;
   }
@@ -192,7 +147,7 @@ const parseInteger = (value: string): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const DRIVER_ORDER: RemoteDriver[] = ['s3', 'webdav', 'dropbox', 'onedrive', 'gdrive'];
+const DRIVER_ORDER: RemoteDriver[] = ['s3', 'webdav'];
 
 
 const HighContrastSwitch = ({

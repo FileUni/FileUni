@@ -8,6 +8,14 @@ use std::collections::BTreeMap;
 
 pub async fn build_operator(config: &VfsConnectorConfig) -> VfsResult<Operator> {
     let driver = config.get_driver();
+    if !matches!(
+        driver,
+        "fs" | "memory" | "s3" | "webdav" | "android_saf" | "ios_scoped_fs"
+    ) {
+        return Err(VfsError::Internal(format!(
+            "unsupported storage driver: {driver}"
+        )));
+    }
     let op = match driver {
         "android_saf" => {
             #[cfg(target_os = "android")]

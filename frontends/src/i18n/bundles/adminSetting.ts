@@ -692,42 +692,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "Username",
                     "password": "Password"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Dropbox access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Dropbox app client ID used with refresh_token.",
-                    "client_secret": "Dropbox app client secret used with refresh_token."
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "Optional short-lived Microsoft Graph token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term OneDrive access. Include offline_access when obtaining it.",
-                    "client_id": "Microsoft Graph app client ID used with refresh_token.",
-                    "client_secret": "Optional for public clients; required for confidential clients."
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Google Drive access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Google OAuth client ID used with refresh_token.",
-                    "client_secret": "Google OAuth client secret used with refresh_token."
-                },
                 "webdavHints": {
                     "endpoint": "Enter the base WebDAV service endpoint.",
                     "username": "The account used to sign in to WebDAV.",
@@ -1115,9 +1079,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "Local Filesystem (fs)",
                         "s3": "S3 Compatible (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "Memory",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -1162,9 +1123,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (root prefix)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -1175,9 +1133,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "Local directory path. On mobile, it must be under the RUNTIMEDIR sandbox.",
                             "s3": "S3 root prefix.",
                             "webdav": "WebDAV root path.",
-                            "dropbox": "Dropbox working root path.",
-                            "onedrive": "OneDrive working root path.",
-                            "gdrive": "Google Drive working root path.",
                             "memory": "Memory backend root is only used to satisfy config validation.",
                             "android_saf": "Android SAF granted Tree URI (content://...).",
                             "ios_scoped_fs": "iOS security-scoped bookmark; must start with bookmark_b64:."
@@ -1682,42 +1637,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "用户名",
                     "password": "密码"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "可选的短期令牌；如需长期稳定使用，建议改填 refresh_token。",
-                    "refresh_token": "推荐用于长期 Dropbox 访问；OpenDAL 会自动续期 access token。",
-                    "client_id": "与 refresh_token 搭配使用的 Dropbox 应用 Client ID。",
-                    "client_secret": "与 refresh_token 搭配使用的 Dropbox 应用 Client Secret。"
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "可选的短期 Microsoft Graph 令牌；如需长期使用，建议改填 refresh_token。",
-                    "refresh_token": "推荐用于长期 OneDrive 访问；获取时请包含 offline_access。",
-                    "client_id": "与 refresh_token 搭配使用的 Microsoft Graph 应用 Client ID。",
-                    "client_secret": "Public Client 可留空；Confidential Client 需要填写。"
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "可选的短期令牌；如需长期稳定使用，建议改填 refresh_token。",
-                    "refresh_token": "推荐用于长期 Google Drive 访问；OpenDAL 会自动续期 access token。",
-                    "client_id": "与 refresh_token 搭配使用的 Google OAuth Client ID。",
-                    "client_secret": "与 refresh_token 搭配使用的 Google OAuth Client Secret。"
-                },
                 "webdavHints": {
                     "endpoint": "填写 WebDAV 服务根地址。",
                     "username": "用于登录 WebDAV 的账号。",
@@ -2105,9 +2024,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "本地文件系统 (fs)",
                         "s3": "S3 兼容 (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "内存",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -2152,9 +2068,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (root prefix)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -2165,9 +2078,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "本地存储目录路径。移动端必须位于 RUNTIMEDIR 沙箱内。",
                             "s3": "S3 根前缀 (root prefix)。",
                             "webdav": "WebDAV 根路径。",
-                            "dropbox": "Dropbox 工作根路径。",
-                            "onedrive": "OneDrive 工作根路径。",
-                            "gdrive": "Google Drive 工作根路径。",
                             "memory": "内存后端 root 仅用于通过配置校验。",
                             "android_saf": "Android SAF 授权目录 Tree URI（content://...）。",
                             "ios_scoped_fs": "iOS 安全作用域书签，需以 bookmark_b64: 开头。"
@@ -2672,42 +2582,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "Username",
                     "password": "Password"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Dropbox access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Dropbox app client ID used with refresh_token.",
-                    "client_secret": "Dropbox app client secret used with refresh_token."
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "Optional short-lived Microsoft Graph token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term OneDrive access. Include offline_access when obtaining it.",
-                    "client_id": "Microsoft Graph app client ID used with refresh_token.",
-                    "client_secret": "Optional for public clients; required for confidential clients."
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Google Drive access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Google OAuth client ID used with refresh_token.",
-                    "client_secret": "Google OAuth client secret used with refresh_token."
-                },
                 "webdavHints": {
                     "endpoint": "Enter the base WebDAV service endpoint.",
                     "username": "The account used to sign in to WebDAV.",
@@ -3095,9 +2969,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "Sistema de archivos local (fs)",
                         "s3": "Compatible con S3 (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "Memoria",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -3142,9 +3013,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (prefijo raíz)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -3155,9 +3023,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "Ruta de directorio local. En móvil, debe estar dentro del sandbox RUNTIMEDIR.",
                             "s3": "Prefijo raíz de S3.",
                             "webdav": "Ruta raíz de WebDAV.",
-                            "dropbox": "Dropbox 工作根路径。",
-                            "onedrive": "OneDrive 工作根路径。",
-                            "gdrive": "Google Drive 工作根路径。",
                             "memory": "La raíz del backend memory solo se usa para cumplir validación de config.",
                             "android_saf": "Tree URI concedido por Android SAF (content://...).",
                             "ios_scoped_fs": "Bookmark de seguridad de iOS; debe empezar por bookmark_b64:."
@@ -3662,42 +3527,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "Username",
                     "password": "Password"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Dropbox access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Dropbox app client ID used with refresh_token.",
-                    "client_secret": "Dropbox app client secret used with refresh_token."
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "Optional short-lived Microsoft Graph token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term OneDrive access. Include offline_access when obtaining it.",
-                    "client_id": "Microsoft Graph app client ID used with refresh_token.",
-                    "client_secret": "Optional for public clients; required for confidential clients."
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Google Drive access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Google OAuth client ID used with refresh_token.",
-                    "client_secret": "Google OAuth client secret used with refresh_token."
-                },
                 "webdavHints": {
                     "endpoint": "Enter the base WebDAV service endpoint.",
                     "username": "The account used to sign in to WebDAV.",
@@ -4085,9 +3914,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "本地文件系统 (fs)",
                         "s3": "S3 兼容 (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "内存",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -4132,9 +3958,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (root prefix)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -4145,9 +3968,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "本地存储目录路径。移动端必须位于 RUNTIMEDIR 沙箱内。",
                             "s3": "S3 根前缀 (root prefix)。",
                             "webdav": "WebDAV 根路径。",
-                            "dropbox": "Dropbox 工作根路径。",
-                            "onedrive": "OneDrive 工作根路径。",
-                            "gdrive": "Google Drive 工作根路径。",
                             "memory": "内存后端 root 仅用于通过配置校验。",
                             "android_saf": "Android SAF 授权目录 Tree URI（content://...）。",
                             "ios_scoped_fs": "iOS 安全作用域书签，需以 bookmark_b64: 开头。"
@@ -4652,42 +4472,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "Username",
                     "password": "Password"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Dropbox access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Dropbox app client ID used with refresh_token.",
-                    "client_secret": "Dropbox app client secret used with refresh_token."
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "Optional short-lived Microsoft Graph token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term OneDrive access. Include offline_access when obtaining it.",
-                    "client_id": "Microsoft Graph app client ID used with refresh_token.",
-                    "client_secret": "Optional for public clients; required for confidential clients."
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Google Drive access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Google OAuth client ID used with refresh_token.",
-                    "client_secret": "Google OAuth client secret used with refresh_token."
-                },
                 "webdavHints": {
                     "endpoint": "Enter the base WebDAV service endpoint.",
                     "username": "The account used to sign in to WebDAV.",
@@ -5075,9 +4859,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "Système de fichiers local (fs)",
                         "s3": "Compatible S3 (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "Mémoire",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -5122,9 +4903,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (préfixe racine)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -5135,9 +4913,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "Chemin de répertoire local. Sur mobile, il doit être dans la sandbox RUNTIMEDIR.",
                             "s3": "Préfixe racine S3.",
                             "webdav": "Chemin racine WebDAV.",
-                            "dropbox": "Dropbox 工作根路径。",
-                            "onedrive": "OneDrive 工作根路径。",
-                            "gdrive": "Google Drive 工作根路径。",
                             "memory": "La racine du backend mémoire sert uniquement à satisfaire la validation de config.",
                             "android_saf": "Tree URI accordé par Android SAF (content://...).",
                             "ios_scoped_fs": "Bookmark iOS security-scoped ; doit commencer par bookmark_b64:."
@@ -5642,42 +5417,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "Username",
                     "password": "Password"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Dropbox access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Dropbox app client ID used with refresh_token.",
-                    "client_secret": "Dropbox app client secret used with refresh_token."
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "Optional short-lived Microsoft Graph token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term OneDrive access. Include offline_access when obtaining it.",
-                    "client_id": "Microsoft Graph app client ID used with refresh_token.",
-                    "client_secret": "Optional for public clients; required for confidential clients."
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Google Drive access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Google OAuth client ID used with refresh_token.",
-                    "client_secret": "Google OAuth client secret used with refresh_token."
-                },
                 "webdavHints": {
                     "endpoint": "Enter the base WebDAV service endpoint.",
                     "username": "The account used to sign in to WebDAV.",
@@ -6065,9 +5804,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "Локальная файловая система (fs)",
                         "s3": "Совместимый с S3 (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "Память",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -6112,9 +5848,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (корневой префикс)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -6125,9 +5858,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "Путь локальной директории. На мобильных устройствах должен находиться в песочнице RUNTIMEDIR.",
                             "s3": "Корневой префикс S3.",
                             "webdav": "Корневой путь WebDAV.",
-                            "dropbox": "Dropbox 工作根路径。",
-                            "onedrive": "OneDrive 工作根路径。",
-                            "gdrive": "Google Drive 工作根路径。",
                             "memory": "Корень backend memory используется только для прохождения валидации config.",
                             "android_saf": "Tree URI, выданный Android SAF (content://...).",
                             "ios_scoped_fs": "iOS security-scoped bookmark; должен начинаться с bookmark_b64:."
@@ -6632,42 +6362,6 @@ const adminSettingBundle = defineLocaleBundle({
                     "username": "Username",
                     "password": "Password"
                 },
-                "dropbox": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "dropboxHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Dropbox access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Dropbox app client ID used with refresh_token.",
-                    "client_secret": "Dropbox app client secret used with refresh_token."
-                },
-                "onedrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "onedriveHints": {
-                    "access_token": "Optional short-lived Microsoft Graph token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term OneDrive access. Include offline_access when obtaining it.",
-                    "client_id": "Microsoft Graph app client ID used with refresh_token.",
-                    "client_secret": "Optional for public clients; required for confidential clients."
-                },
-                "gdrive": {
-                    "access_token": "Access Token",
-                    "refresh_token": "Refresh Token",
-                    "client_id": "Client ID",
-                    "client_secret": "Client Secret"
-                },
-                "gdriveHints": {
-                    "access_token": "Optional short-lived token. Prefer refresh_token for long-term use.",
-                    "refresh_token": "Recommended for long-term Google Drive access. OpenDAL refreshes access tokens automatically.",
-                    "client_id": "Google OAuth client ID used with refresh_token.",
-                    "client_secret": "Google OAuth client secret used with refresh_token."
-                },
                 "webdavHints": {
                     "endpoint": "Enter the base WebDAV service endpoint.",
                     "username": "The account used to sign in to WebDAV.",
@@ -7055,9 +6749,6 @@ const adminSettingBundle = defineLocaleBundle({
                         "fs": "ローカルファイルシステム (fs)",
                         "s3": "S3 互換 (s3)",
                         "webdav": "WebDAV (webdav)",
-                        "dropbox": "Dropbox (dropbox)",
-                        "onedrive": "OneDrive Personal (onedrive)",
-                        "gdrive": "Google Drive (gdrive)",
                         "memory": "メモリ",
                         "android_saf": "Android SAF (android_saf)",
                         "ios_scoped_fs": "iOS Scoped FS (ios_scoped_fs)"
@@ -7102,9 +6793,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "{RUNTIMEDIR}/vfs",
                             "s3": "/ (ルートプレフィックス)",
                             "webdav": "/",
-                            "dropbox": "/",
-                            "onedrive": "/",
-                            "gdrive": "/",
                             "memory": "/",
                             "android_saf": "content://...",
                             "ios_scoped_fs": "bookmark_b64:<BASE64>"
@@ -7115,9 +6803,6 @@ const adminSettingBundle = defineLocaleBundle({
                             "fs": "ローカルディレクトリパス。モバイルでは RUNTIMEDIR サンドボックス配下である必要があります。",
                             "s3": "S3 ルートプレフィックス。",
                             "webdav": "WebDAV ルートパス。",
-                            "dropbox": "Dropbox 工作根路径。",
-                            "onedrive": "OneDrive 工作根路径。",
-                            "gdrive": "Google Drive 工作根路径。",
                             "memory": "memory backend の root は config バリデーションを満たすためにのみ使用されます。",
                             "android_saf": "Android SAF で許可された Tree URI (content://...)。",
                             "ios_scoped_fs": "iOS security-scoped bookmark。bookmark_b64: で始まる必要があります。"

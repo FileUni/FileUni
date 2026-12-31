@@ -3,9 +3,9 @@ export type TomlAdapter = {
   stringify: (value: unknown) => string;
 };
 
-export type VfsDriver = 'fs' | 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive' | 'memory' | 'android_saf' | 'ios_scoped_fs';
+export type VfsDriver = 'fs' | 's3' | 'webdav' | 'memory' | 'android_saf' | 'ios_scoped_fs';
 
-export type RemoteConnectorDriver = 's3' | 'webdav' | 'dropbox' | 'onedrive' | 'gdrive';
+export type RemoteConnectorDriver = 's3' | 'webdav';
 
 export type ConnectorOptionField = {
   key: string;
@@ -77,7 +77,7 @@ export type ActiveTab = 'pools' | 'connectors' | 'policies';
 
 export type ViewMode = 'main' | 'advanced';
 
-export const storageDriverOptions: VfsDriver[] = ['fs', 's3', 'webdav', 'dropbox', 'onedrive', 'gdrive', 'memory', 'android_saf', 'ios_scoped_fs'];
+export const storageDriverOptions: VfsDriver[] = ['fs', 's3', 'webdav', 'memory', 'android_saf', 'ios_scoped_fs'];
 
 export const remoteConnectorFields: Record<RemoteConnectorDriver, ConnectorOptionField[]> = {
   s3: [
@@ -91,24 +91,6 @@ export const remoteConnectorFields: Record<RemoteConnectorDriver, ConnectorOptio
     { key: 'endpoint', fullWidth: true },
     { key: 'username' },
     { key: 'password', secret: true },
-  ],
-  dropbox: [
-    { key: 'access_token', secret: true },
-    { key: 'refresh_token', secret: true },
-    { key: 'client_id' },
-    { key: 'client_secret', secret: true },
-  ],
-  onedrive: [
-    { key: 'access_token', secret: true },
-    { key: 'refresh_token', secret: true },
-    { key: 'client_id' },
-    { key: 'client_secret', secret: true },
-  ],
-  gdrive: [
-    { key: 'access_token', secret: true },
-    { key: 'refresh_token', secret: true },
-    { key: 'client_id' },
-    { key: 'client_secret', secret: true },
   ],
 };
 

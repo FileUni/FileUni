@@ -357,10 +357,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "Username",
                 "password": "Password",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "This directory is a remote mount. Rename, move, or delete it from Mounts instead of treating it as a normal folder here.",
             "remoteDeleteNotice": "Deleting files here skips the recycle bin and permanently deletes them from the remote server."
@@ -1045,10 +1041,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "用户名",
                 "password": "密码",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "这是一个远程挂载映射目录；重命名、移动或删除都应在挂载管理中处理，而不是按普通文件夹操作。",
             "remoteDeleteNotice": "在此处删除文件将绕过回收站，并永久从远程服务器中移除。"
@@ -1733,10 +1725,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "Nombre de usuario",
                 "password": "Contraseña",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "Este directorio corresponde a un montaje remoto. Renómbrelo, muévalo o elimínelo desde Montajes en lugar de tratarlo aquí como una carpeta normal.",
             "remoteDeleteNotice": "Eliminar archivos aquí omitirá la papelera y los borrará permanentemente del servidor remoto."
@@ -2421,10 +2409,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "Benutzername",
                 "password": "Passwort",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "Dieses Verzeichnis gehört zu einer Remote-Bereitstellung. Benennen, verschieben oder löschen Sie es unter Bereitstellungen, statt es hier wie einen normalen Ordner zu behandeln.",
             "remoteDeleteNotice": "Wenn Sie Dateien hier löschen, wird der Papierkorb übersprungen und die Dateien dauerhaft vom entfernten Server entfernt."
@@ -3109,10 +3093,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "Nom d'utilisateur",
                 "password": "Mot de passe",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "Ce dossier correspond à un montage distant. Renommez-le, déplacez-le ou supprimez-le depuis Montages au lieu de le traiter ici comme un dossier normal.",
             "remoteDeleteNotice": "Supprimer des fichiers ici contournera la corbeille et les supprimera définitivement du serveur distant."
@@ -3797,10 +3777,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "Имя пользователя",
                 "password": "Пароль",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "Этот каталог соответствует удаленному подключению. Переименуйте, переместите или удалите его через Подключения, а не работайте с ним здесь как с обычной папкой.",
             "remoteDeleteNotice": "Удаление файлов здесь обойдет корзину и окончательно удалит их с удаленного сервера."
@@ -4485,10 +4461,6 @@ const filemanagerBundle = defineLocaleBundle({
                 "secretAccessKey": "Secret Access Key",
                 "username": "ユーザー名",
                 "password": "パスワード",
-                "accessToken": "Access Token",
-                "refreshToken": "Refresh Token",
-                "clientId": "Client ID",
-                "clientSecret": "Client Secret"
             },
             "rootBlockedNotice": "このディレクトリはリモートマウントの割り当て先です。ここで通常のフォルダとして扱わず、マウントから名前変更、移動、削除を行ってください。",
             "remoteDeleteNotice": "ここでファイルを削除するとゴミ箱を経由せず、リモートサーバーから完全に削除されます。"
