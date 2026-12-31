@@ -117,6 +117,27 @@ const verifyTotpOrBackupCode = async (state: DemoTotpState, code: string): Promi
   return true;
 };
 
+const verifySessionTotp = async (
+  session: DemoSession,
+  request: Request,
+  userId: string,
+  body: Record<string, unknown>,
+): Promise<boolean> => {
+  const state = await resolveTotpState(session, request, userId);
+  if (!state.enabled) {
+    return true;
+  }
+  const code = typeof body.totp_code === 'string' ? body.totp_code.trim() : '';
+  if (!code) {
+    return false;
+  }
+  if (await verifyTotpCode(state.secret, code)) {
+    return true;
+  }
+  const normalized = normalizeBackupCode(code);
+  return state.backupCodes.some((item) => normalizeBackupCode(item) === normalized);
+};
+
 const resolveTotpState = async (session: DemoSession, request: Request, userId: string): Promise<DemoTotpState> => {
   const state = getTotpState(session, userId);
   const cookieState = await readTotpCookieState(request);
@@ -265,6 +286,12 @@ export const handleAuthRequest = async (
     if (!user) {
       return fail(40101, 'Invalid demo credentials.', 'INVALID_CREDENTIALS', { status: 401 });
     }
+    if (!await verifySessionTotp(session, request, user.id, body)) {
+      const code = typeof body.totp_code === 'string' ? body.totp_code.trim() : '';
+      return code
+        ? fail(40103, 'Invalid verification code.', 'totp_invalid', { status: 401 })
+        : fail(40102, 'Enter the code from your authenticator app.', 'totp_required', { status: 401 });
+    }
     session.authSessions = session.authSessions.map((item) => ({ ...item, user_id: user.id }));
     return ok(buildSessionList(session, user.id));
   }
@@ -280,6 +307,12 @@ export const handleAuthRequest = async (
     if (!user) {
       return fail(40101, 'Invalid demo credentials.', 'INVALID_CREDENTIALS', { status: 401 });
     }
+    if (!await verifySessionTotp(session, request, user.id, body)) {
+      const code = typeof body.totp_code === 'string' ? body.totp_code.trim() : '';
+      return code
+        ? fail(40103, 'Invalid verification code.', 'totp_invalid', { status: 401 })
+        : fail(40102, 'Enter the code from your authenticator app.', 'totp_required', { status: 401 });
+    }
     session.authSessions = session.authSessions.filter((item) => item.id !== sessionId || item.is_current);
     return ok({ success: true });
   }
@@ -293,6 +326,12 @@ export const handleAuthRequest = async (
     const user = verifyDemoLogin(identifier, password);
     if (!user) {
       return fail(40101, 'Invalid demo credentials.', 'INVALID_CREDENTIALS', { status: 401 });
+    }
+    if (!await verifySessionTotp(session, request, user.id, body)) {
+      const code = typeof body.totp_code === 'string' ? body.totp_code.trim() : '';
+      return code
+        ? fail(40103, 'Invalid verification code.', 'totp_invalid', { status: 401 })
+        : fail(40102, 'Enter the code from your authenticator app.', 'totp_required', { status: 401 });
     }
     session.authSessions = session.authSessions.filter((item) => item.is_current);
     session.authSessions = session.authSessions.map((item) => ({ ...item, user_id: user.id }));

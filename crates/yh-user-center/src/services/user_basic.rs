@@ -520,8 +520,14 @@ impl UserBasicService {
             );
             return Ok(None);
         }
-        match super::totp::TotpService::verify_login(db, user.id, request.totp_code.as_deref()).await {
-            Ok(()) => {}
+        let totp_consumption = match super::totp::TotpService::verify_login(
+            db,
+            user.id,
+            request.totp_code.as_deref(),
+        )
+        .await
+        {
+            Ok(consumption) => consumption,
             Err(super::totp::TotpError::Required) => {
                 return Err(sea_orm::DbErr::Custom(
                     crate::consts::ERR_TOTP_REQUIRED.to_string(),
@@ -538,11 +544,31 @@ impl UserBasicService {
                 ));
             }
             Err(error) => return Err(sea_orm::DbErr::Custom(error.to_string())),
-        }
+        };
         let final_client_id = client_id.unwrap_or("web");
-        let (tokens, _session_id) =
-            Self::generate_login_session(db, &user, final_client_id, ip_address, user_agent)
-                .await?;
+        let (tokens, _session_id) = match Self::generate_login_session(
+            db,
+            &user,
+            final_client_id,
+            ip_address,
+            user_agent,
+        )
+        .await
+        {
+            Ok(result) => result,
+            Err(error) => {
+                if error
+                    .to_string()
+                    .contains(crate::consts::ERR_MAX_DEVICES_EXCEEDED)
+                {
+                    if let Some(consumption) = totp_consumption {
+                        let _ = super::totp::TotpService::restore_consumption(db, consumption)
+                            .await;
+                    }
+                }
+                return Err(error);
+            }
+        };
         yhlog("info", "User login successful");
         Ok(Some((user, tokens)))
     }

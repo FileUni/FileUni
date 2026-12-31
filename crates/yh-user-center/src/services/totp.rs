@@ -414,6 +414,11 @@ async fn find_totp(db: &DatabaseConnection, user_id: i64) -> Result<Option<TotpM
         .map_err(|error| TotpError::Internal(error.to_string()))
 }
 
+pub struct TotpConsumption {
+    user_id: i64,
+    last_step: i64,
+    backup_hashes: String,
+}
 pub struct TotpService;
 impl TotpService {
     pub async fn status(db: &DatabaseConnection, user_id: i64) -> Result<(bool, usize), TotpError> {
@@ -508,7 +513,7 @@ impl TotpService {
         db: &DatabaseConnection,
         user_id: i64,
         code: &str,
-    ) -> Result<(), TotpError> {
+    ) -> Result<TotpConsumption, TotpError> {
         let now = now_unix();
         if locked(user_id, now) {
             return Err(TotpError::TooManyAttempts);
@@ -528,6 +533,11 @@ impl TotpService {
             .map_err(|error| TotpError::Internal(error.to_string()))?
             .ok_or(TotpError::NotEnabled)?;
         let secret = open_secret(&key, user_id, &row.secret_enc)?;
+        let consumption = TotpConsumption {
+            user_id,
+            last_step: row.last_step,
+            backup_hashes: row.backup_hashes.clone(),
+        };
         let timestamp: sea_orm::prelude::DateTimeWithTimeZone = chrono::Utc::now().into();
         let mut active: TotpActiveModel = row.clone().into();
         if let Some(step) = verify_totp(&secret, code, now, row.last_step) {
@@ -547,15 +557,60 @@ impl TotpService {
             .await
             .map_err(|error| TotpError::Internal(error.to_string()))?;
         clear_failures(user_id);
+        Ok(consumption)
+    }
+    pub async fn restore_consumption(
+        db: &DatabaseConnection,
+        consumption: TotpConsumption,
+    ) -> Result<(), TotpError> {
+        let Some(row) = find_totp(db, consumption.user_id).await? else {
+            return Ok(());
+        };
+        let mut active: TotpActiveModel = row.into();
+        active.last_step = Set(consumption.last_step);
+        active.backup_hashes = Set(consumption.backup_hashes);
+        active.updated_at = Set(chrono::Utc::now().into());
+        active
+            .update(db)
+            .await
+            .map_err(|error| TotpError::Internal(error.to_string()))?;
+        drop_sudo(consumption.user_id);
         Ok(())
+    }
+    pub async fn verify_session_access(
+        db: &DatabaseConnection,
+        user_id: i64,
+        code: Option<&str>,
+    ) -> Result<(), TotpError> {
+        let Some(row) = find_totp(db, user_id).await? else {
+            return Ok(());
+        };
+        let now = now_unix();
+        if locked(user_id, now) {
+            return Err(TotpError::TooManyAttempts);
+        }
+        let code = code.map(str::trim).filter(|value| !value.is_empty());
+        let Some(code) = code else {
+            return Err(TotpError::Required);
+        };
+        let key = encryption_key().await?;
+        let secret = open_secret(&key, user_id, &row.secret_enc)?;
+        if verify_totp(&secret, code, now, row.last_step).is_some()
+            || consume_backup_hash(&row.backup_hashes, code).is_some()
+        {
+            clear_failures(user_id);
+            return Ok(());
+        }
+        record_failure(user_id, now);
+        Err(TotpError::Invalid)
     }
     pub async fn verify_login(
         db: &DatabaseConnection,
         user_id: i64,
         code: Option<&str>,
-    ) -> Result<(), TotpError> {
+    ) -> Result<Option<TotpConsumption>, TotpError> {
         if !Self::is_enabled(db, user_id).await? {
-            return Ok(());
+            return Ok(None);
         }
         let code = code.map(str::trim).filter(|value| !value.is_empty());
         let Some(code) = code else {
@@ -564,9 +619,9 @@ impl TotpService {
             }
             return Err(TotpError::Required);
         };
-        Self::verify_stored(db, user_id, code).await?;
+        let consumption = Self::verify_stored(db, user_id, code).await?;
         grant_sudo(user_id, now_unix());
-        Ok(())
+        Ok(Some(consumption))
     }
     pub async fn disable(
         db: &DatabaseConnection,
