@@ -146,6 +146,34 @@ fn parse_lua_config(content: &str) -> Result<Value, String> {
         .map_err(|error| format!("Lua config conversion error: {}", error))
 }
 
+pub fn align_empty_containers(value: &mut Value, template: &Value) {
+    if value.as_object().is_some_and(|map| map.is_empty()) && template.is_array() {
+        *value = Value::Array(Vec::new());
+        return;
+    }
+    if value.as_array().is_some_and(|items| items.is_empty()) && template.is_object() {
+        *value = Value::Object(Default::default());
+        return;
+    }
+    match (value, template) {
+        (Value::Object(map), Value::Object(template_map)) => {
+            for (key, child) in map.iter_mut() {
+                if let Some(template_child) = template_map.get(key) {
+                    align_empty_containers(child, template_child);
+                }
+            }
+        }
+        (Value::Array(items), Value::Array(template_items)) => {
+            if let Some(template_child) = template_items.first() {
+                for child in items.iter_mut() {
+                    align_empty_containers(child, template_child);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 pub fn serialize_yaml(value: &Value) -> Result<String, String> {
     serde_norway::to_string(value).map_err(|error| format!("YAML serialize error: {}", error))
 }
@@ -298,6 +326,27 @@ mod tests {
         let resolved = resolve_config_path(&dir.join("config.toml")).expect("yaml wins");
         assert!(resolved.ends_with("config.yml"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn align_empty_containers_uses_template_shape() {
+        let mut value = parse_config_content(
+            "return { items = {}, opts = {}, nested = { { options = {} } } }",
+            ConfigFormat::Lua,
+        )
+        .expect("lua parses");
+        let template = parse_config_content(
+            "items: []\nopts: {}\nnested:\n  - options: {}\n",
+            ConfigFormat::Yaml,
+        )
+        .expect("yaml parses");
+        align_empty_containers(&mut value, &template);
+        assert_eq!(value["items"], Value::Array(Vec::new()));
+        assert_eq!(value["opts"], Value::Object(Default::default()));
+        assert_eq!(
+            value["nested"][0]["options"],
+            Value::Object(Default::default())
+        );
     }
 
     #[tokio::test]

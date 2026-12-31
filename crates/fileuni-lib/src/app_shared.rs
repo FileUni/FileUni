@@ -261,7 +261,13 @@ pub async fn load_config_document(
     let yaml_content = if format == yh_config_infra::format::ConfigFormat::Yaml {
         content.clone()
     } else {
-        let value = yh_config_infra::format::parse_config_content(&content, format)?;
+        let mut value = yh_config_infra::format::parse_config_content(&content, format)?;
+        if let Ok(template) = yh_config_infra::format::parse_config_content(
+            &yh_config_aggregator::export_full_example_config(),
+            yh_config_infra::format::ConfigFormat::Yaml,
+        ) {
+            yh_config_infra::format::align_empty_containers(&mut value, &template);
+        }
         yh_config_infra::format::serialize_yaml(&value)?
     };
     Ok(ConfigDocumentPayload {
@@ -288,7 +294,13 @@ pub async fn load_config_content(config_path: &str) -> std::result::Result<Strin
     if format == yh_config_infra::format::ConfigFormat::Yaml {
         return Ok(content);
     }
-    let value = yh_config_infra::format::parse_config_content(&content, format)?;
+    let mut value = yh_config_infra::format::parse_config_content(&content, format)?;
+    if let Ok(template) = yh_config_infra::format::parse_config_content(
+        &yh_config_aggregator::export_full_example_config(),
+        yh_config_infra::format::ConfigFormat::Yaml,
+    ) {
+        yh_config_infra::format::align_empty_containers(&mut value, &template);
+    }
     yh_config_infra::format::serialize_yaml(&value)
 }
 

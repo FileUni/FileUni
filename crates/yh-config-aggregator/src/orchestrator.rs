@@ -469,6 +469,14 @@ pub async fn validate_full_config_content_format(
             return Err(errors);
         }
     };
+    if format == yh_config_infra::format::ConfigFormat::Lua {
+        if let Ok(template) = yh_config_infra::format::parse_config_content(
+            &export_full_example_config(),
+            yh_config_infra::format::ConfigFormat::Yaml,
+        ) {
+            yh_config_infra::format::align_empty_containers(&mut value, &template);
+        }
+    }
     yh_config_infra::utils::expand_runtime_dir_placeholders(&mut value);
     let parsed: FullAppConfig = match serde_json::from_value(value) {
         Ok(parsed) => parsed,
@@ -993,7 +1001,15 @@ impl ConfigSaveManager {
         {
             content.to_string()
         } else {
-            let value = yh_config_infra::format::parse_config_content(content, format)?;
+            let mut value = yh_config_infra::format::parse_config_content(content, format)?;
+            if format == yh_config_infra::format::ConfigFormat::Lua {
+                if let Ok(template) = yh_config_infra::format::parse_config_content(
+                    &export_full_example_config(),
+                    yh_config_infra::format::ConfigFormat::Yaml,
+                ) {
+                    yh_config_infra::format::align_empty_containers(&mut value, &template);
+                }
+            }
             yh_config_infra::format::serialize_yaml(&value)?
         };
         let written =

@@ -42,6 +42,16 @@ where
                 error.into()
             },
         )?;
+        if format == crate::format::ConfigFormat::Lua {
+            if let Ok(example) = Self::export_example_config() {
+                if let Ok(template) = crate::format::parse_config_content(
+                    &example,
+                    crate::format::ConfigFormat::Yaml,
+                ) {
+                    crate::format::align_empty_containers(&mut value, &template);
+                }
+            }
+        }
         crate::utils::expand_runtime_dir_placeholders(&mut value);
         let config: T = serde_json::from_value(value).map_err(
             |error| -> Box<dyn std::error::Error> {
