@@ -15,7 +15,7 @@ Download the CLI package for your platform from the [download page](/download/).
 ./fileuni --runtime-dir ./runtime
 ```
 
-On first startup FileUni creates `{runtime-dir}/config.toml` if it is missing and initializes the runtime directory. Then open `http://localhost:19000/`.
+On first startup FileUni creates `{runtime-dir}/config.yml` if it is missing and initializes the runtime directory. Then open `http://localhost:19000/`.
 
 ## Next steps
 

@@ -35,7 +35,6 @@ chrono = { version = "0.4.43", features = ["serde"] }
 dav-server="0.10.0"
 base64 = "0.22.1"
 hex = "0.4.3"
-toml = { workspace = true }
 dirs = "6.0.0"
 libc = "0.2.170"
 yh-console-log = { version = "0.1.13", path = "../../crates/yh-console-log" }

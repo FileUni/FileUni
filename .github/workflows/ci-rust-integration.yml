@@ -239,7 +239,7 @@ jobs:
           kill "$bootstrap_pid" >/dev/null 2>&1 || true
           wait "$bootstrap_pid" >/dev/null 2>&1 || true
 
-          config_path="$runtime_dir/config.toml"
+          config_path="$runtime_dir/config.yml"
           test -f "$config_path"
           python3 - "$config_path" <<'PY'
           import sys

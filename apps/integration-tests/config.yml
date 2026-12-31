@@ -1,0 +1,644 @@
+captcha_code:
+  captcha_provider: builtin
+  char_pool_graphic: ABCDEFGHJKLMNPQRSTUVWXYZ23456789
+  char_pool_text: 0123456789
+  client_id_blacklist_threshold: 30
+  client_id_high_risk_threshold: 15
+  code_length: 4
+  emergency_fill_multiplier: 2
+  expires_in: 300
+  graphic_cache_size: 100
+  graphic_cache_size_low_memory: 20
+  graphic_cache_size_throughput: 300
+  graphic_gen_concurrency: 4
+  ip_blacklist_duration: 86400
+  ip_blacklist_threshold: 50
+  ip_high_risk_threshold: 30
+  max_attempts_graphic: 3
+  max_batch_size: 20
+  max_gen_concurrency: 8
+  max_requests_global_hour: 10000
+  max_verification_failures: 5
+  max_verification_failures_ip: 30
+  pool_check_interval_secs: 1
+  resend_cooldown: 60
+  secret_key: replace-with-test-secret
+  sliding_window_buckets: 6
+  suspicious_targets_threshold: 5
+  target_blacklist_threshold: 25
+  target_high_risk_threshold: 12
+  token_decrypt_timeout_ms: 100
+  user_id_blacklist_threshold: 20
+  user_id_high_risk_threshold: 10
+  verification_failure_cooldown: 300
+  cf_turnstile:
+    secret_key: replace-with-test-secret
+    site_key: replace-with-test-site-key
+    verify_url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+  difficulty_easy:
+    code_length: 4
+    interference_dots: 50
+    interference_noise: 0.2
+    interference_wave: 1.0
+  difficulty_hard:
+    code_length: 4
+    interference_dots: 50
+    interference_noise: 0.2
+    interference_wave: 1.0
+  difficulty_medium:
+    code_length: 4
+    interference_dots: 50
+    interference_noise: 0.2
+    interference_wave: 1.0
+  limit_client:
+    cooldown: 60
+    max_requests: 5
+  limit_ip:
+    cooldown: 60
+    max_requests: 5
+  limit_target:
+    cooldown: 60
+    max_requests: 5
+  limit_user:
+    cooldown: 60
+    max_requests: 5
+database:
+  connection_leak_threshold: 10
+  db_type: sqlite
+  health_check_timeout_seconds: 5
+  slow_query_threshold_ms: 1000
+  postgres_config:
+    connect_timeout: 30
+    database_dsn: postgres://postgres:admin888@localhost:5432/fileuni
+    idle_timeout: 600
+    lock_timeout: 10000
+    max_connections: 100
+    max_connections_low_memory: 10
+    max_connections_throughput: 500
+    max_lifetime: 1800
+    min_connections: 10
+    pool_size_limit: true
+    statement_timeout_seconds: 30
+    tcp_keepalive: 0
+  sqlite_config:
+    auto_vacuum: 0
+    busy_timeout: 5000
+    cache_size: 2000
+    connect_timeout: 30
+    database_dsn: sqlite:///tmp/.tmp8lgeWo/runtime/integration-test.db
+    idle_timeout: 600
+    locking_mode: NORMAL
+    max_connections: 100
+    max_connections_low_memory: 5
+    max_connections_throughput: 200
+    max_lifetime: 1800
+    min_connections: 10
+    mmap_size: 0
+    page_size: 4096
+    shared_cache: false
+    synchronous: 1
+    temp_store: 2
+    wal_mode: true
+externalize_net:
+  admin_api_enabled: false
+  acme_renew_before_days: 30
+  acme_run_timeout_sec: 1800
+  allow_command_method: false
+  allow_insecure_tls: false
+  automation_enabled: false
+  challenge_max_poll_count: 60
+  challenge_poll_interval_sec: 2
+  command_allow_prefixes:
+  - ip -4 addr
+  - ip -6 addr
+  dns_propagation_wait_sec: 30
+  dns_servers:
+  - https://cloudflare-dns.com/dns-query
+  enabled: false
+  encryption_key: domain-test-secret-key-at-least-32-bytes
+  hosting_enabled: false
+  refresh_interval_sec: 30
+  renew_dynamic_ratio_divisor: 3
+  renew_jitter_max_sec: 480
+  renew_short_lifetime_days: 10
+  renew_short_lifetime_divisor: 2
+  request_timeout_sec: 15
+  webhook_timeout_sec: 10
+extension_manager_v2:
+  allow_sideload: true
+  docker_engine_command: docker
+  enable_docker_runtime: false
+  enable_process_runtime: true
+  enable_wasm_runtime: true
+  enabled: false
+  market_request_timeout_sec: 30
+  root_dir: /tmp/.tmp8lgeWo/runtime/plugins
+  temp_dir: /tmp/.tmp8lgeWo/runtime/tmp/extension
+system:
+  temp_dir: /tmp/.tmp8lgeWo/runtime/tmp
+external_apps:
+  enabled: false
+  google_viewer_enabled: false
+  microsoft_viewer_enabled: false
+  wopi_allowed_hosts:
+  - office.example.com
+  wopi_discovery_url: https://office.example.com/hosting/discovery
+  wopi_enabled: false
+fast_kv_storage_hub:
+  condition_ttl: 300
+  dashmap_indexed_prefixes: []
+  dashmap_mem_max_bytes: 1073741824
+  dashmap_mem_max_bytes_low_memory: 16777216
+  dashmap_mem_max_bytes_throughput: 2147483648
+  dashmap_mem_upper_limit_ratio: 1.2
+  default_ttl: 3600
+  key_prefix: 'fileuni:'
+  kv_type: dashmap
+  redis_url: redis://:admin888@127.0.0.1:6379
+file_manager_api:
+  down_token_max_use: 100
+  enable_markdown_vditor: true
+  file_download_token_expire_minutes: 60
+  file_download_token_key: CHANGE_ME_TO_A_SECURE_STRING_32_BYTES
+  webapi_upload_max_file_size: 1024
+  search:
+    rate_limit_window_secs: 60
+    rate_limit_max_requests_per_user: 20
+    min_keyword_chars: 2
+    max_page_size: 100
+    allow_auto_heal_on_empty: true
+    allow_auto_heal_on_root: false
+    auto_heal_only_first_page: true
+  latex_preview:
+    allow_shell_escape: false
+    enable_codemirror: true
+    enable_latexjs: true
+    enable_latexmk: false
+    latexmk_path: latexmk
+    latexmk_timeout_secs: 60
+    max_input_size_mb: 4
+    max_output_size_mb: 10
+    mode: latexjs
+  preview_size_limits:
+    default_mb: 10
+    image_mb: 20
+    markdown_mb: 5
+    office_mb: 50
+    pdf_mb: 50
+    tex_mb: 10
+    text_mb: 5
+file_manager_ftp:
+  enabled: false
+  greeting: Welcome to FileUni FTP Server
+  host: 0.0.0.0
+  idle_timeout: 600
+  max_connections: 100
+  passive_host: 127.0.0.1
+  passive_ports_end: 20100
+  passive_ports_start: 20000
+  port: 19021
+  transfer_timeout_secs: 86400
+file_manager_s3:
+  bucket_name: fileuni
+  default_storage_class: STANDARD
+  enable_multipart_upload: true
+  enabled: false
+  host: 0.0.0.0
+  max_connections: 100
+  max_object_size: 5368709120
+  multipart_state_ttl_secs: 86400
+  port: 19090
+  session_timeout: 3600
+  use_https: false
+file_manager_sftp:
+  enabled: false
+  host_key: REPLACE_WITH_TEST_PRIVATE_KEY
+  host_key_type: ed25519
+  max_auth_attempts: 3
+  max_connections: 100
+  port: 19022
+  server: 0.0.0.0
+  session_timeout: 3600
+  worker_threads: 4
+file_manager_webdav:
+  enabled: true
+  path: /dav
+frontend:
+  default_login_route: mod=file-manager&page=files
+  jsdelivr_mirror_base: https://cdn.jsdelivr.net
+internal_notify:
+  retention_days: 90
+  unread_count_cache_ttl: 3600
+journal_log:
+  batch_size: 100
+  batch_size_low_memory: 20
+  batch_size_throughput: 500
+  flush_interval_ms: 1000
+  log_retention_days: 30
+  queue_capacity_multiplier: 2
+branding:
+  footer_text: © 2026 FileUni
+  logo_name: FileUni
+  logo_url: /favicon.svg
+memory_allocator:
+  arena_max: 4
+  background_thread: true
+  dirty_decay_ms: 5000
+  eager_commit: false
+  enable_large_os_pages: false
+  muzzy_decay_ms: 10000
+  policy: auto
+  profile: balanced
+  purge_delay_ms: 10
+middleware:
+  base_auth:
+    openapi_json_enable_baseauth: true
+    password: admin888
+    username: admin
+  brute_force:
+    enable_exponential_backoff: true
+    enabled: true
+    lockout_secs: 300
+    max_failures_per_ip_global: 20
+    max_failures_per_user_ip: 5
+  client_id_rate_limit:
+    client_id_blacklist_enabled: false
+    client_id_cookie: client-id
+    client_id_header: x-client-id
+    max_cid: 500
+    max_requests: 150
+    window_secs: 60
+  context:
+    getip_headers: x-forwarded-for,x-real-ip
+    request_id_header: x-request-id
+  cors:
+    allow_credentials: false
+    allowed_headers: Content-Type,Authorization
+    allowed_methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed_origin: '*'
+  ip_rate_limit:
+    max_requests: 100
+    window_secs: 60
+  user_id_rate_limit:
+    max_requests: 200
+    max_userid: 100
+    user_id_blacklist_enabled: false
+    window_secs: 60
+outbound_pusher:
+  email:
+    connect_timeout_secs: 15
+    enabled: false
+    from_address: no-reply@example.com
+    from_name: FileUni
+    reply_to_address: support@example.com
+    smtp_host: smtp.example.com
+    smtp_password: CHANGE_ME_SMTP_PASSWORD
+    smtp_port: 465
+    smtp_security: ssl_tls
+    smtp_username: no-reply@example.com
+    subject_prefix: '[FileUni]'
+  sms_webhook:
+    auth_header_name: Authorization
+    auth_header_value: Bearer CHANGE_ME_WEBHOOK_TOKEN
+    connect_timeout_secs: 10
+    enable_auth_header: false
+    enable_signature: false
+    enabled: false
+    signature_header: X-FileUni-Signature
+    signature_secret: CHANGE_ME_WEBHOOK_SECRET
+    url: https://example.com/fileuni/sms
+safeaccess_guard:
+  alert_threshold: 5
+  auto_block_threshold: 100
+  bloom_filter_capacity: 1000000
+  bloom_filter_fp_rate: 0.01
+  brute_force_lockout_secs: 1800
+  brute_force_threshold: 10
+  captcha_threshold: 3
+  cleanup_interval_secs: 3600
+  enable_risk_assessment: true
+  fail_counter_ttl_secs: 3600
+  history_retention_secs: 86400
+  ip_block_duration_secs: 3600
+  record_access_history: true
+server:
+  main_ip: 127.0.0.1
+  main_port: 41113
+system_backup:
+  config_files:
+  - /tmp/.tmp8lgeWo/runtime/config.yml
+  exclude_patterns:
+  - '*.tmp'
+  - node_modules
+  include_dirs:
+  - /tmp/.tmp8lgeWo/runtime/uploads
+  include_tables:
+  - yh_users
+  - yh_roles
+  - yh_permissions
+  - yh_role_permissions
+  - yh_user_permissions
+  - yh_blacklist
+  - yh_vfs_user_settings
+  - yh_vfs_ssh_keys
+  - yh_vfs_file_index
+  - yh_vfs_file_shares
+  - yh_vfs_wal
+  - yh_notifications
+  - yh_notification_recipients
+  - yh_journal_logs
+  local_backup_dir: /tmp/.tmp8lgeWo/runtime/backups
+  max_backup_size_mb: 1024
+  temp_dir: /tmp/.tmp8lgeWo/runtime/tmp/backup
+task_registry:
+  task_retention_days: 30
+  audit_log_pruning:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  bloom_filter_warmup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  bloom_filter_warmup_tuning:
+    max_users_per_run: 50000
+    reserve_capacity: 1000000
+    sleep_ms_per_yield: 2
+    yield_every_users: 100
+  cache_ttl_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  database_health_check:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  domain_acme_renewal_check:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  domain_ddns_sync_check:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  file_index_sync:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  file_index_sync_tuning:
+    max_users_per_run: 2000
+    sleep_ms_per_user: 10
+    yield_every_users: 50
+  interrupted_task_checker:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  notification_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  process_timeout_check:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  quota_calibration:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  quota_calibration_tuning:
+    max_users_per_run: 2000
+    sleep_ms_per_user: 10
+    yield_every_users: 50
+  s3_multipart_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  share_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  system_backup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  task_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  temp_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+  trash_cleanup:
+    cron_expression: 0 */5 * * * *
+    enabled: true
+user_center:
+  access_token_expires_in: 3600
+  access_token_secret: CHANGE_ME_TO_A_SECURE_STRING_32_BYTES
+  blacklist_cache_ttl: 86400
+  default_role_id: 100
+  enable_email_auth: false
+  enable_email_registration: false
+  enable_mobile_auth: false
+  enable_phone_registration: false
+  enable_registration: true
+  enable_username_registration: true
+  jwt_header: Authorization
+  max_devices: 5
+  passwd_argon2_mem: 32768
+  passwd_argon2_p: 1
+  passwd_argon2_t: 3
+  passwd_auto_upgrade: true
+  passwd_bcrypt_cost: 10
+  passwd_sha256_iterations: 310000
+  passwd_type: 2
+  refresh_token_expires_in: 604800
+  refresh_token_secret: CHANGE_ME_TO_A_SECURE_STRING_32_BYTES
+  token_prefix: Bearer
+vfs_storage_hub:
+  connectors:
+  - name: local-fs
+    driver: fs
+    root: /tmp/.tmp8lgeWo/runtime/vfs
+    enable: true
+    options: {}
+  default_pool: default-pool
+  policies:
+  - role_id: '0'
+    pool_name: default-pool
+    default_quota: 1073741824
+    max_private_mounts: 4
+    min_mount_sync_interval_minutes: 1
+    max_mount_sync_timeout_secs: 300
+  - role_id: '100'
+    pool_name: default-pool
+    default_quota: 1073741824
+    max_private_mounts: 4
+    min_mount_sync_interval_minutes: 1
+    max_mount_sync_timeout_secs: 300
+  pools:
+  - name: default-pool
+    primary_connector: local-fs
+    backup_connector: local-fs
+    enable_write_cache: false
+    enable: true
+    options: {}
+  batch_operation:
+    max_concurrent_tasks: 3
+    max_concurrent_tasks_low_memory: 1
+    max_concurrent_tasks_throughput: 6
+    timeout_secs: 86400
+    wal_min_size_bytes: 1024
+    wal_skip_temp_path: true
+  external_tools:
+    ffmpeg_path: ffmpeg
+  file_compress:
+    compression_max_level: 5
+    decompression_formats:
+    - zip
+    - tar.gz
+    - 7z
+    default_compression_format: zip
+    enable: false
+    enable_archive_browser: false
+    exe_7zip_path: 7z
+    max_compress_items: 1000
+    max_compress_output_size_mb: 4096
+    max_compress_total_size_mb: 4096
+    max_cpu_threads: 2
+    max_cpu_threads_low_memory: 1
+    max_cpu_threads_throughput: 4
+    max_decompress_archive_size_mb: 4096
+    max_extract_size_gb: 50
+    process_manager_max_concurrency: 2
+    process_manager_max_concurrency_low_memory: 1
+    process_manager_max_concurrency_throughput: 4
+    timeout_secs: 3600
+  file_index:
+    admin_consistency_check_batch_size: 100
+    admin_consistency_check_timeout: 300
+    enable_partition: false
+    max_concurrent_refresh: 5
+    max_concurrent_refresh_low_memory: 1
+    max_concurrent_refresh_throughput: 8
+    max_files_per_refresh: 10000
+    max_files_per_refresh_low_memory: 256
+    max_files_per_refresh_throughput: 2000
+    partition_count: 10
+    refresh_timeout: 300
+    refresh_trigger_filename: ._refresh_here_.txt
+    vfs_sync_index_mode: 1
+  file_share:
+    enable: true
+    enable_user_direct_share: true
+    isdisable_seacher_engine: true
+    trash_retention_days: 30
+  maintenance:
+    s3_multipart_cleanup_enabled: true
+    s3_multipart_grace_period_secs: 3600
+  media_transcoding:
+    allow_software_fallback: true
+    cache_dir: /tmp/.tmp8lgeWo/runtime/cache/media-transcoding
+    cleanup_ttl_secs: 1800
+    enabled: false
+    max_concurrent_tasks: 1
+    max_concurrent_tasks_low_memory: 1
+    max_concurrent_tasks_throughput: 2
+    timeout_secs: 7200
+    hardware:
+      allow_fallback_to_software: true
+      backend: vaapi
+      device: /dev/dri/renderD128
+      enabled: false
+    video:
+      audio_bitrate_kbps: 160
+      audio_codec: aac
+      crf: 23
+      delivery: hls
+      enabled: false
+      max_fps: 30
+      max_height: 1080
+      max_width: 1920
+      preset: veryfast
+      segment_duration_secs: 4
+      video_codec: h264
+  protected_storage:
+    global_mode: disabled
+    encrypt:
+      cipher: aes-256-ctr
+      wrap_key: VERY_SECURE_PROTECTED_STORAGE_WRAP_KEY
+    obfuscation:
+      block_size_kib: 256
+      prng: xorshift
+      workers: 0
+  read_cache:
+    backend: memory
+    cache_thumbnail_paths: false
+    capacity_bytes: 268435456
+    enable: false
+    local_dir: /tmp/.tmp8lgeWo/runtime/cache/vfs-read
+    max_file_size_bytes: 1048576
+    skip_extensions: []
+    ttl_secs: 1800
+  temp_file:
+    dir: /tmp/.tmp8lgeWo/runtime/tmp/vfs
+    max_age: 3600
+  thumbnail:
+    cache_dir: /tmp/.tmp8lgeWo/runtime/cache/thumbnails
+    cache_mode: dir
+    enabled: false
+    allow_user_directory_mode_override: true
+    allow_user_show_hidden_thumbnail_dirs: true
+    default_show_thumbnail_directories: false
+    thumb_format: jpg
+    thumb_quality: 85
+    thumb_size_px: 256
+    image:
+      backend: builtin
+      enabled: false
+      imagemagick_max_mb: 20
+      max_size_mb: 100
+      small_skip_mb: 1
+      timeout_secs: 10
+    model3d:
+      enabled: false
+      imagemagick_max_mb: 20
+      max_chars: 1000
+      max_size_mb: 100
+      timeout_secs: 10
+    office:
+      enabled: false
+      imagemagick_max_mb: 20
+      max_chars: 1000
+      max_size_mb: 100
+      timeout_secs: 10
+    pdf:
+      enabled: false
+      imagemagick_max_mb: 20
+      max_chars: 1000
+      max_size_mb: 100
+      timeout_secs: 10
+    text:
+      enabled: false
+      imagemagick_max_mb: 20
+      max_chars: 1000
+      max_size_mb: 100
+      timeout_secs: 10
+    tools:
+      blender_path: blender
+      ffmpeg_path: ffmpeg
+      imagemagick_path: convert
+      libreoffice_path: soffice
+      vips_path: vips
+    video:
+      enabled: false
+      imagemagick_max_mb: 0
+      max_size_mb: 500
+      seek_mode: auto
+      seek_ratio: 0.3
+      timeout_secs: 30
+  write_cache:
+    abnormal_spill_dir: /tmp/.tmp8lgeWo/runtime/cache/vfs-write-abnormal
+    backend: memory
+    cache_thumbnail_paths: false
+    capacity_bytes: 268435456
+    enable: false
+    flush_concurrency: 2
+    flush_deadline_secs: 300
+    flush_interval_ms: 20
+    local_dir: /tmp/.tmp8lgeWo/runtime/cache/vfs-write
+    max_file_size_bytes: 262144
+    skip_extensions: []
+log:
+  enable_async: false
+  enable_file_log: false
+  log_compress: true
+  log_file: /tmp/.tmp8lgeWo/runtime/logs/fileuni.log
+  log_level: info
+  log_max_files: 10
+  log_max_size: 10485760
+  log_template: '{level} {time} {module} {message}\n'

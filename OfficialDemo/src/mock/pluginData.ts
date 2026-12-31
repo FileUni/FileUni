@@ -131,7 +131,7 @@ const defaultConfigs = (): Record<string, DemoPluginConfigRecord> => ({
   'com.fileuni.hello-dashboard': {
     plugin_id: 'com.fileuni.hello-dashboard',
     config_dir: '/demo-runtime/plugins/com.fileuni.hello-dashboard',
-    config_file: '/demo-runtime/plugins/com.fileuni.hello-dashboard/config.toml',
+    config_file: '/demo-runtime/plugins/com.fileuni.hello-dashboard/config.yml',
     content: `[hello_dashboard]\naccent = "lake"\nwelcome_message = "Official demo plugin shell"\n`,
   },
 });
@@ -228,7 +228,7 @@ export const ensurePluginConfig = (state: DemoPluginState, pluginId: string) => 
   const created: DemoPluginConfigRecord = {
     plugin_id: pluginId,
     config_dir: `/demo-runtime/plugins/${pluginId}`,
-    config_file: `/demo-runtime/plugins/${pluginId}/config.toml`,
+    config_file: `/demo-runtime/plugins/${pluginId}/config.yml`,
     content: `[plugin]\nname = "${displayName}"\nmode = "officialdemo"\n`,
   };
   state.configs[pluginId] = created;

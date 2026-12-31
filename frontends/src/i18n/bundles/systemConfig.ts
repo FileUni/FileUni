@@ -17,7 +17,7 @@ const systemConfigEn = {
             "openAction": "Open this item",
             "requiredPrompt": "FileUni has not finished the initial settings yet. Open Settings Center now?",
             "existingConfigTitle": "Existing configuration detected",
-            "existingConfigDesc": "A config.toml already exists in the runtime directory. You can apply it directly to finish the settings. To change the admin password, use the form below.",
+            "existingConfigDesc": "A config.yml already exists in the runtime directory. You can apply it directly to finish the settings. To change the admin password, use the form below.",
             "existingConfigApply": "Apply current configuration",
             "existingConfigCustomize": "Customize settings"
         },
@@ -149,7 +149,7 @@ const systemConfigBundle = defineLocaleBundle({
                 "openAction": "打开此项",
                 "requiredPrompt": "FileUni 尚未完成首次设置，是否现在打开设置中心？",
                 "existingConfigTitle": "检测到已有配置",
-                "existingConfigDesc": "当前运行目录下已存在 config.toml，直接应用即可完成设置。如需修改管理员密码，请在下方设置。",
+                "existingConfigDesc": "当前运行目录下已存在 config.yml，直接应用即可完成设置。如需修改管理员密码，请在下方设置。",
                 "existingConfigApply": "直接应用当前配置",
                 "existingConfigCustomize": "调整配置"
             },
@@ -270,7 +270,7 @@ const systemConfigBundle = defineLocaleBundle({
             },
             "guide": {
                 "existingConfigTitle": "Configuracion existente detectada",
-                "existingConfigDesc": "Ya existe un config.toml en el directorio de ejecucion. Puede aplicarlo directamente para finalizar la configuracion. Para cambiar la contrasena de administrador, use el formulario de abajo.",
+                "existingConfigDesc": "Ya existe un config.yml en el directorio de ejecucion. Puede aplicarlo directamente para finalizar la configuracion. Para cambiar la contrasena de administrador, use el formulario de abajo.",
                 "existingConfigApply": "Aplicar configuracion actual",
                 "existingConfigCustomize": "Personalizar configuracion",
                 "runtimeDirChangeHint": "Para cambiar el directorio de ejecucion, reinicie FileUni con el argumento -R.",
@@ -323,7 +323,7 @@ const systemConfigBundle = defineLocaleBundle({
         "setup": {
             "guide": {
                 "existingConfigTitle": "Vorhandene Konfiguration erkannt",
-                "existingConfigDesc": "Im Laufzeitverzeichnis existiert bereits eine config.toml. Sie konnen sie direkt anwenden. Um das Admin-Passwort zu andern, verwenden Sie das Formular unten.",
+                "existingConfigDesc": "Im Laufzeitverzeichnis existiert bereits eine config.yml. Sie konnen sie direkt anwenden. Um das Admin-Passwort zu andern, verwenden Sie das Formular unten.",
                 "existingConfigApply": "Aktuelle Konfiguration anwenden",
                 "existingConfigCustomize": "Einstellungen anpassen",
                 "runtimeDirChangeHint": "Um das Laufzeitverzeichnis zu andern, starten Sie FileUni mit dem Argument -R neu.",
@@ -373,7 +373,7 @@ const systemConfigBundle = defineLocaleBundle({
                 "openAction": "Ouvrir cet element",
                 "requiredPrompt": "FileUni n'a pas encore termine la configuration initiale. Ouvrir le centre de configuration maintenant ?",
                 "existingConfigTitle": "Configuration existante detectee",
-                "existingConfigDesc": "Un fichier config.toml existe deja dans le repertoire d'execution. Vous pouvez l'appliquer directement pour terminer la configuration. Pour modifier le mot de passe administrateur, utilisez le formulaire ci-dessous.",
+                "existingConfigDesc": "Un fichier config.yml existe deja dans le repertoire d'execution. Vous pouvez l'appliquer directement pour terminer la configuration. Pour modifier le mot de passe administrateur, utilisez le formulaire ci-dessous.",
                 "existingConfigApply": "Appliquer la configuration actuelle",
                 "existingConfigCustomize": "Personnaliser la configuration",
                 "title": "Terminez la configuration de FileUni en environ 30 secondes",
@@ -427,7 +427,7 @@ const systemConfigBundle = defineLocaleBundle({
                 "openAction": "Открыть этот раздел",
                 "requiredPrompt": "FileUni еще не завершил первоначальную настройку. Открыть центр настроек сейчас?",
                 "existingConfigTitle": "Обнаружена существующая конфигурация",
-                "existingConfigDesc": "В рабочем каталоге уже есть файл config.toml. Вы можете применить его напрямую, чтобы завершить настройку. Чтобы изменить пароль администратора, используйте форму ниже.",
+                "existingConfigDesc": "В рабочем каталоге уже есть файл config.yml. Вы можете применить его напрямую, чтобы завершить настройку. Чтобы изменить пароль администратора, используйте форму ниже.",
                 "existingConfigApply": "Применить текущую конфигурацию",
                 "existingConfigCustomize": "Настроить конфигурацию",
                 "title": "Завершите настройку FileUni примерно за 30 секунд",
@@ -483,7 +483,7 @@ const systemConfigBundle = defineLocaleBundle({
                 "openAction": "この項目を開く",
                 "requiredPrompt": "FileUni はまだ初回設定を完了していません。今すぐ設定センターを開きますか？",
                 "existingConfigTitle": "既存の設定を検出しました",
-                "existingConfigDesc": "実行ディレクトリ内に config.toml が既に存在します。そのまま適用して設定を完了できます。管理者パスワードを変更する場合は、下のフォームを使ってください。",
+                "existingConfigDesc": "実行ディレクトリ内に config.yml が既に存在します。そのまま適用して設定を完了できます。管理者パスワードを変更する場合は、下のフォームを使ってください。",
                 "existingConfigApply": "現在の設定を適用",
                 "existingConfigCustomize": "設定を調整",
                 "title": "約30秒で FileUni の初期設定を完了",

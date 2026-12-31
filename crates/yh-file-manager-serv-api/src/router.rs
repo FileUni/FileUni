@@ -339,21 +339,21 @@ mod tests {
         std::env::temp_dir().join("fileuni-file-api-router-tests")
     }
 
-    fn test_core_config_toml() -> &'static str {
+    fn test_core_config_yaml() -> &'static str {
         concat!(
-            "[server]\n",
-            "main_port = 19000\n",
-            "main_ip = \"127.0.0.1\"\n\n",
-            "[branding]\n",
-            "footer_text = \"© 2026 FileUni\"\n",
-            "logo_name = \"FileUni\"\n",
-            "logo_url = \"/favicon.svg\"\n\n",
-            "[memory_allocator]\n",
-            "policy = \"auto\"\n",
-            "profile = \"balanced\"\n\n",
-            "[frontend]\n",
-            "jsdelivr_mirror_base = \"https://cdn.jsdelivr.net\"\n",
-            "default_login_route = \"mod=file-manager&page=files\"\n"
+            "server:\n",
+            "  main_port: 19000\n",
+            "  main_ip: 127.0.0.1\n",
+            "branding:\n",
+            "  footer_text: \u{00a9} 2026 FileUni\n",
+            "  logo_name: FileUni\n",
+            "  logo_url: /favicon.svg\n",
+            "memory_allocator:\n",
+            "  policy: auto\n",
+            "  profile: balanced\n",
+            "frontend:\n",
+            "  jsdelivr_mirror_base: https://cdn.jsdelivr.net\n",
+            "  default_login_route: mod=file-manager&page=files\n"
         )
     }
 
@@ -619,13 +619,13 @@ mod tests {
     }
 
     async fn write_test_config(config_path: &Path) {
-        let vfs_toml = toml::to_string(
+        let vfs_value = serde_json::to_value(
             &yh_filemanager_vfs_storage_hub::config::VfsStorageHubAppConfig {
                 vfs_storage_hub: build_vfs_config(config_path.parent().expect("config parent")),
             },
         )
         .expect("serialize vfs config");
-        let file_manager_toml = toml::to_string(&FileManagerAppConfig {
+        let file_manager_value = serde_json::to_value(&FileManagerAppConfig {
             file_manager_api: build_file_manager_api_config(),
             external_apps: ExternalAppsConfig {
                 enabled: Some(false),
@@ -637,12 +637,20 @@ mod tests {
             },
         })
         .expect("serialize file manager config");
-        let serialized = format!(
-            "{}\n{}\n{}",
-            test_core_config_toml(),
-            vfs_toml,
-            file_manager_toml
-        );
+        let mut merged = yh_config_infra::format::parse_config_content(
+            test_core_config_yaml(),
+            yh_config_infra::format::ConfigFormat::Yaml,
+        )
+        .expect("parse core config");
+        for value in [vfs_value, file_manager_value] {
+            if let (Some(target), Some(source)) = (merged.as_object_mut(), value.as_object()) {
+                for (key, item) in source {
+                    target.insert(key.clone(), item.clone());
+                }
+            }
+        }
+        let serialized =
+            yh_config_infra::format::serialize_yaml(&merged).expect("serialize test config");
         std::fs::write(config_path, serialized).expect("write config");
         yh_config_infra::core_crate_config::init_core_config(
             config_path.to_str().expect("config path"),
@@ -659,7 +667,7 @@ mod tests {
         let _guard = TEST_LOCK.lock().await;
         let temp_root = test_runtime_root().join(uuid::Uuid::now_v7().to_string());
         std::fs::create_dir_all(temp_root.join("vfs-root")).expect("create vfs root");
-        let config_path = temp_root.join("test-config.toml");
+        let config_path = temp_root.join("test-config.yml");
         write_test_config(&config_path).await;
         let _ = init_file_manager_config(config_path.to_str().expect("config path")).await;
 
@@ -728,7 +736,7 @@ mod tests {
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let temp_root = test_runtime_root().join(uuid::Uuid::now_v7().to_string());
         std::fs::create_dir_all(temp_root.join("vfs-root")).expect("create vfs root");
-        let config_path = temp_root.join("test-config.toml");
+        let config_path = temp_root.join("test-config.yml");
         write_test_config(&config_path).await;
         let _ = init_file_manager_config(config_path.to_str().expect("config path")).await;
 

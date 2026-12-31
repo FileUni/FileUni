@@ -365,9 +365,9 @@ mod tests {
 
     #[test]
     fn sftp_session_state_new() {
-        let state = SftpSessionState::new(Arc::from("/path/to/config.toml"));
+        let state = SftpSessionState::new(Arc::from("/path/to/config.yml"));
         assert!(!state.is_authenticated());
-        assert_eq!(state.config_path.as_ref(), "/path/to/config.toml");
+        assert_eq!(state.config_path.as_ref(), "/path/to/config.yml");
     }
 
     #[test]

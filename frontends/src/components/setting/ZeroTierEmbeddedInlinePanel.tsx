@@ -9,7 +9,7 @@ import {
   type ConfigObject,
 } from "@/lib/configObject";
 import { openExternalUrl } from "@/platform/external-link";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 
 export type ZeroTierProtocolKind =
@@ -75,7 +75,7 @@ type Draft = {
   identitySecret: string;
 };
 type Props = {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   runtimeSnapshot: ZeroTierRuntimeSnapshot | null;
@@ -108,8 +108,8 @@ const toBooleanValue = (value: unknown, fallback: boolean): boolean => {
   return typeof value === "boolean" ? value : fallback;
 };
 
-const parseDraft = (source: string, tomlAdapter: TomlAdapter): Draft => {
-  const parsed = tomlAdapter.parse(source);
+const parseDraft = (source: string, configAdapter: ConfigAdapter): Draft => {
+  const parsed = configAdapter.parse(source);
   const root = asRecord(parsed);
   const zerotier = asRecord(root["zerotier_embedded"]);
 
@@ -134,10 +134,10 @@ const parseDraft = (source: string, tomlAdapter: TomlAdapter): Draft => {
 
 const applyDraft = (
   source: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
   draft: Draft,
 ): string => {
-  const parsed = tomlAdapter.parse(source);
+  const parsed = configAdapter.parse(source);
   const root = asRecord(parsed);
   const zerotier = ensureRecord(root, "zerotier_embedded");
 
@@ -154,7 +154,7 @@ const applyDraft = (
   delete zerotier["expose_sftp"];
   delete zerotier["expose_ftp"];
 
-  return tomlAdapter.stringify(root);
+  return configAdapter.stringify(root);
 };
 
 const Section: React.FC<{
@@ -239,7 +239,7 @@ const getRuntimeStateText = (
 };
 
 export const ZeroTierEmbeddedInlinePanel: React.FC<Props> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeSnapshot,
@@ -255,12 +255,12 @@ export const ZeroTierEmbeddedInlinePanel: React.FC<Props> = ({
   const isDark = useResolvedTheme() === "dark";
 
   const createDraft = useCallback(
-    (source: string) => parseDraft(source, tomlAdapter),
-    [tomlAdapter],
+    (source: string) => parseDraft(source, configAdapter),
+    [configAdapter],
   );
   const buildContent = useCallback(
-    (source: string, draft: Draft) => applyDraft(source, tomlAdapter, draft),
-    [tomlAdapter],
+    (source: string, draft: Draft) => applyDraft(source, configAdapter, draft),
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<Draft>({
     content,

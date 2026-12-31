@@ -59,8 +59,6 @@ yh-file-manager-serv-webdav = { path = "../../crates/yh-file-manager-serv-webdav
 yh-response = { path = "../../crates/yh-response" }
 yh-tauri-storage-picker = { path = "../../crates/yh-tauri-storage-picker" }
 yh-rust-crypto = { path = "../../crates/yh-rust-crypto" }
-toml = { workspace = true }
-toml_edit = { version = "0.22.22" }
 
 
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }

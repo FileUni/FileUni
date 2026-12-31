@@ -235,24 +235,81 @@ pub async fn run_config_test_for_path(config_path: &str) -> std::result::Result<
         .map_err(|e| e.to_string())
 }
 
-pub async fn load_config_content(config_path: &str) -> std::result::Result<String, String> {
-    if !Path::new(config_path).exists() {
+#[derive(Debug, serde::Serialize)]
+pub struct ConfigDocumentPayload {
+    pub config_path: String,
+    pub content: String,
+    pub format: String,
+    pub yaml_content: String,
+}
+
+pub async fn load_config_document(
+    config_path: &str,
+) -> std::result::Result<ConfigDocumentPayload, String> {
+    let resolved = yh_config_infra::format::resolve_config_path(Path::new(config_path))?;
+    if !resolved.exists() {
         return Err(format!(
             "Configuration file does not exist: {}",
-            config_path
+            resolved.display()
         ));
     }
-    tokio::fs::read_to_string(config_path)
+    let content = tokio::fs::read_to_string(&resolved)
         .await
-        .map_err(|e| format!("Failed to read config: {}", e))
+        .map_err(|e| format!("Failed to read config: {}", e))?;
+    let format = yh_config_infra::format::ConfigFormat::from_path(&resolved)
+        .ok_or_else(|| format!("Unsupported config file format: {}", resolved.display()))?;
+    let yaml_content = if format == yh_config_infra::format::ConfigFormat::Yaml {
+        content.clone()
+    } else {
+        let value = yh_config_infra::format::parse_config_content(&content, format)?;
+        yh_config_infra::format::serialize_yaml(&value)?
+    };
+    Ok(ConfigDocumentPayload {
+        config_path: yh_config_infra::utils::path_to_string(&resolved),
+        content,
+        format: format.name().to_string(),
+        yaml_content,
+    })
+}
+
+pub async fn load_config_content(config_path: &str) -> std::result::Result<String, String> {
+    let resolved = yh_config_infra::format::resolve_config_path(Path::new(config_path))?;
+    if !resolved.exists() {
+        return Err(format!(
+            "Configuration file does not exist: {}",
+            resolved.display()
+        ));
+    }
+    let content = tokio::fs::read_to_string(&resolved)
+        .await
+        .map_err(|e| format!("Failed to read config: {}", e))?;
+    let format = yh_config_infra::format::ConfigFormat::from_path(&resolved)
+        .ok_or_else(|| format!("Unsupported config file format: {}", resolved.display()))?;
+    if format == yh_config_infra::format::ConfigFormat::Yaml {
+        return Ok(content);
+    }
+    let value = yh_config_infra::format::parse_config_content(&content, format)?;
+    yh_config_infra::format::serialize_yaml(&value)
 }
 
 pub async fn save_config_content(
     config_path: &str,
     content: &str,
 ) -> std::result::Result<(), String> {
+    save_config_content_format(config_path, content, "yaml")
+        .await
+        .map(|_| ())
+}
+
+pub async fn save_config_content_format(
+    config_path: &str,
+    content: &str,
+    format: &str,
+) -> std::result::Result<String, String> {
+    let format = yh_config_infra::format::ConfigFormat::from_name(format)
+        .ok_or_else(|| format!("Unsupported config format '{}'. Only yaml and lua are supported.", format))?;
     yh_config_aggregator::orchestrator::ConfigSaveManager::new(config_path)
-        .save_config(content)
+        .save_config_format(content, format)
         .await
 }
 
@@ -260,7 +317,16 @@ pub async fn save_config_content(
 pub async fn test_config_content_detailed(
     content: &str,
 ) -> std::result::Result<Vec<yh_config_aggregator::orchestrator::ConfigError>, String> {
-    match yh_config_aggregator::orchestrator::run_config_test_with_content(content).await {
+    test_config_content_detailed_format(content, "yaml").await
+}
+
+pub async fn test_config_content_detailed_format(
+    content: &str,
+    format: &str,
+) -> std::result::Result<Vec<yh_config_aggregator::orchestrator::ConfigError>, String> {
+    let format = yh_config_infra::format::ConfigFormat::from_name(format)
+        .ok_or_else(|| format!("Unsupported config format '{}'. Only yaml and lua are supported.", format))?;
+    match yh_config_aggregator::orchestrator::run_config_test_with_content_format(content, format).await {
         Ok(()) => Ok(Vec::new()),
         Err(errors) => Ok(errors),
     }

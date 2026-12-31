@@ -31,7 +31,7 @@ Para validar la configuracion sin iniciar el servidor completo:
 
 ## 3. Iniciar el servidor
 
-Si falta `{runtime-dir}/config.toml`, FileUni creara una configuracion de ejemplo automaticamente durante el primer arranque e inicializara el directorio de ejecucion.
+Si falta `{runtime-dir}/config.yml`, FileUni creara una configuracion de ejemplo automaticamente durante el primer arranque e inicializara el directorio de ejecucion.
 
 Si la base de datos todavia no contiene `yh_users`, el primer arranque tambien crea la cuenta admin por defecto `admin/admin888`.
 

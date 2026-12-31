@@ -38,8 +38,10 @@ pub use app_runtime::{
 pub use app_shared::{
     DEFAULT_WEB_UI_URL, OSInfo, TEMP_ACCESS_WEB_UI_URL, TempAccessStatus, create_temp_access_url,
     get_config_notes, get_os_info, get_temp_access_status, install_service_with_default_label,
-    load_config_content, require_existing_runtime_dir, run_config_test_for_path,
-    save_config_content, test_config_content, test_config_content_detailed,
+    ConfigDocumentPayload, load_config_content, load_config_document,
+    require_existing_runtime_dir, run_config_test_for_path, save_config_content,
+    save_config_content_format, test_config_content, test_config_content_detailed,
+    test_config_content_detailed_format,
     uninstall_service_with_default_label, validate_runtime_dir_path_for_selection,
 };
 pub use bootstrap::{ProcessBootstrapOptions, ProcessBootstrapOutcome, bootstrap_process};

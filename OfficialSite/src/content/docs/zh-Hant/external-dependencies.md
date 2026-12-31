@@ -137,4 +137,4 @@ docker run -d --name postgres -p 5432:5432 \
   postgres:16
 ```
 
-安裝完成後，請將 `config.toml` 中的可執行程式路徑與服務連線地址設定為實際環境值。
+安裝完成後，請將 `config.yml` 中的可執行程式路徑與服務連線地址設定為實際環境值。

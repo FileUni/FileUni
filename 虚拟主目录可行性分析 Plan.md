@@ -65,7 +65,7 @@
 
 ## 现状（按当前代码核对）
 
-- 配置文件是单个 `config.toml`，按模块分段，全部必填、无默认值，只在启动时读取，改完要重启。仓库完整示例 `apps/integration-tests/config.toml` 有 690 行。
+- 配置文件是单个 `config.yml`，按模块分段，全部必填、无默认值，只在启动时读取，改完要重启。仓库完整示例 `apps/integration-tests/config.yml` 有 690 行。
 - 储存段 `[vfs_storage_hub]` 现在是连接器、存储池、默认池、按角色分配池四件套：
   - `connectors`：后端列表，含 driver、root、options（云储存地址账号密码在 options 里）。
   - `pools`：存储池，主连接器加备份连接器。

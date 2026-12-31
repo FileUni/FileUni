@@ -30,7 +30,7 @@ Le projet actuel utilise maintenant un seul répertoire d'exécution :
 Le chemin du fichier de configuration fixe est :
 
 ```text
-{runtime-dir}/config.toml
+{runtime-dir}/config.yml
 ```
 
 Exemple de structure de répertoires d'exécution :
@@ -43,7 +43,7 @@ Pour l'installation de service, utilisez des chemins absolus au lieu de chemins 
 
 ## 3. Préparer les services référencés par votre configuration
 
-FileUni n'utilise pas les variables d'environnement comme source de configuration. Les valeurs d'exécution doivent provenir de `config.toml`.
+FileUni n'utilise pas les variables d'environnement comme source de configuration. Les valeurs d'exécution doivent provenir de `config.yml`.
 
 Dans le projet actuel, le déploiement signifie généralement préparer les services backend référencés par ce fichier, en particulier :
 
@@ -51,7 +51,7 @@ Dans le projet actuel, le déploiement signifie généralement préparer les ser
 - Une connexion au service KV
 - Les emplacements de stockage requis par la configuration VFS
 
-Si `{runtime-dir}/config.toml` est manquant, FileUni cree automatiquement une configuration d'exemple au premier demarrage et initialise le repertoire d'execution.
+Si `{runtime-dir}/config.yml` est manquant, FileUni cree automatiquement une configuration d'exemple au premier demarrage et initialise le repertoire d'execution.
 
 Si la base de donnees ne contient pas encore `yh_users`, le demarrage cree aussi le compte administrateur par defaut `admin/admin888`.
 

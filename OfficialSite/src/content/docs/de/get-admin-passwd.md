@@ -39,7 +39,7 @@ Wenn der Benutzername bereits existiert, aber kein Administrator ist, kann der B
 Überprüfen Sie diese Punkte:
 
 - Das durch `-R/--runtime-dir` übergebene Laufzeitverzeichnis ist korrekt
-- Die Datenbankverbindung in `config.toml` zeigt auf die erwartete Bereitstellung
+- Die Datenbankverbindung in `config.yml` zeigt auf die erwartete Bereitstellung
 
 ### Ich kenne mein Laufzeitverzeichnis nicht
 

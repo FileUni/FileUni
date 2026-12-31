@@ -15,7 +15,7 @@ order: 3
 ./fileuni --runtime-dir ./runtime
 ```
 
-首次啟動時如果 `{runtime-dir}/config.toml` 不存在，FileUni 會自動建立並初始化運行目錄。然後開啟 `http://localhost:19000/`。
+首次啟動時如果 `{runtime-dir}/config.yml` 不存在，FileUni 會自動建立並初始化運行目錄。然後開啟 `http://localhost:19000/`。
 
 ## 下一步
 

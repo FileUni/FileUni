@@ -181,11 +181,12 @@ pub fn configure_allocator_env_from_config(
     cli_config_path: Option<&str>,
     _app_dir: Option<&str>,
 ) -> std::result::Result<(), String> {
-    let resolved_path = if let Some(path) = cli_config_path {
+    let requested_path = if let Some(path) = cli_config_path {
         std::path::PathBuf::from(path)
     } else {
         yh_config_infra::utils::default_runtime_dir()?.join(yh_config_infra::DEFAULT_CONFIG_FILE)
     };
+    let resolved_path = yh_config_infra::format::resolve_config_path(&requested_path)?;
     if !resolved_path.exists() {
         return Err(format!(
             "Allocator tuning config file not found at resolved path '{}'",
@@ -204,20 +205,26 @@ pub fn configure_allocator_env_from_config(
         }
     };
 
-    let parsed: AllocatorConfigFile = match toml::from_str(&content) {
-        Ok(v) => v,
-        Err(err) => {
-            return Err(format!(
-                "Unable to parse allocator section from config [{}]: {}",
-                resolved_path.display(),
-                err
-            ));
-        }
-    };
+    let format = yh_config_infra::format::ConfigFormat::from_path(&resolved_path)
+        .ok_or_else(|| format!("Unsupported config file format: {}", resolved_path.display()))?;
+    let value = yh_config_infra::format::parse_config_content(&content, format).map_err(|err| {
+        format!(
+            "Unable to parse allocator section from config [{}]: {}",
+            resolved_path.display(),
+            err
+        )
+    })?;
+    let parsed: AllocatorConfigFile = serde_json::from_value(value).map_err(|err| {
+        format!(
+            "Unable to parse allocator section from config [{}]: {}",
+            resolved_path.display(),
+            err
+        )
+    })?;
 
     let Some(cfg) = parsed.memory_allocator else {
         return Err(format!(
-            "Missing required [memory_allocator] section in config [{}]",
+            "Missing required memory_allocator section in config [{}]",
             resolved_path.display()
         ));
     };

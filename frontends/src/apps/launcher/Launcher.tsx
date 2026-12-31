@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import * as toml from "smol-toml";
+import { configYamlAdapter } from "@/lib/configYamlAdapter";
 import { Zap, FileText, Info } from "lucide-react";
 import {
   AboutModal,
@@ -164,6 +164,14 @@ export function Launcher() {
     setContent: setConfigContent,
     savedContent: savedConfigContent,
     setSavedContent: setSavedConfigContent,
+    rawContent: rawConfigContent,
+    setRawContent: setRawConfigContent,
+    savedRawContent: savedRawConfigContent,
+    setSavedRawContent: setSavedRawConfigContent,
+    configFormat,
+    setConfigFormat,
+    editedSource,
+    setEditedSource,
     notes: configNotes,
     validationErrors: configErrors,
     setValidationErrors: setConfigErrors,
@@ -276,13 +284,20 @@ export function Launcher() {
     async (
       command: "get_config_content" | "get_config_template_content",
     ) => {
-      const [content, notes] = await Promise.all([
-        safeInvoke<string>(command),
+      const [document, notes] = await Promise.all([
+        safeInvoke<{
+          config_path: string;
+          content: string;
+          format: string;
+          yaml_content: string;
+        }>(command),
         safeInvoke<Record<string, ConfigNoteEntry>>("get_config_notes"),
       ]);
       return {
-        configPath: configFilePath,
-        content,
+        configPath: document.config_path || configFilePath,
+        content: document.yaml_content,
+        rawContent: document.content,
+        configFormat: document.format === "lua" ? ("lua" as const) : ("yaml" as const),
         notes,
         runtimeOs: osInfo?.os_type ?? "",
         systemHardware: osInfo,
@@ -435,16 +450,45 @@ export function Launcher() {
     }
   };
 
+  const handleVisualConfigChange = (value: string) => {
+    setConfigContent(value);
+    setEditedSource("visual");
+  };
+
+  const handleRawConfigChange = (value: string) => {
+    setRawConfigContent(value);
+    setEditedSource("raw");
+  };
+
   const handleSaveConfig = async () => {
+    if (
+      configFormat === "lua" &&
+      !window.confirm(
+        t("admin.config.luaConvertConfirm", {
+          defaultValue:
+            "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
+        }),
+      )
+    ) {
+      return;
+    }
     setConfigBusy(true);
     try {
-      const normalized = normalizeSystemConfigRequiredSections(configContent, toml);
-      if (normalized.changed) {
+      const useRaw = editedSource === "raw";
+      const normalized = useRaw
+        ? null
+        : normalizeSystemConfigRequiredSections(configContent, configYamlAdapter);
+      if (normalized?.changed) {
         setConfigContent(normalized.content);
       }
+      const payloadContent = useRaw
+        ? rawConfigContent
+        : (normalized?.content ?? configContent);
+      const payloadFormat = useRaw ? configFormat : "yaml";
 
       const errors = await safeInvoke<ConfigError[]>("test_config", {
-        content: normalized.content,
+        content: payloadContent,
+        format: payloadFormat,
       });
       if (errors.length > 0) {
         toast.error(t("launcher.messages.config_test_failed"));
@@ -456,9 +500,38 @@ export function Launcher() {
       clearConfigErrors();
 
 
-      await safeInvoke<void>("save_config", { content: normalized.content });
+      const writtenPath = await safeInvoke<string>("save_config", {
+        content: payloadContent,
+        format: payloadFormat,
+      });
       toast.success(t("launcher.messages.config_saved"));
-      setSavedConfigContent(normalized.content);
+      if (writtenPath) {
+        setConfigFilePath(writtenPath);
+      }
+      setConfigFormat("yaml");
+      setEditedSource("visual");
+      if (useRaw && payloadFormat === "yaml") {
+        setConfigContent(payloadContent);
+        setSavedConfigContent(payloadContent);
+        setSavedRawConfigContent(payloadContent);
+      } else if (!useRaw) {
+        setSavedConfigContent(payloadContent);
+        setRawConfigContent(payloadContent);
+        setSavedRawConfigContent(payloadContent);
+      } else {
+        const document = await safeInvoke<{
+          config_path: string;
+          content: string;
+          format: string;
+          yaml_content: string;
+        }>("get_config_content");
+        setConfigFilePath(document.config_path);
+        setConfigContent(document.yaml_content);
+        setSavedConfigContent(document.yaml_content);
+        setRawConfigContent(document.content);
+        setSavedRawConfigContent(document.content);
+        setConfigFormat(document.format === "lua" ? "lua" : "yaml");
+      }
       setConfigSummary(t("launcher.messages.config_saved"), "success");
       clearConfigErrors();
     } catch (e: unknown) {
@@ -501,9 +574,9 @@ export function Launcher() {
     sharedCapabilities,
     t,
     isDark,
-    tomlAdapter: toml,
+    configAdapter: configYamlAdapter,
     content: configContent,
-    onContentChange: setConfigContent,
+    onContentChange: handleVisualConfigChange,
     runtimeOs: osInfo?.os_type,
     systemHardware: osInfo,
     adminPassword: {
@@ -536,8 +609,10 @@ export function Launcher() {
   const handleTestConfig = async () => {
     setConfigBusy(true);
     try {
+      const useRaw = editedSource === "raw";
       const errors = await safeInvoke<ConfigError[]>("test_config", {
-        content: configContent,
+        content: useRaw ? rawConfigContent : configContent,
+        format: useRaw ? configFormat : "yaml",
       });
       if (errors.length === 0) {
         toast.success(t("launcher.messages.config_test_passed"));
@@ -1272,15 +1347,19 @@ export function Launcher() {
                   disabled: configBusy,
                 }}
                 workbenchProps={{
-                  tomlAdapter: toml,
+                  configAdapter: configYamlAdapter,
                   loading: configFetching,
                   configPath: configFilePath,
                   content: configContent,
                   savedContent: savedConfigContent,
+                  rawContent: rawConfigContent,
+                  savedRawContent: savedRawConfigContent,
+                  configFormat,
+                  onRawChange: handleRawConfigChange,
                   notes: configNotes,
                   validationErrors: configErrors,
                   busy: configBusy,
-                  onChange: setConfigContent,
+                  onChange: handleVisualConfigChange,
                   onTest: handleTestConfig,
                   onSave: handleSaveConfig,
                   saveLabel: t("launcher.save_config"),

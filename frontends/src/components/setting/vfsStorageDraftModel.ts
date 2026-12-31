@@ -6,7 +6,7 @@ import {
   type ConnectorDraft,
   type PolicyDraft,
   type PoolDraft,
-  type TomlAdapter,
+  type ConfigAdapter,
   type VfsDriver,
   driverUsesSlashRoot,
   normalizeOptionsForDriver,
@@ -30,7 +30,7 @@ export interface ParsedVfsStorageDraft extends VfsDraftCollections {
 
 type ApplyVfsDraftParams = VfsDraftCollections & {
   content: string;
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   cacheSection: CacheSectionDraft;
   archiveSection: ArchiveSectionDraft;
 };
@@ -212,10 +212,10 @@ export const createPolicyDraft = (poolName: string): PolicyDraft => ({
 
 export const parseVfsStorageDraftFromContent = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
 ): ParsedVfsStorageDraft => {
   try {
-    const parsed = tomlAdapter.parse(content);
+    const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) {
       return { ...buildDefaultVfsStorageState(), error: 'TOML root must be an object' };
     }
@@ -381,7 +381,7 @@ export const validateVfsDraft = (
 
 export const applyVfsDraftToContent = ({
   content,
-  tomlAdapter,
+  configAdapter,
   connectors,
   pools,
   defaultPool,
@@ -390,7 +390,7 @@ export const applyVfsDraftToContent = ({
   archiveSection,
 }: ApplyVfsDraftParams): ApplyVfsDraftResult => {
   try {
-    const parsed = tomlAdapter.parse(content);
+    const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) {
       return { ok: false, reason: 'parse_root', message: 'TOML root must be an object' };
     }
@@ -504,7 +504,7 @@ export const applyVfsDraftToContent = ({
     fileCompress["max_cpu_threads"] = Number.parseInt(archiveSection.maxCpuThreads, 10) || 2;
     fileCompress["timeout_secs"] = Number.parseInt(archiveSection.timeoutSecs, 10) || 300;
 
-    return { ok: true, content: tomlAdapter.stringify(nextConfig) };
+    return { ok: true, content: configAdapter.stringify(nextConfig) };
   } catch (error) {
     return {
       ok: false,

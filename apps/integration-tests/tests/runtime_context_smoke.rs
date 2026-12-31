@@ -35,7 +35,7 @@ async fn runtime_context_smoke_tracks_runtime_initialization() -> Result<(), Str
     apply_test_runtime_config(&runtime_dir, TestServerOptions::web_api()).await?;
 
     let hint = default_config_path_hint(Some(&runtime_dir_str))?;
-    if !hint.ends_with("config.toml") {
+    if !hint.ends_with("config.yml") {
         return Err(format!("unexpected default config path hint: {hint}"));
     }
 
@@ -68,7 +68,7 @@ async fn runtime_context_smoke_requires_initialization_when_config_is_missing() 
     let preflight = preflight_runtime_action(RuntimeAction::Run, Some(&runtime_dir_str)).await?;
     if !preflight.requires_initialization || preflight.context.config_exists {
         return Err(format!(
-            "run preflight should require initialization for missing config.toml: {:?}",
+            "run preflight should require initialization for missing config.yml: {:?}",
             preflight
         ));
     }

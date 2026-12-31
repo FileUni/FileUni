@@ -275,7 +275,7 @@ mod tests {
         ));
         assert!(should_exclude(&PathBuf::from("/home/user/.env"), &patterns));
         assert!(!should_exclude(
-            &PathBuf::from("/home/user/config.toml"),
+            &PathBuf::from("/home/user/config.yml"),
             &patterns
         ));
     }

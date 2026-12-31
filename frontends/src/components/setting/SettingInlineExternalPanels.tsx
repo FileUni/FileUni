@@ -20,7 +20,7 @@ import type {
   CompressionDraft,
   ThumbnailDraft,
   ThumbnailImageBackend,
-  TomlAdapter,
+  ConfigAdapter,
 } from "./ExternalDependencyConfigModal";
 import { SettingSegmentedControl } from "./SettingSegmentedControl";
 import {
@@ -37,7 +37,7 @@ const asRecord = (value: unknown): ConfigObject => {
 };
 
 interface BaseProps {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   onDiagnoseExternalTools?: DiagnoseExternalTools | undefined;
@@ -45,7 +45,7 @@ interface BaseProps {
 }
 
 export const ThumbnailInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   onDiagnoseExternalTools,
@@ -54,14 +54,14 @@ export const ThumbnailInlinePanel: React.FC<BaseProps> = ({
   const { t } = useTranslation();
   const isDark = useResolvedTheme() === "dark";
   const createDraft = useCallback(
-    (source: string) => parseThumbnailDraft(source, tomlAdapter),
-    [tomlAdapter],
+    (source: string) => parseThumbnailDraft(source, configAdapter),
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, nextDraft: ThumbnailDraft) => {
-      return applyThumbnailDraft(source, tomlAdapter, nextDraft);
+      return applyThumbnailDraft(source, configAdapter, nextDraft);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<ThumbnailDraft>({
     content,
@@ -78,8 +78,8 @@ export const ThumbnailInlinePanel: React.FC<BaseProps> = ({
   );
 
   const hardwareReuseStatus = useMemo(
-    () => resolveThumbnailHardwareReuseStatus(content, tomlAdapter),
-    [content, tomlAdapter],
+    () => resolveThumbnailHardwareReuseStatus(content, configAdapter),
+    [content, configAdapter],
   );
   const showRasterTools =
     draft.imageBackend === "external" ||
@@ -450,7 +450,7 @@ export const ThumbnailInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const CompressionInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   onProbeExternalTool,
@@ -458,14 +458,14 @@ export const CompressionInlinePanel: React.FC<BaseProps> = ({
   const { t } = useTranslation();
   const isDark = useResolvedTheme() === "dark";
   const createDraft = useCallback(
-    (source: string) => parseCompressionDraft(source, tomlAdapter),
-    [tomlAdapter],
+    (source: string) => parseCompressionDraft(source, configAdapter),
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, nextDraft: CompressionDraft) => {
-      return applyCompressionDraft(source, tomlAdapter, nextDraft);
+      return applyCompressionDraft(source, configAdapter, nextDraft);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<CompressionDraft>({
     content,
@@ -915,7 +915,7 @@ const InlineSegmentCard: React.FC<{
 );
 
 export const ProtectedStorageInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -923,7 +923,7 @@ export const ProtectedStorageInlinePanel: React.FC<BaseProps> = ({
   const isDark = useResolvedTheme() === "dark";
   const createDraft = useCallback(
     (source: string): ProtectedStorageDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root = asRecord(parsed);
       const hub = asRecord(root["vfs_storage_hub"]);
       const protectedStorage = asRecord(hub["protected_storage"]);
@@ -947,11 +947,11 @@ export const ProtectedStorageInlinePanel: React.FC<BaseProps> = ({
           typeof encrypt["wrap_key"] === "string" ? encrypt["wrap_key"] : "",
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, next: ProtectedStorageDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const hub = ensureRecord(root, "vfs_storage_hub");
       const nextBlockSize = clampIntegerInput(
@@ -990,9 +990,9 @@ export const ProtectedStorageInlinePanel: React.FC<BaseProps> = ({
           wrap_key: next.wrapKey,
         },
       };
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<ProtectedStorageDraft>({
     content,
@@ -1318,7 +1318,7 @@ export const ProtectedStorageInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const CacheAccelerationInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -1326,7 +1326,7 @@ export const CacheAccelerationInlinePanel: React.FC<BaseProps> = ({
   const isDark = useResolvedTheme() === "dark";
   const createDraft = useCallback(
     (source: string): CacheAccelerationDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root = asRecord(parsed);
       const hub = asRecord(root["vfs_storage_hub"]);
       const readCache = asRecord(hub["read_cache"]);
@@ -1362,12 +1362,12 @@ export const CacheAccelerationInlinePanel: React.FC<BaseProps> = ({
             : "{RUNTIMEDIR}/cache/vfs-write-abnormal",
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
 
 	const buildContent = useCallback(
 		(source: string, next: CacheAccelerationDraft) => {
-			const parsed = tomlAdapter.parse(source);
+			const parsed = configAdapter.parse(source);
 			const root: ConfigObject = isRecord(parsed) ? parsed : {};
 			const hub = ensureRecord(root, "vfs_storage_hub");
 			const existingReadCache = asRecord(hub["read_cache"]);
@@ -1407,9 +1407,9 @@ export const CacheAccelerationInlinePanel: React.FC<BaseProps> = ({
             ? existingWriteCache["abnormal_spill_dir"]
             : "{RUNTIMEDIR}/cache/vfs-write-abnormal"),
       };
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
 
   const { draft, setDraft } = useConfigDraftBinding<CacheAccelerationDraft>({
@@ -1711,7 +1711,7 @@ export const CacheAccelerationInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const LoggingInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -1719,7 +1719,7 @@ export const LoggingInlinePanel: React.FC<BaseProps> = ({
   const isDark = useResolvedTheme() === "dark";
   const createDraft = useCallback(
     (source: string): LoggingDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root = asRecord(parsed);
       const log = asRecord(root["log"]);
       const rawLevel = typeof log["log_level"] === "string"
@@ -1753,11 +1753,11 @@ export const LoggingInlinePanel: React.FC<BaseProps> = ({
             : "{level} {time} {module} {message}\\n",
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, next: LoggingDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const log = ensureRecord(root, "log");
       log["log_level"] = next.logLevel;
@@ -1768,9 +1768,9 @@ export const LoggingInlinePanel: React.FC<BaseProps> = ({
       log["log_max_files"] = Number.parseInt(next.logMaxFiles, 10) || 10;
       log["log_compress"] = next.logCompress;
       log["log_template"] = next.logTemplate || "{level} {time} {module} {message}\\n";
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<LoggingDraft>({
     content,

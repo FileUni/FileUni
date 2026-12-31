@@ -8,9 +8,13 @@ export type ConfigWorkbenchSummaryLevel =
   | "error"
   | "info";
 
+export type ConfigFileFormat = "yaml" | "lua";
+
 export type ConfigWorkbenchData = {
   configPath: string;
   content: string;
+  rawContent?: string;
+  configFormat?: ConfigFileFormat;
   notes: Record<string, ConfigNoteEntry>;
   runtimeOs?: string;
   systemHardware?: SystemHardwareInfo | null;
@@ -111,6 +115,10 @@ export const useConfigWorkbenchController = ({
   const [configPath, setConfigPath] = useState("");
   const [content, setContent] = useState("");
   const [savedContent, setSavedContent] = useState("");
+  const [rawContent, setRawContent] = useState("");
+  const [savedRawContent, setSavedRawContent] = useState("");
+  const [configFormat, setConfigFormat] = useState<ConfigFileFormat>("yaml");
+  const [editedSource, setEditedSource] = useState<"visual" | "raw">("visual");
   const [notes, setNotes] = useState<Record<string, ConfigNoteEntry>>({});
   const [validationErrors, setValidationErrors] = useState<ConfigError[]>([]);
   const [saveSummary, setSaveSummary] = useState("");
@@ -130,6 +138,13 @@ export const useConfigWorkbenchController = ({
       setConfigPath(data.configPath);
       setContent(data.content);
       setSavedContent(data.content);
+      setRawContent(data.rawContent ?? data.content);
+      setSavedRawContent(data.rawContent ?? data.content);
+      setConfigFormat(
+        data.configFormat ??
+          (data.configPath.toLowerCase().endsWith(".lua") ? "lua" : "yaml"),
+      );
+      setEditedSource("visual");
       setNotes(data.notes);
       setValidationErrors([]);
       clearSaveSummary();
@@ -155,8 +170,10 @@ export const useConfigWorkbenchController = ({
 
   const resetToSaved = useCallback(() => {
     setContent(savedContent);
+    setRawContent(savedRawContent);
+    setEditedSource("visual");
     setValidationErrors([]);
-  }, [savedContent]);
+  }, [savedContent, savedRawContent]);
 
   const clearValidationErrors = useCallback(() => {
     setValidationErrors([]);
@@ -179,6 +196,14 @@ export const useConfigWorkbenchController = ({
     setContent,
     savedContent,
     setSavedContent,
+    rawContent,
+    setRawContent,
+    savedRawContent,
+    setSavedRawContent,
+    configFormat,
+    setConfigFormat,
+    editedSource,
+    setEditedSource,
     notes,
     setNotes,
     validationErrors,

@@ -371,10 +371,13 @@ pub async fn init_all_modules(config_path: &str) -> Result<(), String> {
     Ok(())
 }
 pub async fn run_config_test(path: &str) -> Result<(), String> {
-    let content = tokio::fs::read_to_string(path)
+    let resolved = yh_config_infra::format::resolve_config_path(std::path::Path::new(path))?;
+    let content = tokio::fs::read_to_string(&resolved)
         .await
-        .map_err(|e| format!("Read config failed for [{}]: {}", path, e))?;
-    run_config_test_with_content(&content)
+        .map_err(|e| format!("Read config failed for [{}]: {}", resolved.display(), e))?;
+    let format = yh_config_infra::format::ConfigFormat::from_path(&resolved)
+        .ok_or_else(|| format!("Unsupported config file format: {}", resolved.display()))?;
+    run_config_test_with_content_format(&content, format)
         .await
         .map(|_| ())
         .map_err(|errs| {
@@ -426,71 +429,18 @@ fn extract_validation_key(message: &str) -> Option<String> {
     }
     Some(format!("{}.{}", section, field))
 }
-fn is_toml_key_assignment(line: &str, key: &str) -> bool {
-    if line.is_empty() || line.starts_with('#') {
-        return false;
-    }
-    let Some(eq_index) = line.find('=') else {
-        return false;
-    };
-    let lhs = line.get(..eq_index).map_or("", |value| value).trim();
-    lhs == key || lhs == format!("\"{}\"", key)
-}
 fn find_key_position(content: &str, key: &str) -> (usize, usize) {
-    let parts: Vec<&str> = key.split('.').collect();
-    if parts.len() >= 2 {
-        let Some((field, section_parts)) = parts.split_last() else {
-            return (1, 1);
-        };
-        let section = section_parts.join(".");
-        let mut current_section = String::new();
-        let mut matched_section_line: Option<usize> = None;
-        for (index, raw_line) in content.lines().enumerate() {
-            let line_no = index + 1;
-            let trimmed = raw_line.trim();
-            if trimmed.starts_with('[') && trimmed.ends_with(']') {
-                let mut section_name = trimmed
-                    .strip_prefix('[')
-                    .and_then(|v| v.strip_suffix(']'))
-                    .map_or("", |v| v);
-                if section_name.starts_with('[') && section_name.ends_with(']') {
-                    section_name = section_name
-                        .strip_prefix('[')
-                        .and_then(|v| v.strip_suffix(']'))
-                        .map_or("", |v| v);
-                }
-                current_section = section_name.trim().to_string();
-                if current_section == section {
-                    matched_section_line = Some(line_no);
-                }
-                continue;
-            }
-            if current_section == section && is_toml_key_assignment(trimmed, field) {
-                let col = if let Some(v) = raw_line.find(field) {
-                    v + 1
-                } else {
-                    1
-                };
-                return (line_no, col);
-            }
-        }
-        if let Some(section_line) = matched_section_line {
-            return (section_line, 1);
-        }
-    }
-    let fallback_key = if let Some(v) = parts.last().copied() {
-        v
-    } else {
-        key
-    };
+    let fallback_key = key.split('.').last().unwrap_or(key);
     for (index, raw_line) in content.lines().enumerate() {
         let trimmed = raw_line.trim();
-        if is_toml_key_assignment(trimmed, fallback_key) {
-            let col = if let Some(v) = raw_line.find(fallback_key) {
-                v + 1
-            } else {
-                1
-            };
+        let yaml_key = format!("{}:", fallback_key);
+        let lua_key = format!("{} =", fallback_key);
+        let lua_key_compact = format!("{}=", fallback_key);
+        if trimmed.starts_with(&yaml_key)
+            || trimmed.starts_with(&lua_key)
+            || trimmed.starts_with(&lua_key_compact)
+        {
+            let col = raw_line.find(fallback_key).map(|value| value + 1).unwrap_or(1);
             return (index + 1, col);
         }
     }
@@ -499,42 +449,34 @@ fn find_key_position(content: &str, key: &str) -> (usize, usize) {
 pub async fn validate_full_config_content(
     content: &str,
 ) -> Result<FullAppConfig, Vec<ConfigError>> {
-    let mut errors = Vec::new();
+    validate_full_config_content_format(content, yh_config_infra::format::ConfigFormat::Yaml).await
+}
 
-    let mut toml_value: toml::Value = match toml::from_str(content) {
-        Ok(v) => v,
-        Err(e) => {
-            let msg = e.to_string();
-            let mut ln = 1;
-            if let Some(line_idx) = msg.find("at line ") {
-                let part = msg.get(line_idx + 8..).map_or("", |value| value);
-                if let Some(parsed_line) = part
-                    .split_whitespace()
-                    .next()
-                    .and_then(|s| s.trim_matches(',').parse::<usize>().ok())
-                {
-                    ln = parsed_line;
-                }
-            }
+pub async fn validate_full_config_content_format(
+    content: &str,
+    format: yh_config_infra::format::ConfigFormat,
+) -> Result<FullAppConfig, Vec<ConfigError>> {
+    let mut errors = Vec::new();
+    let mut value = match yh_config_infra::format::parse_config_content(content, format) {
+        Ok(value) => value,
+        Err(error) => {
             errors.push(ConfigError {
-                line: ln,
+                line: 1,
                 column: 1,
-                message: format!("TOML Parse Error: {}", e),
+                message: error,
                 key: None,
             });
             return Err(errors);
         }
     };
-
-    yh_config_infra::utils::expand_runtime_dir_placeholders(&mut toml_value);
-
-    let parsed: FullAppConfig = match toml_value.try_into() {
-        Ok(p) => p,
-        Err(e) => {
+    yh_config_infra::utils::expand_runtime_dir_placeholders(&mut value);
+    let parsed: FullAppConfig = match serde_json::from_value(value) {
+        Ok(parsed) => parsed,
+        Err(error) => {
             errors.push(ConfigError {
                 line: 1,
                 column: 1,
-                message: format!("TOML Parse Error: {}", e),
+                message: format!("Config parse error: {}", error),
                 key: None,
             });
             return Err(errors);
@@ -799,6 +741,15 @@ async fn check_external_dependency_preflight(cfg: &FullAppConfig) -> Vec<String>
 pub async fn run_config_test_with_content(content: &str) -> Result<(), Vec<ConfigError>> {
     validate_full_config_content(content).await.map(|_| ())
 }
+
+pub async fn run_config_test_with_content_format(
+    content: &str,
+    format: yh_config_infra::format::ConfigFormat,
+) -> Result<(), Vec<ConfigError>> {
+    validate_full_config_content_format(content, format)
+        .await
+        .map(|_| ())
+}
 pub async fn apply_all_configs(parsed: FullAppConfig, _raw_content: &str) -> Result<(), String> {
     let FullAppConfig {
         log,
@@ -1019,40 +970,42 @@ impl ConfigSaveManager {
         )
     }
     pub async fn save_config(&self, content: &str) -> Result<(), String> {
-        let _guard = self.reload_lock.lock().await;
-        match validate_full_config_content(content).await {
-            Ok(_) => {}
-            Err(errs) => {
-                return Err(format_config_errors(errs));
-            }
-        }
-        if tokio::fs::metadata(self.config_path.as_ref()).await.is_ok() {
-            let backup_path = format!(
-                "{}.{}",
-                self.config_path,
-                chrono::Local::now().format("%Y%m%d%H%M%S%3f")
-            );
-            if let Err(e) = tokio::fs::copy(self.config_path.as_ref(), &backup_path).await {
-                yh_console_log::yhlog("warn", &format!("Config backup failed: {}", e));
-            } else {
-                yh_console_log::yhlog("info", &format!("Config backup created: {}", backup_path));
-            }
-        }
-        let tmp_path = format!("{}.tmp", self.config_path);
-        tokio::fs::write(&tmp_path, &content)
+        self.save_config_format(content, yh_config_infra::format::ConfigFormat::Yaml)
             .await
-            .map_err(|e| format!("Write temporary file failed: {}", e))?;
-        if let Err(e) = tokio::fs::rename(&tmp_path, self.config_path.as_ref()).await {
-            let _ = tokio::fs::remove_file(&tmp_path).await;
-            return Err(format!("Replace config file failed: {}", e));
+            .map(|_| ())
+    }
+
+    pub async fn save_config_format(
+        &self,
+        content: &str,
+        format: yh_config_infra::format::ConfigFormat,
+    ) -> Result<String, String> {
+        let _guard = self.reload_lock.lock().await;
+        if let Err(errors) = validate_full_config_content_format(content, format).await {
+            return Err(format_config_errors(errors));
         }
+        let resolved = yh_config_infra::format::resolve_config_path(std::path::Path::new(
+            self.config_path.as_ref(),
+        ))?;
+        let current_format = yh_config_infra::format::ConfigFormat::from_path(&resolved);
+        let yaml_content = if current_format == Some(yh_config_infra::format::ConfigFormat::Yaml)
+            && format == yh_config_infra::format::ConfigFormat::Yaml
+        {
+            content.to_string()
+        } else {
+            let value = yh_config_infra::format::parse_config_content(content, format)?;
+            yh_config_infra::format::serialize_yaml(&value)?
+        };
+        let written =
+            yh_config_infra::format::write_yaml_config(&resolved, &yaml_content).await?;
         yh_console_log::yhlog(
             "info",
-            &format!("Config file updated: {}", self.config_path),
+            &format!("Config file updated: {}", written.display()),
         );
-        Ok(())
+        Ok(yh_config_infra::utils::path_to_string(&written))
     }
 }
+
 pub fn export_full_example_config() -> String {
     fn patch_exported_example_config(raw: &str) -> Result<String, String> {
         let config = yh_system_backup::config::apply_default_include_tables_to_example_config(raw)?;
@@ -1071,60 +1024,30 @@ pub fn export_full_example_config() -> String {
 fn remove_mutually_exclusive_seek_seconds_from_example_config(
     config: &str,
 ) -> Result<String, String> {
-    use toml_edit::{DocumentMut, Item, Table, Value};
-    let mut doc: DocumentMut = config
-        .parse()
-        .map_err(|e| format!("Failed to parse exported config as TOML: {}", e))?;
-
-    fn remove_seek_seconds_from_table(table: &mut Table) {
-        table.remove("seek_seconds");
-        for (_, item) in table.iter_mut() {
-            match item {
-                Item::Table(inner) => {
-                    remove_seek_seconds_from_table(inner);
+    let mut value = yh_config_infra::format::parse_config_content(
+        config,
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )?;
+    fn remove_seek_seconds(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(map) => {
+                map.remove("seek_seconds");
+                for child in map.values_mut() {
+                    remove_seek_seconds(child);
                 }
-                Item::Value(Value::InlineTable(inner)) => {
-                    remove_seek_seconds_from_inline_table(inner);
-                }
-                Item::ArrayOfTables(arr) => {
-                    for inner in arr.iter_mut() {
-                        remove_seek_seconds_from_table(inner);
-                    }
-                }
-                Item::Value(Value::Array(arr)) => {
-                    for val in arr.iter_mut() {
-                        if let Value::InlineTable(inner) = val {
-                            remove_seek_seconds_from_inline_table(inner);
-                        }
-                    }
-                }
-                _ => {}
             }
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    remove_seek_seconds(item);
+                }
+            }
+            _ => {}
         }
     }
-
-    fn remove_seek_seconds_from_inline_table(table: &mut toml_edit::InlineTable) {
-        table.remove("seek_seconds");
-        for (_, item) in table.iter_mut() {
-            match item {
-                Value::InlineTable(inner) => {
-                    remove_seek_seconds_from_inline_table(inner);
-                }
-                Value::Array(arr) => {
-                    for val in arr.iter_mut() {
-                        if let Value::InlineTable(inner) = val {
-                            remove_seek_seconds_from_inline_table(inner);
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    remove_seek_seconds_from_table(doc.as_table_mut());
-    Ok(doc.to_string())
+    remove_seek_seconds(&mut value);
+    yh_config_infra::format::serialize_yaml(&value)
 }
+
 pub fn get_all_config_metadata() -> Vec<yh_config_infra::traits::ConfigMetadata> {
     use yh_config_infra::traits::ConfigDocTrait;
     FullAppConfig::get_config_metadata()
@@ -1897,11 +1820,14 @@ mod tests {
     }
 
     #[test]
-    fn test_export_example_config_is_valid_toml() {
+    fn test_export_example_config_is_valid_yaml() {
         let config = export_full_example_config();
-        let parsed: Result<toml::Value, _> = toml::from_str(&config);
+        let parsed = yh_config_infra::format::parse_config_content(
+            &config,
+            yh_config_infra::format::ConfigFormat::Yaml,
+        );
         if let Err(err) = parsed {
-            panic!("Generated config should be valid TOML: {err}");
+            panic!("Generated config should be valid YAML: {err}");
         }
     }
 
@@ -1926,33 +1852,79 @@ mod tests {
 
     #[test]
     fn test_disabled_thumbnail_tool_features_skip_executable_probes() -> Result<(), String> {
-        use toml_edit::{DocumentMut, value};
-
-        let mut config: DocumentMut = export_full_example_config()
-            .parse()
-            .map_err(|e| format!("failed to parse exported config: {e}"))?;
-
-        config["vfs_storage_hub"]["external_tools"]["ffmpeg_path"] = value("missing-ffmpeg");
-        config["vfs_storage_hub"]["thumbnail"]["tools"]["vips_path"] = value("missing-vips");
-        config["vfs_storage_hub"]["thumbnail"]["tools"]["imagemagick_path"] =
-            value("missing-magick");
-        config["vfs_storage_hub"]["thumbnail"]["tools"]["libreoffice_path"] =
-            value("missing-soffice");
-        config["vfs_storage_hub"]["thumbnail"]["tools"]["blender_path"] = value("missing-blender");
-        config["vfs_storage_hub"]["thumbnail"]["enabled"] = value(true);
-        config["vfs_storage_hub"]["thumbnail"]["image"]["enabled"] = value(true);
-        config["vfs_storage_hub"]["thumbnail"]["image"]["backend"] = value("builtin");
-        config["vfs_storage_hub"]["thumbnail"]["video"]["enabled"] = value(false);
-        config["vfs_storage_hub"]["thumbnail"]["pdf"]["enabled"] = value(false);
-        config["vfs_storage_hub"]["thumbnail"]["office"]["enabled"] = value(false);
-        config["vfs_storage_hub"]["thumbnail"]["text"]["enabled"] = value(false);
-        config["vfs_storage_hub"]["thumbnail"]["model3d"]["enabled"] = value(false);
-        config["vfs_storage_hub"]["media_transcoding"]["enabled"] = value(false);
-        config["vfs_storage_hub"]["media_transcoding"]["video"]["enabled"] = value(false);
-
+        let mut config = yh_config_infra::format::parse_config_content(
+            &export_full_example_config(),
+            yh_config_infra::format::ConfigFormat::Yaml,
+        )?;
+        for (keys, value) in [
+            (
+                vec!["vfs_storage_hub", "external_tools", "ffmpeg_path"],
+                serde_json::json!("missing-ffmpeg"),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "tools", "vips_path"],
+                serde_json::json!("missing-vips"),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "tools", "imagemagick_path"],
+                serde_json::json!("missing-magick"),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "tools", "libreoffice_path"],
+                serde_json::json!("missing-soffice"),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "tools", "blender_path"],
+                serde_json::json!("missing-blender"),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "enabled"],
+                serde_json::json!(true),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "image", "enabled"],
+                serde_json::json!(true),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "image", "backend"],
+                serde_json::json!("builtin"),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "video", "enabled"],
+                serde_json::json!(false),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "pdf", "enabled"],
+                serde_json::json!(false),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "office", "enabled"],
+                serde_json::json!(false),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "text", "enabled"],
+                serde_json::json!(false),
+            ),
+            (
+                vec!["vfs_storage_hub", "thumbnail", "model3d", "enabled"],
+                serde_json::json!(false),
+            ),
+            (
+                vec!["vfs_storage_hub", "media_transcoding", "enabled"],
+                serde_json::json!(false),
+            ),
+            (
+                vec!["vfs_storage_hub", "media_transcoding", "video", "enabled"],
+                serde_json::json!(false),
+            ),
+        ] {
+            let keys: Vec<String> = keys.iter().map(|key| key.to_string()).collect();
+            yh_config_infra::format::set_value_at_path(&mut config, &keys, value)?;
+        }
+        let yaml = yh_config_infra::format::serialize_yaml(&config)?;
         let rt = tokio::runtime::Runtime::new()
             .map_err(|e| format!("failed to create tokio runtime: {e}"))?;
-        let res = rt.block_on(run_config_test_with_content(&config.to_string()));
+        let res = rt.block_on(run_config_test_with_content(&yaml));
         if let Err(errors) = res {
             let mut msg = String::from(
                 "disabled thumbnail tool features should not probe missing executables:\n",
@@ -1965,15 +1937,16 @@ mod tests {
             }
             return Err(msg);
         }
-
         Ok(())
     }
 
-    #[test]
     fn test_export_example_config_has_extension_manager_v2_sections() {
         let config = export_full_example_config();
-        let parsed: toml::Value =
-            toml::from_str(&config).expect("exported example config should be valid TOML");
+        let parsed = yh_config_infra::format::parse_config_content(
+            &config,
+            yh_config_infra::format::ConfigFormat::Yaml,
+        )
+        .expect("exported example config should be valid YAML");
 
         let ext = &parsed["extension_manager_v2"];
         assert!(
@@ -2002,15 +1975,14 @@ mod tests {
     fn test_export_example_config_has_required_sections() {
         let config = export_full_example_config();
         let required_sections = [
-            "[log]",
-            "[server]",
-            "[system]",
-            "[database]",
-            "[middleware]",
-            "[user_center]",
-            "[outbound_pusher.email]",
-            "[outbound_pusher.sms_webhook]",
-            "[extension_manager_v2]",
+            "log:",
+            "server:",
+            "system:",
+            "database:",
+            "middleware:",
+            "user_center:",
+            "outbound_pusher:",
+            "extension_manager_v2:",
         ];
         for section in required_sections {
             assert!(

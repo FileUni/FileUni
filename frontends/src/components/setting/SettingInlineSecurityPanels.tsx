@@ -9,11 +9,11 @@ import {
 } from "@/lib/configObject";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { SettingSegmentedControl } from "./SettingSegmentedControl";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 
 type BaseProps = {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
 };
@@ -170,7 +170,7 @@ const ToggleCard = <T extends string>({
 };
 
 export const CaptchaInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -188,7 +188,7 @@ export const CaptchaInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): CaptchaDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const captcha = asRecord(asRecord(parsed)["captcha_code"]);
       const turnstile = asRecord(captcha["cf_turnstile"]);
       return {
@@ -237,11 +237,11 @@ export const CaptchaInlinePanel: React.FC<BaseProps> = ({
         ),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: CaptchaDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const captcha = ensureRecord(root, "captcha_code");
       const turnstile = ensureRecord(captcha, "cf_turnstile");
@@ -273,9 +273,9 @@ export const CaptchaInlinePanel: React.FC<BaseProps> = ({
       turnstile["verify_url"] =
         draft.turnstileVerifyUrl.trim() ||
         "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<CaptchaDraft>({
     content,
@@ -485,7 +485,7 @@ export const CaptchaInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const SafeAccessGuardInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -503,7 +503,7 @@ export const SafeAccessGuardInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): SafeAccessDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const guard = asRecord(asRecord(parsed)["safeaccess_guard"]);
       return {
         enableRiskAssessment: toBooleanValue(
@@ -547,11 +547,11 @@ export const SafeAccessGuardInlinePanel: React.FC<BaseProps> = ({
         alertThreshold: toNumberString(guard["alert_threshold"], "5"),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: SafeAccessDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const guard = ensureRecord(root, "safeaccess_guard");
       guard["enable_risk_assessment"] = draft.enableRiskAssessment;
@@ -578,9 +578,9 @@ export const SafeAccessGuardInlinePanel: React.FC<BaseProps> = ({
         Number.parseInt(draft.failCounterTtlSecs, 10) || 3600;
       guard["alert_threshold"] =
         Number.parseInt(draft.alertThreshold, 10) || 5;
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<SafeAccessDraft>({
     content,
@@ -754,7 +754,7 @@ export const SafeAccessGuardInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const UserCenterInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -772,7 +772,7 @@ export const UserCenterInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): UserCenterDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const userCenter = asRecord(asRecord(parsed)["user_center"]);
       const passwdType = toNumberString(userCenter["passwd_type"], "2");
       return {
@@ -830,11 +830,11 @@ export const UserCenterInlinePanel: React.FC<BaseProps> = ({
         ),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: UserCenterDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const userCenter = ensureRecord(root, "user_center");
       userCenter["default_role_id"] =
@@ -870,9 +870,9 @@ export const UserCenterInlinePanel: React.FC<BaseProps> = ({
         Number.parseInt(draft.passwdBcryptCost, 10) || 10;
       userCenter["passwd_sha256_iterations"] =
         Number.parseInt(draft.passwdSha256Iterations, 10) || 310000;
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<UserCenterDraft>({
     content,

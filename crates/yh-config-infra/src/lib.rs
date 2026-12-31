@@ -1,5 +1,6 @@
 pub mod aead;
 pub mod core_crate_config;
+pub mod format;
 pub mod macros;
 pub mod manager;
 pub mod request_context;
@@ -14,4 +15,4 @@ pub use yh_config_macros::ConfigDoc;
 pub use once_cell;
 pub use tokio;
 
-pub const DEFAULT_CONFIG_FILE: &str = "config.toml";
+pub const DEFAULT_CONFIG_FILE: &str = "config.yml";

@@ -18,9 +18,9 @@ Rust (edition 2024, Axum 0.8, Tauri 2.10, SeaORM 1.1) plus Bun, Astro, React, an
 
 ## Configuration
 
-- Config comes only from `config.toml`. No environment variable injection.
+- Config comes only from `config.yml`, `config.yaml`, or `config.lua` (exactly one of them; `config.toml` is no longer supported). No environment variable injection.
 - `yh-config-macros`, `yh-config-infra`, and `yh-config-aggregator` aggregate module `config.rs` files automatically. Never assemble config manually in `init.rs`.
-- Business parameters live in each module's `config.rs`. Config structs match `{runtime-dir}/config.toml` exactly, with no defaults.
+- Business parameters live in each module's `config.rs`. Config structs match the runtime config file exactly, with no defaults.
 - A missing config file is created as an example config. Missing, empty, zero, null, or mistyped values stop startup, with each problem listed in the log.
 - Config loads only at startup. No hot reload; changes take effect after a backend restart, and the UI must say so.
 - The runtime directory is `-R/--runtime-dir` everywhere, including service install and OpenWrt packaging.

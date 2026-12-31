@@ -39,7 +39,7 @@ Si ce nom d'utilisateur existe deja mais n'est pas administrateur, la commande p
 Vérifiez ces éléments :
 
 - Le répertoire d'exécution passé via `-R/--runtime-dir` est correct
-- La connexion base de donnees dans `config.toml` cible bien le deploiement attendu
+- La connexion base de donnees dans `config.yml` cible bien le deploiement attendu
 
 ### Je ne connais pas mon répertoire d'exécution
 

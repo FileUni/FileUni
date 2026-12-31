@@ -13,11 +13,11 @@ FileUni 使用單一運行目錄保存設定、資料庫、快取和其他運行
 ./fileuni --runtime-dir ./runtime
 ```
 
-設定檔固定路徑是 `{runtime-dir}/config.toml`。不存在時首次啟動會自動建立範例設定。
+設定檔固定路徑是 `{runtime-dir}/config.yml`。不存在時首次啟動會自動建立範例設定。
 
 ## 設定來源
 
-運行參數來自 `config.toml`，不來自環境變數。VFS 設定需要的儲存位置也寫在這個檔案裡。
+運行參數來自 `config.yml`，不來自環境變數。VFS 設定需要的儲存位置也寫在這個檔案裡。
 
 ## 備份說明
 

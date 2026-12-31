@@ -13,7 +13,7 @@ export interface DemoFileEntry {
 
 const now = '2026-04-07T00:00:00.000Z';
 
-export const DEFAULT_CONFIG_TOML = `[server]
+export const DEFAULT_CONFIG_YAML = `[server]
 main_port = 19000
 
 [database]
@@ -379,7 +379,7 @@ const configLibrary = [
   ['worker.json', '{\n  "compatibility_date": "2025-04-07",\n  "name": "fileuni-demo"\n}\n'],
   ['preview.conf', 'preview_pdf=static\npreview_office=demo-page\npreview_tex=disabled\n'],
   ['plugin-demo.json', '{\n  "enabled": true,\n  "scope": "official-showcase"\n}\n'],
-  ['backup.rules', 'include=/demo-runtime/config.toml\nexclude=/demo-runtime/tmp\n'],
+  ['backup.rules', 'include=/demo-runtime/config.yml\nexclude=/demo-runtime/tmp\n'],
 ].map(([name, content]) => ({ path: `/Configs/${name}`, content }));
 
 const officeAliases = [
@@ -700,8 +700,8 @@ export const demoFiles: DemoFileEntry[] = [
     previewImageAssetPath: extraOfficeAlias.preview,
   },
   {
-    path: '/Configs/config.toml', isDir: false, size: DEFAULT_CONFIG_TOML.length, modified: now, favoriteColor: 0,
-    mimeType: 'text/plain; charset=utf-8', inlineText: DEFAULT_CONFIG_TOML,
+    path: '/Configs/config.yml', isDir: false, size: DEFAULT_CONFIG_YAML.length, modified: now, favoriteColor: 0,
+    mimeType: 'text/plain; charset=utf-8', inlineText: DEFAULT_CONFIG_YAML,
     previewImageAssetPath: '/demo-assets/previews/config-card.svg',
   },
   {

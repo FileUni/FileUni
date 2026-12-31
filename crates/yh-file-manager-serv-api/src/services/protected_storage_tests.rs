@@ -49,23 +49,23 @@ fn test_runtime_root() -> PathBuf {
     std::env::temp_dir().join("fileuni-protected-storage-tests")
 }
 
-fn test_core_config_toml() -> &'static str {
-    concat!(
-        "[server]\n",
-        "main_port = 19000\n",
-        "main_ip = \"127.0.0.1\"\n\n",
-        "[branding]\n",
-        "footer_text = \"© 2026 FileUni\"\n",
-        "logo_name = \"FileUni\"\n",
-        "logo_url = \"/favicon.svg\"\n\n",
-        "[memory_allocator]\n",
-        "policy = \"auto\"\n",
-        "profile = \"balanced\"\n\n",
-        "[frontend]\n",
-        "jsdelivr_mirror_base = \"https://cdn.jsdelivr.net\"\n",
-        "default_login_route = \"mod=file-manager&page=files\"\n"
-    )
-}
+fn test_core_config_yaml() -> &'static str {
+        concat!(
+            "server:\n",
+            "  main_port: 19000\n",
+            "  main_ip: 127.0.0.1\n",
+            "branding:\n",
+            "  footer_text: \u{00a9} 2026 FileUni\n",
+            "  logo_name: FileUni\n",
+            "  logo_url: /favicon.svg\n",
+            "memory_allocator:\n",
+            "  policy: auto\n",
+            "  profile: balanced\n",
+            "frontend:\n",
+            "  jsdelivr_mirror_base: https://cdn.jsdelivr.net\n",
+            "  default_login_route: mod=file-manager&page=files\n"
+        )
+    }
 
 fn build_vfs_config(global_mode: &str, temp_root: &Path) -> VfsStorageHubConfig {
     VfsStorageHubConfig {
@@ -342,23 +342,30 @@ async fn ensure_test_config_initialized() {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let temp_root = test_runtime_root();
     let _ = std::fs::create_dir_all(&temp_root);
-    let config_path = temp_root.join("test-config.toml");
-    let vfs_toml = toml::to_string(
+    let config_path = temp_root.join("test-config.yml");
+    let vfs_value = serde_json::to_value(
         &yh_filemanager_vfs_storage_hub::config::VfsStorageHubAppConfig {
             vfs_storage_hub: build_vfs_config("disabled", &temp_root),
         },
     )
     .expect("serialize vfs test config");
     let file_manager_cfg = build_file_manager_config();
-    let file_manager_toml =
-        toml::to_string(&file_manager_cfg).expect("serialize file manager test config");
-    let toml = format!(
-        "{}\n{}\n{}",
-        test_core_config_toml(),
-        vfs_toml,
-        file_manager_toml
-    );
-    std::fs::write(&config_path, toml).expect("write test config");
+    let file_manager_value =
+        serde_json::to_value(&file_manager_cfg).expect("serialize file manager test config");
+    let mut merged = yh_config_infra::format::parse_config_content(
+        test_core_config_yaml(),
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )
+    .expect("parse core config");
+    for value in [vfs_value, file_manager_value] {
+        if let (Some(target), Some(source)) = (merged.as_object_mut(), value.as_object()) {
+            for (key, item) in source {
+                target.insert(key.clone(), item.clone());
+            }
+        }
+    }
+    let yaml = yh_config_infra::format::serialize_yaml(&merged).expect("serialize test config");
+    std::fs::write(&config_path, yaml).expect("write test config");
     yh_config_infra::core_crate_config::init_core_config(
         config_path.to_str().expect("config path"),
     )
@@ -465,9 +472,9 @@ async fn create_test_env(global_mode: &str, user_id: &str) -> TestEnv {
         Arc::clone(&journal_logger),
         Arc::clone(&wal_manager),
         temp_root
-            .join("test-config.toml")
+            .join("test-config.yml")
             .to_str()
-            .unwrap_or("config.toml"),
+            .unwrap_or("config.yml"),
     );
 
     TestEnv {
@@ -509,9 +516,9 @@ async fn rebuild_test_env(env: TestEnv, global_mode: &str) -> TestEnv {
         journal_logger,
         Arc::clone(&wal_manager),
         _temp_root
-            .join("test-config.toml")
+            .join("test-config.yml")
             .to_str()
-            .unwrap_or("config.toml"),
+            .unwrap_or("config.yml"),
     );
 
     TestEnv {

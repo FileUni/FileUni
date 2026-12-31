@@ -4,14 +4,18 @@ use yh_response::error::ErrorCode;
 
 use crate::admin::initialize_runtime;
 
-fn apply_hardware_profile_from_config(toml_content: &str) -> Result<(), String> {
-    let doc: toml::Value = toml::from_str(toml_content).map_err(|error| {
+fn apply_hardware_profile_from_config(content: &str) -> Result<(), String> {
+    let doc = yh_config_infra::format::parse_config_content(
+        content,
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )
+    .map_err(|error| {
         format!("Failed to parse config while applying hardware profile: {error}")
     })?;
     let Some(profile) = doc
         .get("memory_allocator")
         .and_then(|section| section.get("profile"))
-        .and_then(toml::Value::as_str)
+        .and_then(serde_json::Value::as_str)
     else {
         return Ok(());
     };
@@ -51,7 +55,7 @@ fn mask_password(value: &str) -> String {
 
 pub async fn apply_settings_center(
     config_path: &str,
-    toml_content: &str,
+    content: &str,
     admin_password: &str,
 ) -> Result<SettingsCenterApplyResult, SettingsCenterApplyError> {
     let trimmed_password = admin_password.trim();
@@ -62,7 +66,7 @@ pub async fn apply_settings_center(
         });
     }
 
-    match yh_config_aggregator::orchestrator::run_config_test_with_content(toml_content).await {
+    match yh_config_aggregator::orchestrator::run_config_test_with_content(content).await {
         Ok(()) => {}
         Err(errors) => return Err(SettingsCenterApplyError::Validation(errors)),
     }
@@ -81,23 +85,24 @@ pub async fn apply_settings_center(
         });
     }
 
-    if let Err(error) =
-        yh_config_infra::utils::atomic_write_file_with_backup(target_path, toml_content).await
+    let written_path = match yh_config_infra::format::write_yaml_config(target_path, content).await
     {
-        return Err(SettingsCenterApplyError::Failed {
-            code: ErrorCode::ConfigWriteFailed,
-            message: format!("Failed to write config file: {}", error),
-        });
-    }
-
-    yh_config_aggregator::init_all_modules(config_path)
+        Ok(path) => path,
+        Err(error) => {
+            return Err(SettingsCenterApplyError::Failed {
+                code: ErrorCode::ConfigWriteFailed,
+                message: format!("Failed to write config file: {}", error),
+            });
+        }
+    };
+    yh_config_aggregator::init_all_modules(&yh_config_infra::utils::path_to_string(&written_path))
         .await
         .map_err(|error| SettingsCenterApplyError::Failed {
             code: ErrorCode::ConfigReadFailed,
             message: format!("Failed to load config: {}", error),
         })?;
 
-    apply_hardware_profile_from_config(toml_content).map_err(|error| {
+    apply_hardware_profile_from_config(content).map_err(|error| {
         SettingsCenterApplyError::Failed {
             code: ErrorCode::ConfigReadFailed,
             message: error,

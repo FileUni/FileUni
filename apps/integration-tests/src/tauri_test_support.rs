@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 
 use fileuni_lib::apply_settings_center;
 use tempfile::TempDir;
-use toml_edit::{DocumentMut, value};
 
 const TAURI_TEST_ADMIN_PASSWORD: &str = "Admin12345!";
 const TAURI_TEST_WEB_UI_PORT: i64 = 19000;
@@ -44,55 +43,57 @@ pub async fn create_tauri_runtime_fixture_at(runtime_dir: &Path) -> Result<(), S
         ));
     }
 
-    let mut doc: DocumentMut = raw
-        .parse()
-        .map_err(|e| format!("failed to parse example config for tauri fixture: {e}"))?;
+    let mut doc = yh_config_infra::format::parse_config_content(
+        &raw,
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )
+    .map_err(|e| format!("failed to parse example config for tauri fixture: {e}"))?;
 
-    doc["server"]["main_ip"] = value("127.0.0.1");
-    doc["server"]["main_port"] = value(TAURI_TEST_WEB_UI_PORT);
-    doc["database"]["db_type"] = value("sqlite");
-    doc["database"]["sqlite_config"]["database_dsn"] = value(format!(
+    doc["server"]["main_ip"] = serde_json::json!("127.0.0.1");
+    doc["server"]["main_port"] = serde_json::json!(TAURI_TEST_WEB_UI_PORT);
+    doc["database"]["db_type"] = serde_json::json!("sqlite");
+    doc["database"]["sqlite_config"]["database_dsn"] = serde_json::json!(format!(
         "sqlite://{}",
         runtime_dir.join("tauri-launcher.db").to_string_lossy()
     ));
-    doc["fast_kv_storage_hub"]["kv_type"] = value("database");
-    doc["file_manager_webdav"]["enabled"] = value(false);
-    doc["file_manager_sftp"]["enabled"] = value(false);
-    doc["file_manager_ftp"]["enabled"] = value(false);
-    doc["file_manager_s3"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["image"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["video"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["pdf"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["office"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["text"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["model3d"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["media_transcoding"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["media_transcoding"]["video"]["enabled"] = value(false);
-    doc["external_apps"]["enabled"] = value(false);
-    doc["external_apps"]["wopi_enabled"] = value(false);
-    doc["external_apps"]["microsoft_viewer_enabled"] = value(false);
-    doc["external_apps"]["google_viewer_enabled"] = value(false);
-    doc["externalize_net"]["enabled"] = value(false);
-    doc["externalize_net"]["hosting_enabled"] = value(false);
-    doc["externalize_net"]["automation_enabled"] = value(false);
-    doc["externalize_net"]["admin_api_enabled"] = value(false);
-    doc["system"]["temp_dir"] = value("{RUNTIMEDIR}/tmp");
-    doc["extension_manager_v2"]["enabled"] = value(false);
-    doc["extension_manager_v2"]["root_dir"] = value("{RUNTIMEDIR}/plugins");
-    doc["extension_manager_v2"]["temp_dir"] = value("{TEMPDIR}/extension");
-    doc["extension_manager_v2"]["market_request_timeout_sec"] = value(30);
-    doc["extension_manager_v2"]["allow_sideload"] = value(true);
-    doc["extension_manager_v2"]["enable_wasm_runtime"] = value(true);
-    doc["extension_manager_v2"]["enable_process_runtime"] = value(true);
-    doc["extension_manager_v2"]["enable_docker_runtime"] = value(false);
-    doc["extension_manager_v2"]["docker_engine_command"] = value("docker");
+    doc["fast_kv_storage_hub"]["kv_type"] = serde_json::json!("database");
+    doc["file_manager_webdav"]["enabled"] = serde_json::json!(false);
+    doc["file_manager_sftp"]["enabled"] = serde_json::json!(false);
+    doc["file_manager_ftp"]["enabled"] = serde_json::json!(false);
+    doc["file_manager_s3"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["image"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["video"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["pdf"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["office"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["text"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["model3d"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["media_transcoding"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["media_transcoding"]["video"]["enabled"] = serde_json::json!(false);
+    doc["external_apps"]["enabled"] = serde_json::json!(false);
+    doc["external_apps"]["wopi_enabled"] = serde_json::json!(false);
+    doc["external_apps"]["microsoft_viewer_enabled"] = serde_json::json!(false);
+    doc["external_apps"]["google_viewer_enabled"] = serde_json::json!(false);
+    doc["externalize_net"]["enabled"] = serde_json::json!(false);
+    doc["externalize_net"]["hosting_enabled"] = serde_json::json!(false);
+    doc["externalize_net"]["automation_enabled"] = serde_json::json!(false);
+    doc["externalize_net"]["admin_api_enabled"] = serde_json::json!(false);
+    doc["system"]["temp_dir"] = serde_json::json!("{RUNTIMEDIR}/tmp");
+    doc["extension_manager_v2"]["enabled"] = serde_json::json!(false);
+    doc["extension_manager_v2"]["root_dir"] = serde_json::json!("{RUNTIMEDIR}/plugins");
+    doc["extension_manager_v2"]["temp_dir"] = serde_json::json!("{TEMPDIR}/extension");
+    doc["extension_manager_v2"]["market_request_timeout_sec"] = serde_json::json!(30);
+    doc["extension_manager_v2"]["allow_sideload"] = serde_json::json!(true);
+    doc["extension_manager_v2"]["enable_wasm_runtime"] = serde_json::json!(true);
+    doc["extension_manager_v2"]["enable_process_runtime"] = serde_json::json!(true);
+    doc["extension_manager_v2"]["enable_docker_runtime"] = serde_json::json!(false);
+    doc["extension_manager_v2"]["docker_engine_command"] = serde_json::json!("docker");
 
     let runtime_dir_str = runtime_dir.to_string_lossy();
-    let content = doc
-        .to_string()
+    let content = yh_config_infra::format::serialize_yaml(&doc)
+        .map_err(|e| format!("failed to serialize tauri fixture config: {e}"))?
         .replace("{RUNTIMEDIR}", &runtime_dir_str.replace("\\", "/"));
-    let config_path = runtime_dir.join("config.toml");
+    let config_path = runtime_dir.join("config.yml");
     let config_path_str = config_path.to_string_lossy().to_string();
 
     apply_settings_center(&config_path_str, &content, TAURI_TEST_ADMIN_PASSWORD)

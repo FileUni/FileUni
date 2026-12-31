@@ -34,6 +34,7 @@ export interface EditorJumpPosition {
 
 interface ConfigRawEditorProps {
   content: string;
+  format?: "yaml" | "lua" | undefined;
   onChange: (value: string) => void;
   embeddedTemplate?: string | undefined;
   notes: Record<string, ConfigNoteEntry>;
@@ -45,63 +46,58 @@ interface ConfigRawEditorProps {
   isDark?: boolean;
 }
 
+const parseConfigKeyLine = (
+  line: string,
+): { indent: number; key: string; opensBlock: boolean } | null => {
+  const match = line.match(
+    /^(\s*)(?:\[\s*["']([A-Za-z0-9_-]+)["']\s*\]|([A-Za-z0-9_-]+))\s*[:=]\s*(.*)$/,
+  );
+  if (!match) return null;
+  const rest = (match[4] ?? "").trim();
+  return {
+    indent: (match[1] ?? "").length,
+    key: match[2] ?? match[3] ?? "",
+    opensBlock: rest === "" || rest === "{" || rest.startsWith("{"),
+  };
+};
+
 const findLineByPath = (content: string, path: string): number => {
   if (!path) return 1;
   const lines = content.split(/\r?\n/);
-  const parts = path.split(".");
-  const key = parts.pop() || "";
-  const sectionName = parts.join(".");
-
-  let startLine = 0;
-  let endLine = lines.length;
-
-  if (sectionName) {
-    const sectionTarget = `[${sectionName}]`;
-    const sectionTargetArray = `[[${sectionName}]]`;
-    for (let i = 0; i < lines.length; i += 1) {
-      const trimmed = (lines[i] ?? "").trim();
-      if (trimmed === sectionTarget || trimmed === sectionTargetArray) {
-        startLine = i;
-        for (let j = i + 1; j < lines.length; j += 1) {
-          if ((lines[j] ?? "").trim().startsWith("[")) {
-            endLine = j;
-            break;
-          }
-        }
-        break;
-      }
+  const stack: Array<{ indent: number; key: string }> = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const parsed = parseConfigKeyLine(lines[i] ?? "");
+    if (!parsed || !parsed.key) continue;
+    while (
+      stack.length > 0 &&
+      (stack[stack.length - 1]?.indent ?? 0) >= parsed.indent
+    ) {
+      stack.pop();
     }
+    const currentPath = [...stack.map((item) => item.key), parsed.key].join(".");
+    if (currentPath === path) return i + 1;
+    if (parsed.opensBlock) stack.push(parsed);
   }
-
-  const keyRegex = new RegExp(`^\\s*${key}\\s*=`);
-  for (let i = startLine; i < endLine; i += 1) {
-    if (keyRegex.test(lines[i] ?? "")) {
-      return i + 1;
-    }
-  }
-
-  return startLine > 0 ? startLine + 1 : 1;
+  return 1;
 };
 
 const resolveActivePathFromDoc = (doc: Text, lineNumber: number): string => {
   if (lineNumber <= 0 || lineNumber > doc.lines) return "";
-
-  let currentSection = "";
-  for (let i = lineNumber; i >= 1; i -= 1) {
-    const line = doc.line(i).text.trim();
-    if (line.startsWith("[") && line.endsWith("]")) {
-      currentSection = line.slice(1, -1);
-      break;
+  const stack: Array<{ indent: number; key: string }> = [];
+  let activePath = "";
+  for (let i = 1; i <= lineNumber; i += 1) {
+    const parsed = parseConfigKeyLine(doc.line(i).text);
+    if (!parsed || !parsed.key) continue;
+    while (
+      stack.length > 0 &&
+      (stack[stack.length - 1]?.indent ?? 0) >= parsed.indent
+    ) {
+      stack.pop();
     }
+    activePath = [...stack.map((item) => item.key), parsed.key].join(".");
+    if (parsed.opensBlock) stack.push(parsed);
   }
-
-  const currentLine = doc.line(lineNumber).text.trim();
-  const match = currentLine.match(/^([a-zA-Z0-9_-]+)\s*=/);
-  if (match && match[1]) {
-    return currentSection ? `${currentSection}.${match[1]}` : match[1];
-  }
-
-  return currentSection;
+  return activePath;
 };
 
 const getLocalizedNote = (note: ConfigNoteEntry, lang: string) => {
@@ -125,6 +121,7 @@ const getLocalizedNote = (note: ConfigNoteEntry, lang: string) => {
 
 export const ConfigRawEditor: React.FC<ConfigRawEditorProps> = ({
   content,
+  format = "yaml",
   onChange,
   embeddedTemplate,
   notes,
@@ -355,7 +352,7 @@ export const ConfigRawEditor: React.FC<ConfigRawEditorProps> = ({
         <CodeMirrorEditor
           height="clamp(420px, 72vh, 960px)"
           width="100%"
-          language="toml-config"
+          language={format}
           theme={isDark ? "dark" : "light"}
           value={content}
           extensions={editorExtensions}

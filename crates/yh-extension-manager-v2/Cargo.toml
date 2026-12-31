@@ -41,4 +41,3 @@ yh-internal-notify = { path = "../yh-internal-notify" }
 yh-response = { path = "../yh-response" }
 yh-system = { path = "../yh-system" }
 yh-user-center = { path = "../yh-user-center" }
-toml = { workspace = true }

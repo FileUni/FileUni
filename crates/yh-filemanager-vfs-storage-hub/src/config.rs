@@ -2304,13 +2304,13 @@ pub struct VfsStorageHubConfig {
     #[config(
         desc_zh = "存储连接器配置列表，定义所有可用的存储后端",
         desc_en = "Storage connector configuration list, defines all available storage backends",
-        example = "[{ name = \"local-fs\", driver = \"fs\", root = \"{RUNTIMEDIR}/vfs\", enable = true, options = {} }]"
+        example = "[{\"name\": \"local-fs\", \"driver\": \"fs\", \"root\": \"{RUNTIMEDIR}/vfs\", \"enable\": true, \"options\": {}}]"
     )]
     pub connectors: Option<Vec<VfsConnectorConfig>>,
     #[config(
         desc_zh = "存储池配置列表，定义可用的存储池",
         desc_en = "Storage pool configuration list, defines available storage pools",
-        example = "[{ name = \"default-pool\", primary_connector = \"local-fs\", backup_connector = \"local-fs\", enable_write_cache = false, enable = true, options = {} }]"
+        example = "[{\"name\": \"default-pool\", \"primary_connector\": \"local-fs\", \"backup_connector\": \"local-fs\", \"enable_write_cache\": false, \"enable\": true, \"options\": {}}]"
     )]
     pub pools: Option<Vec<VfsPoolConfig>>,
     #[config(

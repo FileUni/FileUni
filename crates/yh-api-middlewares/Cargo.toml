@@ -15,8 +15,6 @@ anyhow = "1.0"
 base64 = "0.22"
 jsonwebtoken = { version = "10.2", features = ["rust_crypto"] }
 tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "fs"] }
-toml = { workspace = true }
-toml_edit = "0.22"
 tower = "0.5.3"
 tower-http = { version = "0.6.8", features = ["cors", "fs", "trace"] }
 yh-console-log = { path = "../yh-console-log" }

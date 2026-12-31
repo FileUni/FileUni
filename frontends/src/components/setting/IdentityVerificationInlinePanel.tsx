@@ -8,7 +8,7 @@ import {
   isRecord,
   type ConfigObject,
 } from "@/lib/configObject";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 
 type Draft = {
@@ -37,7 +37,7 @@ type Draft = {
 };
 
 type Props = {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
 };
@@ -83,8 +83,8 @@ const toNumberString = (value: unknown, fallback: string): string => {
   return typeof value === "number" ? String(value) : fallback;
 };
 
-const parseDraft = (source: string, tomlAdapter: TomlAdapter): Draft => {
-  const parsed = tomlAdapter.parse(source);
+const parseDraft = (source: string, configAdapter: ConfigAdapter): Draft => {
+  const parsed = configAdapter.parse(source);
   const root = asRecord(parsed);
   const userCenter = asRecord(root["user_center"]);
   const outbound = asRecord(root["outbound_pusher"]);
@@ -175,10 +175,10 @@ const parseDraft = (source: string, tomlAdapter: TomlAdapter): Draft => {
 
 const applyDraft = (
   source: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
   draft: Draft,
 ): string => {
-  const parsed = tomlAdapter.parse(source);
+  const parsed = configAdapter.parse(source);
   const root = asRecord(parsed);
   const userCenter = ensureRecord(root, "user_center");
   const outbound = ensureRecord(root, "outbound_pusher");
@@ -210,7 +210,7 @@ const applyDraft = (
   smsWebhook["signature_header"] = draft.smsSignatureHeader;
   smsWebhook["signature_secret"] = draft.smsSignatureSecret;
 
-  return tomlAdapter.stringify(root);
+  return configAdapter.stringify(root);
 };
 
 const Section: React.FC<{
@@ -265,7 +265,7 @@ const Label: React.FC<{ text: string; isDark: boolean }> = ({ text, isDark }) =>
 };
 
 export const IdentityVerificationInlinePanel: React.FC<Props> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -273,12 +273,12 @@ export const IdentityVerificationInlinePanel: React.FC<Props> = ({
   const isDark = useResolvedTheme() === "dark";
 
   const createDraft = useCallback(
-    (source: string) => parseDraft(source, tomlAdapter),
-    [tomlAdapter],
+    (source: string) => parseDraft(source, configAdapter),
+    [configAdapter],
   );
   const buildContent = useCallback(
-    (source: string, draft: Draft) => applyDraft(source, tomlAdapter, draft),
-    [tomlAdapter],
+    (source: string, draft: Draft) => applyDraft(source, configAdapter, draft),
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<Draft>({
     content,

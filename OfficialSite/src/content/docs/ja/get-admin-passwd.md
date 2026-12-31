@@ -39,7 +39,7 @@ fileuni --runtime-dir /srv/fileuni reset-admin --user admin --password admin888
 以下の項目を確認してください：
 
 - `-R/--runtime-dir` で渡したランタイムディレクトリが正しい
-- `config.toml` 内のデータベース接続が対象デプロイを指している
+- `config.yml` 内のデータベース接続が対象デプロイを指している
 
 ### ランタイムディレクトリがわからない
 

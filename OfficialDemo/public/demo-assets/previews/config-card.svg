@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="none">
   <rect width="1280" height="800" rx="32" fill="#111827"/>
   <rect x="72" y="72" width="1136" height="656" rx="24" fill="#020617" stroke="#334155" stroke-width="2"/>
-  <text x="120" y="168" fill="#F8FAFC" font-size="54" font-family="Arial, sans-serif" font-weight="700">config.toml</text>
+  <text x="120" y="168" fill="#F8FAFC" font-size="54" font-family="Arial, sans-serif" font-weight="700">config.yml</text>
   <text x="120" y="238" fill="#94A3B8" font-size="28" font-family="Arial, sans-serif">Demo configuration draft preview</text>
   <text x="120" y="340" fill="#38BDF8" font-size="28" font-family="monospace">[server]</text>
   <text x="120" y="392" fill="#E2E8F0" font-size="28" font-family="monospace">main_port = 19000</text>

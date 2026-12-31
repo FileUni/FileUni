@@ -21,4 +21,3 @@ utoipa = { version = "5.4.0", features = ["chrono", "uuid"] }
 
 [dev-dependencies]
 sea-orm = "1.1.19"
-toml = { workspace = true }

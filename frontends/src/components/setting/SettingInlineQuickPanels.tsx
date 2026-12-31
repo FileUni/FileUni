@@ -13,7 +13,7 @@ import {
   isRecord,
   type ConfigObject,
 } from "@/lib/configObject";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { PerformanceProfilePickerModal } from "./PerformanceProfilePickerModal";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 import {
@@ -38,7 +38,7 @@ import {
 } from "./ConfigQuickSettingsModal";
 
 interface BaseProps {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   runtimeOs?: string | undefined;
@@ -397,18 +397,18 @@ const applyFeatureToggleStateToConfig = (
 };
 
 const useDraft = ({
-  tomlAdapter,
+  configAdapter,
   content,
   runtimeOs,
   systemHardware,
 }: Pick<
   BaseProps,
-  "tomlAdapter" | "content" | "runtimeOs" | "systemHardware"
+  "configAdapter" | "content" | "runtimeOs" | "systemHardware"
 >) => {
   const fallbackPolicy = recommendedAllocatorPolicyForRuntime(runtimeOs);
   const parsed = useMemo(
-    () => parseConfig(content, tomlAdapter.parse),
-    [content, tomlAdapter],
+    () => parseConfig(content, configAdapter.parse),
+    [content, configAdapter],
   );
   const suggestedTemplate = useMemo(
     () =>
@@ -429,18 +429,18 @@ const useDraft = ({
 
 const buildFriendlyDraftFromContent = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
   fallbackPolicy: FriendlyDraft["allocatorPolicy"],
   suggestedTemplate?: ReturnType<typeof parsePerformanceTemplateId>,
 ): FriendlyDraft => {
-  const parsed = parseConfig(content, tomlAdapter.parse);
+  const parsed = parseConfig(content, configAdapter.parse);
   return parsed.value
     ? buildDraftFromConfig(parsed.value, fallbackPolicy, suggestedTemplate)
     : { ...defaultDraft, allocatorPolicy: fallbackPolicy };
 };
 
 export const PerformanceInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -449,7 +449,7 @@ export const PerformanceInlinePanel: React.FC<BaseProps> = ({
   const { t } = useTranslation();
   const isDark = useResolvedTheme() === "dark";
   const { fallbackPolicy, parsed } = useDraft({
-    tomlAdapter,
+    configAdapter,
     content,
     runtimeOs,
     systemHardware,
@@ -492,7 +492,7 @@ export const PerformanceInlinePanel: React.FC<BaseProps> = ({
         loadProfile: selectedLoadProfile,
       } as FriendlyDraft,
     );
-    onContentChange(tomlAdapter.stringify(next));
+    onContentChange(configAdapter.stringify(next));
   };
 
   const applyTemplate = () => {
@@ -521,7 +521,7 @@ export const PerformanceInlinePanel: React.FC<BaseProps> = ({
       featureToggles,
       templateDraft,
     );
-    onContentChange(tomlAdapter.stringify(withFeatures));
+    onContentChange(configAdapter.stringify(withFeatures));
     setSelectedTier(null);
   };
 
@@ -720,7 +720,7 @@ export const PerformanceInlinePanel: React.FC<BaseProps> = ({
     if (!editingParam.path.includes("*")) {
       applyNestedConfigValue(cfg, parts, editingValue);
     }
-    onContentChange(tomlAdapter.stringify(cfg));
+    onContentChange(configAdapter.stringify(cfg));
     closeParamEditor();
   };
 
@@ -1701,7 +1701,7 @@ export const PerformanceInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const DatabaseInlinePanel: React.FC<DatabasePanelProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -1714,24 +1714,24 @@ export const DatabaseInlinePanel: React.FC<DatabasePanelProps> = ({
   const fallbackPolicy = recommendedAllocatorPolicyForRuntime(runtimeOs);
   const createDraft = useCallback(
     (source: string) => {
-      return buildFriendlyDraftFromContent(source, tomlAdapter, fallbackPolicy);
+      return buildFriendlyDraftFromContent(source, configAdapter, fallbackPolicy);
     },
-    [fallbackPolicy, tomlAdapter],
+    [fallbackPolicy, configAdapter],
   );
   const buildContent = useCallback(
     (source: string, nextDraft: FriendlyDraft) => {
-      const parsed = parseConfig(source, tomlAdapter.parse);
+      const parsed = parseConfig(source, configAdapter.parse);
       if (!parsed.value) {
         return source;
       }
       const normalized = { ...nextDraft };
       normalized.postgresDsn = buildPostgresDsn(normalized);
       normalized.sqliteDsn = buildSqliteDsn(normalized.sqlitePath);
-      return tomlAdapter.stringify(
+      return configAdapter.stringify(
         applyDraftToConfig(parsed.value, normalized, fallbackPolicy),
       );
     },
-    [fallbackPolicy, tomlAdapter],
+    [fallbackPolicy, configAdapter],
   );
   const { draft: local, setDraft: setLocalDraft } =
     useConfigDraftBinding<FriendlyDraft>({
@@ -1908,7 +1908,7 @@ export const DatabaseInlinePanel: React.FC<DatabasePanelProps> = ({
 };
 
 export const CacheInlinePanel: React.FC<CachePanelProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -1919,13 +1919,13 @@ export const CacheInlinePanel: React.FC<CachePanelProps> = ({
   const fallbackPolicy = recommendedAllocatorPolicyForRuntime(runtimeOs);
   const createDraft = useCallback(
     (source: string) => {
-      return buildFriendlyDraftFromContent(source, tomlAdapter, fallbackPolicy);
+      return buildFriendlyDraftFromContent(source, configAdapter, fallbackPolicy);
     },
-    [fallbackPolicy, tomlAdapter],
+    [fallbackPolicy, configAdapter],
   );
   const buildContent = useCallback(
     (source: string, nextDraft: FriendlyDraft) => {
-      const parsed = parseConfig(source, tomlAdapter.parse);
+      const parsed = parseConfig(source, configAdapter.parse);
       if (!parsed.value) {
         return source;
       }
@@ -1933,11 +1933,11 @@ export const CacheInlinePanel: React.FC<CachePanelProps> = ({
         ...nextDraft,
         cacheRedisUrl: buildRedisUrl(nextDraft),
       };
-      return tomlAdapter.stringify(
+      return configAdapter.stringify(
         applyDraftToConfig(parsed.value, normalized, fallbackPolicy),
       );
     },
-    [fallbackPolicy, tomlAdapter],
+    [fallbackPolicy, configAdapter],
   );
   const { draft: local, setDraft: setLocalDraft } =
     useConfigDraftBinding<FriendlyDraft>({

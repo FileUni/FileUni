@@ -1,6 +1,6 @@
 import { ensureRecord, isRecord, type ConfigObject } from "@/lib/configObject";
 
-type TomlAdapter = {
+type ConfigAdapter = {
   parse: (source: string) => unknown;
   stringify: (value: unknown) => string;
 };
@@ -70,10 +70,10 @@ const assignIfChanged = (
 
 export const normalizeSystemConfigRequiredSections = (
   source: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
 ): NormalizedContent => {
   try {
-    const parsed = tomlAdapter.parse(source);
+    const parsed = configAdapter.parse(source);
     if (!isRecord(parsed)) {
       return { content: source, changed: false };
     }
@@ -310,7 +310,7 @@ export const normalizeSystemConfigRequiredSections = (
       return { content: source, changed: false };
     }
     return {
-      content: tomlAdapter.stringify(root),
+      content: configAdapter.stringify(root),
       changed: true,
     };
   } catch {

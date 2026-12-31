@@ -26,7 +26,6 @@ once_cell = "1.19"
 utoipa = "5.4"
 walkdir = "2.5"
 glob = "0.3"
-toml_edit = "0.22"
 
 
 yh-rust-crypto = { path = "../yh-rust-crypto" }

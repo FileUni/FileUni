@@ -13,11 +13,11 @@ FileUni uses a single runtime directory for configuration, database, cache, and 
 ./fileuni --runtime-dir ./runtime
 ```
 
-The fixed configuration file path is `{runtime-dir}/config.toml`. If it is missing, FileUni creates an example config on first startup.
+The fixed configuration file path is `{runtime-dir}/config.yml`. If it is missing, FileUni creates an example config on first startup.
 
 ## Configuration source
 
-Runtime values come from `config.toml`, not environment variables. Storage locations required by the VFS configuration are declared in that file.
+Runtime values come from `config.yml`, not environment variables. Storage locations required by the VFS configuration are declared in that file.
 
 ## Backup note
 

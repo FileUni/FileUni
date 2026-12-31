@@ -22,7 +22,7 @@ use zip::ZipArchive;
 pub const FILEUNI_PLUGIN_MARKET_BASE_URL: &str = "https://fileuni.com/plugins.json";
 
 pub const PLUGIN_MANIFEST_FILE_NAME: &str = "plugin.json";
-pub const PLUGIN_DEFAULT_CONFIG_FILE_NAME: &str = "config.toml";
+pub const PLUGIN_DEFAULT_CONFIG_FILE_NAME: &str = "config.yml";
 
 pub const INSTALL_STATUS_PENDING: &str = "pending";
 pub const INSTALL_STATUS_INSTALLED: &str = "installed";

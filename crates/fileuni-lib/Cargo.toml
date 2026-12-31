@@ -84,8 +84,6 @@ mime_guess = "2"
 
 
 base64 = "0.22"
-toml = { workspace = true }
-toml_edit = "0.22.22"
 
 [features]
 default = []

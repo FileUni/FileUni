@@ -1,7 +1,6 @@
 import type { Extension } from '@codemirror/state';
-import { LanguageDescription, StreamLanguage } from '@codemirror/language';
+import { LanguageDescription } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
-import { toml as tomlMode } from '@codemirror/legacy-modes/mode/toml';
 
 const languageCache = new Map<string, Promise<Extension[]>>();
 
@@ -58,9 +57,6 @@ const getStaticLanguageExtensions = (language: string): Extension[] | null => {
   const normalized = normalizeLanguage(language);
   if (normalized === 'plaintext') {
     return [];
-  }
-  if (normalized === 'toml-config' || normalized === 'toml') {
-    return [StreamLanguage.define(tomlMode)];
   }
   return null;
 };

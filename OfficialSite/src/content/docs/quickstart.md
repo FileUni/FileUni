@@ -30,7 +30,7 @@ The current project now uses a single runtime directory:
 The fixed configuration file path is:
 
 ```text
-{runtime-dir}/config.toml
+{runtime-dir}/config.yml
 ```
 
 Example runtime layout:
@@ -43,7 +43,7 @@ For service installation, use an absolute runtime directory instead of a relativ
 
 ## 3. Prepare the Services Referenced by Your Config
 
-FileUni does not use environment variables as a configuration source. Runtime values must come from `config.toml`.
+FileUni does not use environment variables as a configuration source. Runtime values must come from `config.yml`.
 
 In the current project, deployment usually means preparing the backing services referenced by that file, especially:
 
@@ -51,7 +51,7 @@ In the current project, deployment usually means preparing the backing services 
 - A KV service connection
 - Storage locations required by the VFS configuration
 
-If `{runtime-dir}/config.toml` is missing, FileUni creates an example config automatically during the first startup and initializes the runtime directory.
+If `{runtime-dir}/config.yml` is missing, FileUni creates an example config automatically during the first startup and initializes the runtime directory.
 
 If the database does not already contain `yh_users`, startup also creates the default administrator account `admin/admin888`.
 
@@ -104,3 +104,5 @@ Depending on your configuration, S3, FTP, and SFTP endpoints may also be enabled
 - [Features](/#features)
 - [Access and File Operations](../file-management)
 - [Install as Service](../install-service)
+
+FileUni supports `config.yml`, `config.yaml`, and `config.lua` (Lua files use `return { ... }`). Keep exactly one of them in the runtime directory; if more than one exists, startup fails and asks you to delete the extras. The default generated file is `config.yml`. `config.toml` is no longer supported; convert it to `config.yml` manually. When the current file is Lua and you save from the online editor, the `.lua` file is renamed to `.lua.backup` (overwriting any existing backup) and a same-named `.yml` file is generated.

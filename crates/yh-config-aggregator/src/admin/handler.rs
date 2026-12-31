@@ -76,88 +76,6 @@ pub async fn update_config(
         ));
     }
 
-    fn json_to_toml_item(j: &serde_json::Value) -> Result<toml_edit::Item, String> {
-        use toml_edit::{Array, Item, Table, Value};
-        Ok(match j {
-            serde_json::Value::Null => {
-                return Err("null is not allowed for config update".to_string());
-            }
-            serde_json::Value::Bool(v) => toml_edit::value(*v),
-            serde_json::Value::Number(n) => {
-                if let Some(i) = n.as_i64() {
-                    toml_edit::value(i)
-                } else if let Some(u) = n.as_u64() {
-                    if u <= i64::MAX as u64 {
-                        toml_edit::value(u as i64)
-                    } else {
-                        return Err("number too large".to_string());
-                    }
-                } else if let Some(f) = n.as_f64() {
-                    toml_edit::value(f)
-                } else {
-                    return Err("invalid number".to_string());
-                }
-            }
-            serde_json::Value::String(s) => toml_edit::value(s.as_str()),
-            serde_json::Value::Array(arr) => {
-                let mut a = Array::new();
-                for v in arr {
-                    let item = json_to_toml_item(v)?;
-                    let val = item
-                        .as_value()
-                        .cloned()
-                        .ok_or_else(|| "array element must be TOML value".to_string())?;
-                    a.push(val);
-                }
-                Item::Value(Value::Array(a))
-            }
-            serde_json::Value::Object(map) => {
-
-                let mut t = Table::new();
-                for (k, v) in map {
-                    let item = json_to_toml_item(v)?;
-                    t.insert(k.as_str(), item);
-                }
-                Item::Table(t)
-            }
-        })
-    }
-
-    fn set_doc_value(
-        doc: &mut toml_edit::DocumentMut,
-        dotted_key: &str,
-        item: toml_edit::Item,
-    ) -> Result<(), String> {
-        let parts: Vec<&str> = dotted_key
-            .split('.')
-            .filter(|s| !s.trim().is_empty())
-            .collect();
-        if parts.is_empty() {
-            return Err("empty key".to_string());
-        }
-        let mut current = doc.as_table_mut();
-        for part in &parts[..parts.len() - 1] {
-            if !current.contains_key(part) {
-                current.insert(part, toml_edit::Item::Table(toml_edit::Table::new()));
-            }
-            let entry = current
-                .get_mut(part)
-                .ok_or_else(|| format!("missing section part: {}", part))?;
-            if entry.is_none() {
-                *entry = toml_edit::Item::Table(toml_edit::Table::new());
-            }
-            if !entry.is_table() {
-                return Err(format!("path conflict at '{}' (expected table)", part));
-            }
-            current = entry
-                .as_table_mut()
-                .ok_or_else(|| format!("failed to access nested table for '{}'", part))?;
-        }
-        let field = parts[parts.len() - 1];
-        current.insert(field, item);
-        Ok(())
-    }
-
     let body = _body;
     if body.keys.is_empty() {
         return Err(AppError::new(
@@ -175,8 +93,19 @@ pub async fn update_config(
         crate::get_core_config_manager(),
         "config_aggregator"
     );
-    let config_path = core_mgr.inner.get_config_path();
-    let current = tokio::fs::read_to_string(config_path).await.map_err(|e| {
+    let resolved =
+        yh_config_infra::format::resolve_config_path(std::path::Path::new(
+            core_mgr.inner.get_config_path(),
+        ))
+        .map_err(|e| {
+            AppError::new(
+                ErrorCode::BadRequest,
+                e,
+                ctx.request_id.clone(),
+                ctx.client_ip.clone(),
+            )
+        })?;
+    let current = tokio::fs::read_to_string(&resolved).await.map_err(|e| {
         AppError::new(
             ErrorCode::ConfigReadFailed,
             e.to_string(),
@@ -184,38 +113,60 @@ pub async fn update_config(
             ctx.client_ip.clone(),
         )
     })?;
-    let mut doc = current.parse::<toml_edit::DocumentMut>().map_err(|e| {
+    let format = yh_config_infra::format::ConfigFormat::from_path(&resolved).ok_or_else(|| {
         AppError::new(
             ErrorCode::BadRequest,
-            format!("TOML parse failed: {}", e),
+            format!("Unsupported config file format: {}", resolved.display()),
             ctx.request_id.clone(),
             ctx.client_ip.clone(),
         )
     })?;
-
-    let item = json_to_toml_item(&body.value).map_err(|e| {
-        AppError::new(
-            ErrorCode::BadRequest,
-            format!("Value conversion failed: {}", e),
-            ctx.request_id.clone(),
-            ctx.client_ip.clone(),
-        )
-    })?;
-    for k in &body.keys {
-        set_doc_value(&mut doc, k, item.clone()).map_err(|e| {
+    let mut root =
+        yh_config_infra::format::parse_config_content(&current, format).map_err(|e| {
             AppError::new(
                 ErrorCode::BadRequest,
-                format!("Update key '{}' failed: {}", k, e),
+                e,
                 ctx.request_id.clone(),
                 ctx.client_ip.clone(),
             )
         })?;
+    for key in &body.keys {
+        let keys: Vec<String> = key
+            .split('.')
+            .filter(|part| !part.trim().is_empty())
+            .map(|part| part.to_string())
+            .collect();
+        yh_config_infra::format::set_value_at_path(&mut root, &keys, body.value.clone())
+            .map_err(|e| {
+                AppError::new(
+                    ErrorCode::BadRequest,
+                    format!("Update key '{}' failed: {}", key, e),
+                    ctx.request_id.clone(),
+                    ctx.client_ip.clone(),
+                )
+            })?;
     }
-    let updated = doc.to_string();
-    match reload_manager.save_config(&updated).await {
-        Ok(_) => Ok(Json(Resp::ok_empty(ctx.request_id, ctx.client_ip)).into_response()),
+    let updated = yh_config_infra::format::serialize_yaml(&root).map_err(|e| {
+        AppError::new(
+            ErrorCode::BadRequest,
+            e,
+            ctx.request_id.clone(),
+            ctx.client_ip.clone(),
+        )
+    })?;
+    match reload_manager
+        .save_config_format(&updated, yh_config_infra::format::ConfigFormat::Yaml)
+        .await
+    {
+        Ok(written) => {
+            let data = ConfigSaveResponse {
+                message: "Configuration updated successfully".to_string(),
+                config_path: written,
+                format: "yaml".to_string(),
+            };
+            Ok(Json(Resp::ok_with_data(ctx.request_id, ctx.client_ip, data)).into_response())
+        }
         Err(e) => {
-
             match crate::orchestrator::run_config_test_with_content(&updated).await {
                 Err(errors) => Ok((
                     StatusCode::BAD_REQUEST,
@@ -239,17 +190,38 @@ pub async fn update_config(
     }
 }
 
+fn parse_request_format(
+    format: &Option<String>,
+    ctx: &RequestContext,
+) -> Result<yh_config_infra::format::ConfigFormat, AppError> {
+    match format {
+        None => Ok(yh_config_infra::format::ConfigFormat::Yaml),
+        Some(name) => yh_config_infra::format::ConfigFormat::from_name(name).ok_or_else(|| {
+            AppError::new(
+                ErrorCode::BadRequest,
+                format!(
+                    "Unsupported config format '{}'. Only yaml and lua are supported.",
+                    name
+                ),
+                ctx.request_id.clone(),
+                ctx.client_ip.clone(),
+            )
+        }),
+    }
+}
+
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct ConfigRawResponse {
-
     pub config_path: String,
-
-    pub toml_content: String,
+    pub content: String,
+    pub format: String,
+    pub yaml_content: String,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateConfigRawReq {
-    pub toml_content: String,
+    pub content: String,
+    pub format: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
@@ -276,8 +248,9 @@ pub struct ConfigTestResponse {
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct ConfigSaveResponse {
-
     pub message: String,
+    pub config_path: String,
+    pub format: String,
 }
 
 pub use yh_config_infra::traits::ConfigMetadata;
@@ -335,8 +308,8 @@ pub async fn get_config_notes(
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct ConfigOpReq {
-
-    pub toml_content: String,
+    pub content: String,
+    pub format: Option<String>,
 }
 
 
@@ -363,7 +336,8 @@ pub async fn config_test(
             ctx.client_ip,
         ));
     }
-    match crate::orchestrator::run_config_test_with_content(&body.toml_content).await {
+    let format = parse_request_format(&body.format, &ctx)?;
+    match crate::orchestrator::run_config_test_with_content_format(&body.content, format).await {
         Ok(_) => {
             let data = ConfigTestResponse {
                 message: "Configuration test passed".to_string(),
@@ -411,17 +385,20 @@ pub async fn config_save(
         crate::orchestrator::get_config_save_manager(),
         "config_aggregator"
     );
-    match manager.save_config(&body.toml_content).await {
-        Ok(_) => {
+    let format = parse_request_format(&body.format, &ctx)?;
+    match manager.save_config_format(&body.content, format).await {
+        Ok(written) => {
             let data = ConfigSaveResponse {
                 message: "Configuration saved successfully. Restart the backend to apply changes."
                     .to_string(),
+                config_path: written,
+                format: "yaml".to_string(),
             };
             Ok(Json(Resp::ok_with_data(ctx.request_id, ctx.client_ip, data)).into_response())
         }
         Err(e) => {
 
-            match crate::orchestrator::run_config_test_with_content(&body.toml_content).await {
+            match crate::orchestrator::run_config_test_with_content_format(&body.content, format).await {
                 Err(errors) => Ok((
                     StatusCode::BAD_REQUEST,
                     Json(Resp::err_with_data(
@@ -557,19 +534,63 @@ pub async fn get_config_raw(
         crate::get_core_config_manager(),
         "config_aggregator"
     );
-    match tokio::fs::read_to_string(manager.inner.get_config_path()).await {
+    let resolved = yh_config_infra::format::resolve_config_path(std::path::Path::new(
+        manager.inner.get_config_path(),
+    ))
+    .map_err(|e| {
+        AppError::new(
+            ErrorCode::BadRequest,
+            e,
+            ctx.request_id.clone(),
+            ctx.client_ip.clone(),
+        )
+    })?;
+    match tokio::fs::read_to_string(&resolved).await {
         Ok(content) => {
-            let raw_path = manager.inner.get_config_path();
-            let abs_path = match std::fs::canonicalize(raw_path) {
-                Ok(p) => p,
+            let abs_path = match std::fs::canonicalize(&resolved) {
+                Ok(path) => path,
                 Err(_) => match std::env::current_dir() {
-                    Ok(dir) => dir.join(raw_path),
-                    Err(_) => std::path::PathBuf::from(raw_path),
+                    Ok(dir) => dir.join(&resolved),
+                    Err(_) => resolved.clone(),
                 },
+            };
+            let format = yh_config_infra::format::ConfigFormat::from_path(&resolved)
+                .ok_or_else(|| {
+                    AppError::new(
+                        ErrorCode::BadRequest,
+                        format!("Unsupported config file format: {}", resolved.display()),
+                        ctx.request_id.clone(),
+                        ctx.client_ip.clone(),
+                    )
+                })?;
+            let yaml_content = if format == yh_config_infra::format::ConfigFormat::Yaml {
+                content.clone()
+            } else {
+                let value =
+                    yh_config_infra::format::parse_config_content(&content, format).map_err(
+                        |e| {
+                            AppError::new(
+                                ErrorCode::BadRequest,
+                                e,
+                                ctx.request_id.clone(),
+                                ctx.client_ip.clone(),
+                            )
+                        },
+                    )?;
+                yh_config_infra::format::serialize_yaml(&value).map_err(|e| {
+                    AppError::new(
+                        ErrorCode::BadRequest,
+                        e,
+                        ctx.request_id.clone(),
+                        ctx.client_ip.clone(),
+                    )
+                })?
             };
             let resp = ConfigRawResponse {
                 config_path: yh_config_infra::utils::path_to_string(&abs_path),
-                toml_content: content,
+                content,
+                format: format.name().to_string(),
+                yaml_content,
             };
             Ok(Json(Resp::ok_with_data(ctx.request_id, ctx.client_ip, resp)).into_response())
         }
@@ -609,13 +630,21 @@ pub async fn update_config_raw(
         crate::get_core_config_manager(),
         "config_aggregator"
     );
+    let format = parse_request_format(&body.format, &ctx)?;
     let service = crate::admin::service::ConfigAdminService::new(manager.inner.get_config_path());
-    match service.update_config_raw(&body.toml_content).await {
-        Ok(_) => Ok((
-            StatusCode::OK,
-            Json(Resp::ok_empty(ctx.request_id, ctx.client_ip)),
-        )
-            .into_response()),
+    match service.update_config_raw(&body.content, format).await {
+        Ok(written) => {
+            let data = ConfigSaveResponse {
+                message: "Configuration updated successfully".to_string(),
+                config_path: yh_config_infra::utils::path_to_string(&written),
+                format: "yaml".to_string(),
+            };
+            Ok((
+                StatusCode::OK,
+                Json(Resp::ok_with_data(ctx.request_id, ctx.client_ip, data)),
+            )
+                .into_response())
+        }
         Err(e) => Err(AppError::new(
             ErrorCode::ConfigWriteFailed,
             e,

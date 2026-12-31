@@ -704,14 +704,14 @@ mod tests {
         if get_captcha_code_config_manager().is_none() {
             let tmp_dir = std::env::temp_dir();
             let config_path = tmp_dir
-                .join("captcha_turnstile_test.toml")
+                .join("captcha_turnstile_test.yml")
                 .to_string_lossy()
                 .to_string();
-            let toml_str = format!(
-                "[captcha_code]\nsecret_key=\"turnstile-test-secret-key-at-least-32-bytes\"\ncaptcha_provider=\"turnstile\"\n[captcha_code.cf_turnstile]\nsite_key=\"test-site-key\"\nsecret_key=\"test-secret-key\"\nverify_url=\"{}\"\n",
+            let yaml_str = format!(
+                "captcha_code:\n  secret_key: turnstile-test-secret-key-at-least-32-bytes\n  captcha_provider: turnstile\n  cf_turnstile:\n    site_key: test-site-key\n    secret_key: test-secret-key\n    verify_url: \"{}\"\n",
                 verify_url
             );
-            let _ = std::fs::write(&config_path, toml_str);
+            let _ = std::fs::write(&config_path, yaml_str);
             let _ = init_captcha_code_config(&config_path).await;
         }
         if let Some(manager) = get_captcha_code_config_manager() {

@@ -30,7 +30,7 @@ FileUni 目前主要有两个入口：
 固定配置文件位置为：
 
 ```text
-{runtime-dir}/config.toml
+{runtime-dir}/config.yml
 ```
 
 示例运行目录结构：
@@ -41,9 +41,9 @@ FileUni 目前主要有两个入口：
 
 如果后续要安装成系统服务，请把运行目录改成绝对路径。
 
-## 3. 准备 `config.toml` 里引用的依赖服务
+## 3. 准备 `config.yml` 里引用的依赖服务
 
-FileUni 不允许把环境变量作为配置来源，运行参数都必须来自 `config.toml`。
+FileUni 不允许把环境变量作为配置来源，运行参数都必须来自 `config.yml`。
 
 按当前项目的实现，部署时通常需要先准备好该文件里引用的依赖，尤其是：
 
@@ -51,7 +51,7 @@ FileUni 不允许把环境变量作为配置来源，运行参数都必须来自
 - KV 服务连接
 - VFS 所需的存储路径
 
-如果 `{runtime-dir}/config.toml` 不存在，FileUni 会在首次启动时自动写入 example config 并完成数据库初始化。
+如果 `{runtime-dir}/config.yml` 不存在，FileUni 会在首次启动时自动写入 example config 并完成数据库初始化。
 
 如果数据库中原本不存在 `yh_users` 表，初始化时会自动创建默认管理员 `admin/admin888`。
 
@@ -104,3 +104,5 @@ http://localhost:19000/
 - [功能特性](/zh-CN/#features)
 - [访问方式与文件操作](../file-management)
 - [安装为系统服务](../install-service)
+
+FileUni 支持 `config.yml`、`config.yaml` 和 `config.lua`（Lua 文件使用 `return { ... }`）。运行目录里只能保留其中一个；同时存在多个时启动会报错，请删掉多余的。默认生成 `config.yml`。`config.toml` 已不支持，请手动转成 `config.yml`。当前文件是 Lua 时，在线编辑保存会把 `.lua` 文件重命名为 `.lua.backup`（已有的备份会被覆盖），并生成同名 `.yml` 文件。

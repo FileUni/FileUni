@@ -18,7 +18,7 @@ import {
   type ConnectorDraft,
   type PolicyDraft,
   type PoolDraft,
-  type TomlAdapter,
+  type ConfigAdapter,
   type VfsDriver,
   normalizeOptionsForDriver,
 } from "./vfsStorageDraftShared";
@@ -38,7 +38,7 @@ type ViewMode = "main" | "advanced";
 export interface VfsStorageConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   mode?: "modal" | "panel";
@@ -52,7 +52,7 @@ export interface VfsStorageConfigModalProps {
 export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
   isOpen,
   onClose,
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   mode = "modal",
@@ -87,7 +87,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setValidationErrors([]);
-    const parsed = parseVfsStorageDraftFromContent(content, tomlAdapter);
+    const parsed = parseVfsStorageDraftFromContent(content, configAdapter);
     setConnectors(parsed.connectors);
     setPools(parsed.pools);
     setDefaultPool(parsed.defaultPool);
@@ -97,7 +97,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
     setError(parsed.error);
     setView("main");
     setTab("pools");
-  }, [content, isOpen, tomlAdapter]);
+  }, [content, isOpen, configAdapter]);
 
   const connectorNames = useMemo(() => {
     return connectors.map((c) => c.name.trim()).filter((v) => v.length > 0);
@@ -153,7 +153,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
 
     const result = applyVfsDraftToContent({
       content,
-      tomlAdapter,
+      configAdapter,
       connectors,
       pools,
       defaultPool,
@@ -192,7 +192,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
     policies,
     pools,
     t,
-    tomlAdapter,
+    configAdapter,
   ]);
 
   const resetToLocalDefaults = useCallback(() => {

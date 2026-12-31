@@ -7,7 +7,7 @@ import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { deepClone, ensureRecord, isRecord } from "@/lib/configObject";
 import { useToastStore } from "@/stores/toast";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import {
   SharedFfmpegField,
   type DiagnoseExternalTools,
@@ -90,10 +90,10 @@ const asNumberString = (value: unknown, fallback: string) =>
 
 export const parseMediaTranscodingDraft = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
 ): MediaTranscodingDraft => {
   try {
-    const parsed = tomlAdapter.parse(content);
+    const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) return DEFAULT_MEDIA_TRANSCODING_DRAFT;
     const root = parsed;
     const vfsStorageHub = isRecord(root["vfs_storage_hub"])
@@ -179,10 +179,10 @@ const parsePositiveInt = (value: string, fallback: number) => {
 
 export const applyMediaTranscodingDraft = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
   draft: MediaTranscodingDraft,
 ): string => {
-  const parsed = tomlAdapter.parse(content);
+  const parsed = configAdapter.parse(content);
   if (!isRecord(parsed)) {
     throw new Error("TOML root must be an object");
   }
@@ -252,11 +252,11 @@ export const applyMediaTranscodingDraft = (
   hardware["backend"] = draft.backend.trim();
   hardware["device"] = draft.device.trim();
   hardware["allow_fallback_to_software"] = draft.allowSoftwareFallback;
-  return tomlAdapter.stringify(next);
+  return configAdapter.stringify(next);
 };
 
 type PanelProps = {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   onDiagnoseExternalTools?: DiagnoseExternalTools | undefined;
@@ -545,7 +545,7 @@ const MediaTranscodingForm: React.FC<PanelProps & { draft: MediaTranscodingDraft
 };
 
 export const MediaTranscodingInlinePanel: React.FC<PanelProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   onDiagnoseExternalTools,
@@ -553,13 +553,13 @@ export const MediaTranscodingInlinePanel: React.FC<PanelProps> = ({
   onProbeMediaBackend,
 }) => {
   const createDraft = useCallback(
-    (source: string) => parseMediaTranscodingDraft(source, tomlAdapter),
-    [tomlAdapter],
+    (source: string) => parseMediaTranscodingDraft(source, configAdapter),
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, nextDraft: MediaTranscodingDraft) =>
-      applyMediaTranscodingDraft(source, tomlAdapter, nextDraft),
-    [tomlAdapter],
+      applyMediaTranscodingDraft(source, configAdapter, nextDraft),
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<MediaTranscodingDraft>({
     content,
@@ -569,7 +569,7 @@ export const MediaTranscodingInlinePanel: React.FC<PanelProps> = ({
   });
   return (
     <MediaTranscodingForm
-      tomlAdapter={tomlAdapter}
+      configAdapter={configAdapter}
       content={content}
       onContentChange={onContentChange}
       draft={draft}
@@ -589,7 +589,7 @@ interface MediaTranscodingConfigModalProps extends PanelProps {
 export const MediaTranscodingConfigModal: React.FC<MediaTranscodingConfigModalProps> = ({
   isOpen,
   onClose,
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   onDiagnoseExternalTools,
@@ -602,7 +602,7 @@ export const MediaTranscodingConfigModal: React.FC<MediaTranscodingConfigModalPr
 
   const handleApply = () => {
     try {
-      onContentChange(applyMediaTranscodingDraft(content, tomlAdapter, draft));
+      onContentChange(applyMediaTranscodingDraft(content, configAdapter, draft));
       addToast(t("admin.config.mediaTranscoding.applied"), "success");
       onClose();
     } catch (error) {
@@ -641,7 +641,7 @@ export const MediaTranscodingConfigModal: React.FC<MediaTranscodingConfigModalPr
       )}
     >
       <MediaTranscodingForm
-        tomlAdapter={tomlAdapter}
+        configAdapter={configAdapter}
         content={content}
         onContentChange={onContentChange}
         draft={draft}

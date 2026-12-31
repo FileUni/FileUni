@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "@/lib/i18n";
-import * as toml from "smol-toml";
+import { configYamlAdapter } from "@/lib/configYamlAdapter";
 import { client, extractData, handleApiError } from "@/lib/api.ts";
 import type { components } from "@/lib/api.ts";
 import type {
@@ -151,7 +151,9 @@ export const SystemConfigAdmin = () => {
 
     return {
       configPath: config?.config_path ?? "",
-      content: config?.toml_content ?? "",
+      content: config?.yaml_content ?? config?.content ?? "",
+      rawContent: config?.content ?? "",
+      configFormat: config?.format === "lua" ? ("lua" as const) : ("yaml" as const),
       notes: normalizeConfigNotes(
         (notePayload?.notes ?? {}) as Record<
           string,
@@ -174,6 +176,14 @@ export const SystemConfigAdmin = () => {
     setContent,
     savedContent,
     setSavedContent,
+    rawContent,
+    setRawContent,
+    savedRawContent,
+    setSavedRawContent,
+    configFormat,
+    setConfigFormat,
+    editedSource,
+    setEditedSource,
     notes,
     validationErrors,
     setValidationErrors,
@@ -225,19 +235,51 @@ export const SystemConfigAdmin = () => {
     return () => clearTimeout(watchdog);
   }, [testing, reloading, addToast]);
 
+  const handleVisualChange = useCallback(
+    (value: string) => {
+      setContent(value);
+      setEditedSource("visual");
+    },
+    [setContent, setEditedSource],
+  );
+
+  const handleRawChange = useCallback(
+    (value: string) => {
+      setRawContent(value);
+      setEditedSource("raw");
+    },
+    [setRawContent, setEditedSource],
+  );
+
+  const confirmLuaConversion = useCallback(() => {
+    if (configFormat !== "lua") return true;
+    return window.confirm(
+      t("admin.config.luaConvertConfirm", {
+        defaultValue:
+          "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
+      }),
+    );
+  }, [configFormat, t]);
+
   const handleTest = async () => {
     if (testing || reloading) return;
     setTesting(true);
     setValidationErrors([]);
     try {
-      const normalized = normalizeSystemConfigRequiredSections(content, toml);
-      if (normalized.changed) {
+      const useRaw = editedSource === "raw";
+      const normalized = useRaw
+        ? null
+        : normalizeSystemConfigRequiredSections(content, configYamlAdapter);
+      if (normalized?.changed) {
         setContent(normalized.content);
       }
       await withTimeout(
         extractData<{ message?: string }>(
           client.POST("/api/v1/admin/system/config/test", {
-            body: { toml_content: normalized.content },
+            body: {
+              content: useRaw ? rawContent : (normalized?.content ?? content),
+              format: useRaw ? configFormat : "yaml",
+            },
             headers: { "X-No-Toast": "true" },
           }),
         ),
@@ -290,7 +332,7 @@ export const SystemConfigAdmin = () => {
       const generated = await extractData<ZeroTierGenerateKeypairResponse>(
         client.POST("/api/v1/admin/zerotier-embedded/keypair/generate"),
       );
-      const parsed = toml.parse(content);
+      const parsed = configYamlAdapter.parse(content);
       const root =
         typeof parsed === "object" && parsed !== null
           ? (parsed as Record<string, unknown>)
@@ -303,7 +345,7 @@ export const SystemConfigAdmin = () => {
       root["zerotier_embedded"] = section;
       section["identity_public"] = generated.identity_public;
       section["identity_secret"] = generated.identity_secret;
-      setContent(toml.stringify(root));
+      handleVisualChange(configYamlAdapter.stringify(root));
       setZeroTierRuntimeSnapshot((prev) =>
         prev
           ? { ...prev, node_id: generated.node_id }
@@ -315,7 +357,7 @@ export const SystemConfigAdmin = () => {
     } finally {
       setGeneratingZeroTierKeypair(false);
     }
-  }, [addToast, content, generatingZeroTierKeypair, setContent, t]);
+  }, [addToast, content, generatingZeroTierKeypair, handleVisualChange, t]);
 
   const triggerZeroTierAction = useCallback(
     async (path: "/api/v1/admin/zerotier-embedded/join" | "/api/v1/admin/zerotier-embedded/disconnect" | "/api/v1/admin/zerotier-embedded/reconnect") => {
@@ -344,6 +386,7 @@ export const SystemConfigAdmin = () => {
 
   const handleSaveConfig = useCallback(async () => {
     if (reloading || testing) return;
+    if (!confirmLuaConversion()) return;
     const passwordError = validatePendingAdminPassword();
     if (passwordError) {
       addToast(passwordError, "error");
@@ -354,15 +397,19 @@ export const SystemConfigAdmin = () => {
     clearValidationErrors();
     clearSaveSummary();
     try {
-      const normalized = normalizeSystemConfigRequiredSections(content, toml);
-      const currentContent = normalized.content;
-      if (normalized.changed) {
+      const useRaw = editedSource === "raw";
+      const normalized = useRaw
+        ? null
+        : normalizeSystemConfigRequiredSections(content, configYamlAdapter);
+      const currentContent = useRaw ? rawContent : (normalized?.content ?? content);
+      const currentFormat = useRaw ? configFormat : "yaml";
+      if (normalized?.changed) {
         setContent(currentContent);
       }
       await withTimeout(
         extractData<{ message?: string }>(
           client.POST("/api/v1/admin/system/config/test", {
-            body: { toml_content: currentContent },
+            body: { content: currentContent, format: currentFormat },
             headers: { "X-No-Toast": "true" },
           }),
         ),
@@ -372,7 +419,7 @@ export const SystemConfigAdmin = () => {
       await withTimeout(
         extractData<{ message?: string }>(
           client.POST("/api/v1/admin/system/config/save", {
-            body: { toml_content: currentContent },
+            body: { content: currentContent, format: currentFormat },
             headers: { "X-No-Toast": "true" },
           }),
         ),
@@ -388,11 +435,16 @@ export const SystemConfigAdmin = () => {
         "Config refresh request timeout",
       );
 
-      const serverContent = refreshed.toml_content || "";
+      const serverContent = refreshed.yaml_content || refreshed.content || "";
+      const serverRawContent = refreshed.content || serverContent;
       const serverPath = refreshed.config_path || configPath;
       setConfigPath(serverPath);
       setSavedContent(serverContent);
       setContent(serverContent);
+      setRawContent(serverRawContent);
+      setSavedRawContent(serverRawContent);
+      setConfigFormat(refreshed.format === "lua" ? "lua" : "yaml");
+      setEditedSource("visual");
 
       const trimmedPendingAdminPassword = pendingAdminPassword.trim();
       if (trimmedPendingAdminPassword.length > 0 && currentUserData?.user.id) {
@@ -449,13 +501,21 @@ export const SystemConfigAdmin = () => {
       clearSaveSummary,
     clearValidationErrors,
     configPath,
+    configFormat,
+    confirmLuaConversion,
     content,
+    editedSource,
+    rawContent,
     currentUserData?.user.id,
     pendingAdminPassword,
     reloading,
+    setConfigFormat,
     setConfigPath,
     setContent,
+    setEditedSource,
+    setRawContent,
     setSavedContent,
+    setSavedRawContent,
     setSummary,
     setValidationErrors,
     t,
@@ -477,9 +537,9 @@ export const SystemConfigAdmin = () => {
       buildSettingCommonActions({
         t,
         isDark,
-        tomlAdapter: toml,
+        configAdapter: configYamlAdapter,
         content,
-        onContentChange: setContent,
+        onContentChange: handleVisualChange,
         runtimeOs,
         systemHardware,
         sharedCapabilities,
@@ -520,9 +580,9 @@ export const SystemConfigAdmin = () => {
       pendingAdminPassword,
       runtimeOs,
       systemHardware,
-      setContent,
       sharedCapabilities,
       handleSaveConfig,
+      handleVisualChange,
       zerotierRuntimeSnapshot,
       zerotierAdminApiAvailable,
       zerotierActionPending,
@@ -572,15 +632,19 @@ export const SystemConfigAdmin = () => {
           disabled: testing || reloading,
         }}
         workbenchProps={{
-          tomlAdapter: toml,
+          configAdapter: configYamlAdapter,
           loading,
           configPath,
           content,
           savedContent,
+          rawContent,
+          savedRawContent,
+          configFormat,
+          onRawChange: handleRawChange,
           notes,
           validationErrors,
           busy: testing || reloading,
-          onChange: setContent,
+          onChange: handleVisualChange,
           onTest: handleTest,
           onSave: handleSaveConfig,
           onCancel: resetToSaved,
@@ -594,7 +658,7 @@ export const SystemConfigAdmin = () => {
           onDiagnoseExternalTools: sharedCapabilities.onDiagnoseExternalTools,
           onProbeExternalTool: sharedCapabilities.onProbeExternalTool,
           onProbeMediaBackend: sharedCapabilities.onProbeMediaBackend,
-          editorTitle: t("admin.config.title"),
+          editorTitle: `${t("admin.config.title")} (${configFormat.toUpperCase()})`,
           testLabel: t("systemConfig.setup.editor.check"),
         }}
       />

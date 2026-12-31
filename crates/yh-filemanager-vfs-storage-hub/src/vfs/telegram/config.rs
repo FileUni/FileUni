@@ -59,7 +59,7 @@ fn option<'a>(options: &'a HashMap<String, String>, key: &str) -> Option<&'a str
 fn require_option(options: &HashMap<String, String>, key: &str) -> VfsResult<String> {
     option(options, key).map(str::to_string).ok_or_else(|| {
         VfsError::Internal(format!(
-            "telegram connector option '{key}' is required in config.toml"
+            "telegram connector option '{key}' is required in the config file"
         ))
     })
 }

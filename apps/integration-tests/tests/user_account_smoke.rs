@@ -5,7 +5,6 @@ use fileuni_lib::apply_settings_center;
 use reqwest::StatusCode;
 use sea_orm::{ConnectionTrait, Database, Statement};
 use serde_json::{Value, json};
-use toml_edit::DocumentMut;
 
 const INITIAL_PASSWORD: &str = "User12345!";
 const CHANGED_PASSWORD: &str = "User12345!changed";
@@ -73,20 +72,22 @@ async fn load_user_hash_row(server: &TestServer, username: &str) -> Result<UserH
 
 async fn update_runtime_hash_policy(
     server: &TestServer,
-    update: impl FnOnce(&mut DocumentMut),
+    update: impl FnOnce(&mut serde_json::Value),
 ) -> Result<(), String> {
-    let config_path = server.runtime_dir().join("config.toml");
+    let config_path = server.runtime_dir().join("config.yml");
     let config_text = tokio::fs::read_to_string(&config_path).await.map_err(|e| {
         format!(
             "failed to read runtime config '{}': {e}",
             config_path.display()
         )
     })?;
-    let mut doc = config_text
-        .parse::<DocumentMut>()
-        .map_err(|e| format!("failed to parse runtime config for test update: {e}"))?;
+    let mut doc = yh_config_infra::format::parse_config_content(
+        &config_text,
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )
+    .map_err(|e| format!("failed to parse runtime config for test update: {e}"))?;
     update(&mut doc);
-    let updated = doc.to_string();
+    let updated = yh_config_infra::format::serialize_yaml(&doc)?;
     let config_path_str = config_path.to_string_lossy().to_string();
     apply_settings_center(&config_path_str, &updated, common::INITIAL_ADMIN_PASSWORD)
         .await
@@ -97,9 +98,9 @@ async fn update_runtime_hash_policy(
 
 async fn switch_runtime_policy_to_pbkdf2(server: &TestServer) -> Result<(), String> {
     update_runtime_hash_policy(server, |doc| {
-        doc["user_center"]["passwd_type"] = toml_edit::value(1);
-        doc["user_center"]["passwd_sha256_iterations"] = toml_edit::value(50_000);
-        doc["user_center"]["passwd_auto_upgrade"] = toml_edit::value(true);
+        doc["user_center"]["passwd_type"] = serde_json::json!(1);
+        doc["user_center"]["passwd_sha256_iterations"] = serde_json::json!(50_000);
+        doc["user_center"]["passwd_auto_upgrade"] = serde_json::json!(true);
     })
     .await
 }
@@ -110,9 +111,9 @@ async fn switch_runtime_policy_to_bcrypt_cost(
     bcrypt_cost: i64,
 ) -> Result<(), String> {
     update_runtime_hash_policy(server, |doc| {
-        doc["user_center"]["passwd_type"] = toml_edit::value(2);
-        doc["user_center"]["passwd_bcrypt_cost"] = toml_edit::value(bcrypt_cost);
-        doc["user_center"]["passwd_auto_upgrade"] = toml_edit::value(true);
+        doc["user_center"]["passwd_type"] = serde_json::json!(2);
+        doc["user_center"]["passwd_bcrypt_cost"] = serde_json::json!(bcrypt_cost);
+        doc["user_center"]["passwd_auto_upgrade"] = serde_json::json!(true);
     })
     .await
 }
@@ -123,9 +124,9 @@ async fn switch_runtime_policy_to_pbkdf2_iterations(
     iterations: i64,
 ) -> Result<(), String> {
     update_runtime_hash_policy(server, |doc| {
-        doc["user_center"]["passwd_type"] = toml_edit::value(1);
-        doc["user_center"]["passwd_sha256_iterations"] = toml_edit::value(iterations);
-        doc["user_center"]["passwd_auto_upgrade"] = toml_edit::value(true);
+        doc["user_center"]["passwd_type"] = serde_json::json!(1);
+        doc["user_center"]["passwd_sha256_iterations"] = serde_json::json!(iterations);
+        doc["user_center"]["passwd_auto_upgrade"] = serde_json::json!(true);
     })
     .await
 }
@@ -138,11 +139,11 @@ async fn switch_runtime_policy_to_argon2_params(
     parallelism: i64,
 ) -> Result<(), String> {
     update_runtime_hash_policy(server, |doc| {
-        doc["user_center"]["passwd_type"] = toml_edit::value(3);
-        doc["user_center"]["passwd_argon2_mem"] = toml_edit::value(mem_kib);
-        doc["user_center"]["passwd_argon2_t"] = toml_edit::value(time_cost);
-        doc["user_center"]["passwd_argon2_p"] = toml_edit::value(parallelism);
-        doc["user_center"]["passwd_auto_upgrade"] = toml_edit::value(true);
+        doc["user_center"]["passwd_type"] = serde_json::json!(3);
+        doc["user_center"]["passwd_argon2_mem"] = serde_json::json!(mem_kib);
+        doc["user_center"]["passwd_argon2_t"] = serde_json::json!(time_cost);
+        doc["user_center"]["passwd_argon2_p"] = serde_json::json!(parallelism);
+        doc["user_center"]["passwd_auto_upgrade"] = serde_json::json!(true);
     })
     .await
 }
@@ -154,9 +155,9 @@ async fn switch_runtime_policy_to_bcrypt_cost_with_auto_upgrade(
     auto_upgrade: bool,
 ) -> Result<(), String> {
     update_runtime_hash_policy(server, |doc| {
-        doc["user_center"]["passwd_type"] = toml_edit::value(2);
-        doc["user_center"]["passwd_bcrypt_cost"] = toml_edit::value(bcrypt_cost);
-        doc["user_center"]["passwd_auto_upgrade"] = toml_edit::value(auto_upgrade);
+        doc["user_center"]["passwd_type"] = serde_json::json!(2);
+        doc["user_center"]["passwd_bcrypt_cost"] = serde_json::json!(bcrypt_cost);
+        doc["user_center"]["passwd_auto_upgrade"] = serde_json::json!(auto_upgrade);
     })
     .await
 }

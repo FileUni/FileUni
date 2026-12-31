@@ -20,7 +20,7 @@ Si pierdes la contrasena del administrador integrado, usa una accion explicita d
 ### El comando no cambio el despliegue correcto
 
 - Verifica que `-R/--runtime-dir` apunta al despliegue correcto.
-- Verifica que la conexion de base de datos en `config.toml` es la del despliegue correcto.
+- Verifica que la conexion de base de datos en `config.yml` es la del despliegue correcto.
 
 ## Ejemplo
 

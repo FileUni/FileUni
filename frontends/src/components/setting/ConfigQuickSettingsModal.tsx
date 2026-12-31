@@ -1971,7 +1971,7 @@ export const applyDraftToConfig = (
 };
 
 export interface ConfigQuickSettingsModalProps {
-  tomlAdapter: {
+  configAdapter: {
     parse: (source: string) => unknown;
     stringify: (value: unknown) => string;
   };
@@ -1991,7 +1991,7 @@ export interface ConfigQuickSettingsModalProps {
 export const ConfigQuickSettingsModal: React.FC<
   ConfigQuickSettingsModalProps
 > = ({
-  tomlAdapter,
+  configAdapter,
   isOpen,
   onClose,
   content,
@@ -2049,7 +2049,7 @@ export const ConfigQuickSettingsModal: React.FC<
 
   const createDraft = useCallback(
     (source: string): FriendlyDraft => {
-      const parsed = parseConfig(source, tomlAdapter.parse);
+      const parsed = parseConfig(source, configAdapter.parse);
       if (!parsed.value) {
         return {
           ...defaultDraft,
@@ -2065,18 +2065,18 @@ export const ConfigQuickSettingsModal: React.FC<
         allocatorPolicy: allocatorRecommendation.policy,
       };
     },
-    [allocatorRecommendation.policy, suggestedTemplate, tomlAdapter],
+    [allocatorRecommendation.policy, suggestedTemplate, configAdapter],
   );
 
   const buildContent = useCallback(
     (source: string, nextDraft: FriendlyDraft): string => {
-      const parsed = parseConfig(source, tomlAdapter.parse);
+      const parsed = parseConfig(source, configAdapter.parse);
       const baseConfig = parsed.value ?? {};
       const normalizedDraft: FriendlyDraft = {
         ...nextDraft,
         allocatorPolicy: allocatorRecommendation.policy,
       };
-      return tomlAdapter.stringify(
+      return configAdapter.stringify(
         applyDraftToConfig(
           baseConfig,
           normalizedDraft,
@@ -2084,7 +2084,7 @@ export const ConfigQuickSettingsModal: React.FC<
         ),
       );
     },
-    [allocatorRecommendation.policy, tomlAdapter],
+    [allocatorRecommendation.policy, configAdapter],
   );
 
   const { draft, setDraft } = useConfigDraftBinding<FriendlyDraft>({
@@ -2841,8 +2841,8 @@ export const ConfigQuickSettingsModal: React.FC<
     if (!isOpen) {
       return { value: null, error: null };
     }
-    return parseConfig(content, tomlAdapter.parse);
-  }, [content, isOpen, tomlAdapter]);
+    return parseConfig(content, configAdapter.parse);
+  }, [content, isOpen, configAdapter]);
   const parseError = isOpen ? parsed.error : null;
 
   useEffect(() => {

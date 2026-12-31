@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use toml_edit::{Array, DocumentMut, Item, Value};
 pub use yh_config_infra::{
     BaseConfigManager, ConfigApp, ConfigDoc, impl_config_manager_boilerplate,
 };
@@ -31,22 +30,20 @@ pub fn default_backup_include_tables() -> Vec<Arc<str>> {
 }
 
 pub fn apply_default_include_tables_to_example_config(example: &str) -> Result<String, String> {
-    let mut doc = example
-        .parse::<DocumentMut>()
-        .map_err(|e| format!("Failed to parse generated example config: {}", e))?;
-
-    let system_backup = doc["system_backup"].or_insert(Item::Table(Default::default()));
-    let Some(system_backup_table) = system_backup.as_table_mut() else {
-        return Err("system_backup section is not a TOML table".to_string());
-    };
-
-    let mut include_tables = Array::default();
-    for table in DEFAULT_BACKUP_INCLUDE_TABLES {
-        include_tables.push(*table);
-    }
-    system_backup_table["include_tables"] = Item::Value(Value::Array(include_tables));
-
-    Ok(doc.to_string())
+    let mut value = yh_config_infra::format::parse_config_content(
+        example,
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )?;
+    let tables: Vec<serde_json::Value> = DEFAULT_BACKUP_INCLUDE_TABLES
+        .iter()
+        .map(|table| serde_json::Value::String(table.to_string()))
+        .collect();
+    yh_config_infra::format::set_value_at_path(
+        &mut value,
+        &["system_backup".to_string(), "include_tables".to_string()],
+        serde_json::Value::Array(tables),
+    )?;
+    yh_config_infra::format::serialize_yaml(&value)
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, ConfigDoc)]
@@ -60,7 +57,7 @@ pub struct SystemBackupConfig {
     #[config(
         desc_zh = "备份时包含的配置文件列表",
         desc_en = "List of configuration files to include in backup",
-        example = "[\"{RUNTIMEDIR}/config.toml\"]"
+        example = "[\"{RUNTIMEDIR}/config.yml\"]"
     )]
     pub config_files: Option<Vec<Arc<str>>>,
     #[config(
@@ -277,7 +274,7 @@ mod tests {
         let config = SystemBackupAppConfig {
             system_backup: SystemBackupConfig {
                 include_tables: Some(vec!["yh_users".into()]),
-                config_files: Some(vec!["{RUNTIMEDIR}/config.toml".into()]),
+                config_files: Some(vec!["{RUNTIMEDIR}/config.yml".into()]),
                 include_dirs: Some(vec!["{RUNTIMEDIR}/uploads".into()]),
                 exclude_patterns: Some(vec!["*.tmp".into()]),
                 local_backup_dir: Some("{RUNTIMEDIR}/backups".into()),
@@ -293,19 +290,20 @@ mod tests {
     #[test]
     fn test_apply_default_include_tables_to_example_config() {
         let patched = apply_default_include_tables_to_example_config(
-            "[system_backup]\ninclude_tables = []\n",
+            "system_backup:\n  include_tables: []\n",
         )
         .expect("patch should succeed");
-        let doc = patched
-            .parse::<toml_edit::DocumentMut>()
-            .expect("patched TOML must parse");
-        let tables = doc["system_backup"]["include_tables"]
+        let value = yh_config_infra::format::parse_config_content(
+            &patched,
+            yh_config_infra::format::ConfigFormat::Yaml,
+        )
+        .expect("patched YAML must parse");
+        let tables = value["system_backup"]["include_tables"]
             .as_array()
             .expect("include_tables should exist");
-
         assert_eq!(tables.len(), DEFAULT_BACKUP_INCLUDE_TABLES.len());
         assert_eq!(
-            tables.get(0).and_then(|v| v.as_str()),
+            tables.first().and_then(|v| v.as_str()),
             Some(DEFAULT_BACKUP_INCLUDE_TABLES[0])
         );
     }

@@ -13,11 +13,11 @@ FileUni 使用单一运行目录保存配置、数据库、缓存和其他运行
 ./fileuni --runtime-dir ./runtime
 ```
 
-配置文件固定路径是 `{runtime-dir}/config.toml`。不存在时首次启动会自动创建示例配置。
+配置文件固定路径是 `{runtime-dir}/config.yml`。不存在时首次启动会自动创建示例配置。
 
 ## 配置来源
 
-运行参数来自 `config.toml`，不来自环境变量。VFS 配置需要的存储位置也写在这个文件里。
+运行参数来自 `config.yml`，不来自环境变量。VFS 配置需要的存储位置也写在这个文件里。
 
 ## 备份说明
 

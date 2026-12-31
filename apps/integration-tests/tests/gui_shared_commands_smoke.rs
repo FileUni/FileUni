@@ -25,7 +25,7 @@ async fn gui_shared_commands_smoke_validates_and_prepares_runtime_dir() -> Resul
             inspection
         ));
     }
-    if !inspection.config_path.ends_with("config.toml") {
+    if !inspection.config_path.ends_with("config.yml") {
         return Err(format!(
             "unexpected GUI runtime config path after prepare: {}",
             inspection.config_path

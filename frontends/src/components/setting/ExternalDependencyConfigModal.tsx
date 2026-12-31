@@ -20,7 +20,7 @@ import {
 
 export type ThumbnailImageBackend = "builtin" | "external";
 
-export type TomlAdapter = {
+export type ConfigAdapter = {
   parse: (source: string) => unknown;
   stringify: (value: unknown) => string;
 };
@@ -174,10 +174,10 @@ const normalizeRuntimeOs = (runtimeOs?: string): string => {
 
 export const parseThumbnailDraft = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
 ): ThumbnailDraft => {
   try {
-    const parsed = tomlAdapter.parse(content);
+    const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) return { ...EMPTY_THUMBNAIL_DRAFT };
     const root = parsed;
     const vfsStorageHub = isRecord(root["vfs_storage_hub"])
@@ -261,10 +261,10 @@ export const parseThumbnailDraft = (
 
 export const parseCompressionDraft = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
 ): CompressionDraft => {
   try {
-    const parsed = tomlAdapter.parse(content);
+    const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) return EMPTY_COMPRESSION_DRAFT;
     const root = parsed;
     const vfsStorageHub = isRecord(root["vfs_storage_hub"])
@@ -301,10 +301,10 @@ export const parseCompressionDraft = (
 
 export const applyThumbnailDraft = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
   draft: ThumbnailDraft,
 ): string => {
-  const parsed = tomlAdapter.parse(content);
+  const parsed = configAdapter.parse(content);
   if (!isRecord(parsed)) {
     throw new Error("TOML root must be an object");
   }
@@ -388,15 +388,15 @@ export const applyThumbnailDraft = (
   model3d["enabled"] = draft.model3dEnabled;
   writePositiveInt("max_size_mb", model3d, draft.model3dMaxSizeMb);
 
-  return tomlAdapter.stringify(next);
+  return configAdapter.stringify(next);
 };
 
 export const resolveThumbnailHardwareReuseStatus = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
 ): { active: boolean; backend?: string; device?: string } => {
   try {
-    const parsed = tomlAdapter.parse(content);
+    const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) {
       return { active: false };
     }
@@ -425,10 +425,10 @@ export const resolveThumbnailHardwareReuseStatus = (
 
 export const applyCompressionDraft = (
   content: string,
-  tomlAdapter: TomlAdapter,
+  configAdapter: ConfigAdapter,
   draft: CompressionDraft,
 ): string => {
-  const parsed = tomlAdapter.parse(content);
+  const parsed = configAdapter.parse(content);
   if (!isRecord(parsed)) {
     throw new Error("TOML root must be an object");
   }
@@ -442,7 +442,7 @@ export const applyCompressionDraft = (
   fileCompress["process_manager_max_concurrency"] =
     Number.parseInt(draft.maxConcurrency, 10) || 2;
   fileCompress["max_cpu_threads"] = Number.parseInt(draft.maxCpuThreads, 10) || 2;
-  return tomlAdapter.stringify(next);
+  return configAdapter.stringify(next);
 };
 
 type ModalShellProps = {
@@ -494,7 +494,7 @@ const ModalShell: React.FC<ModalShellProps> = ({
 export interface ThumbnailDependencyConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   runtimeOs?: string | undefined;
@@ -507,7 +507,7 @@ export const ThumbnailDependencyConfigModal: React.FC<
 > = ({
   isOpen,
   onClose,
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -525,12 +525,12 @@ export const ThumbnailDependencyConfigModal: React.FC<
 
   useEffect(() => {
     if (!isOpen) return;
-    setDraft(parseThumbnailDraft(content, tomlAdapter));
-  }, [content, isOpen, tomlAdapter]);
+    setDraft(parseThumbnailDraft(content, configAdapter));
+  }, [content, isOpen, configAdapter]);
 
   const hardwareReuseStatus = useMemo(
-    () => resolveThumbnailHardwareReuseStatus(content, tomlAdapter),
-    [content, tomlAdapter],
+    () => resolveThumbnailHardwareReuseStatus(content, configAdapter),
+    [content, configAdapter],
   );
   const showRasterTools =
     draft.imageBackend === "external" ||
@@ -539,7 +539,7 @@ export const ThumbnailDependencyConfigModal: React.FC<
     draft.latexEnabled;
   const handleApply = () => {
     try {
-      const nextContent = applyThumbnailDraft(content, tomlAdapter, draft);
+      const nextContent = applyThumbnailDraft(content, configAdapter, draft);
       onContentChange(nextContent);
       addToast(t("admin.config.thumbnail.applied"), "success");
       onClose();
@@ -1052,7 +1052,7 @@ export const ThumbnailDependencyConfigModal: React.FC<
 export interface CompressionDependencyConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   runtimeOs?: string | undefined;
@@ -1065,7 +1065,7 @@ export const CompressionDependencyConfigModal: React.FC<
 > = ({
   isOpen,
   onClose,
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -1085,12 +1085,12 @@ export const CompressionDependencyConfigModal: React.FC<
 
   useEffect(() => {
     if (!isOpen) return;
-    setDraft(parseCompressionDraft(content, tomlAdapter));
-  }, [content, isOpen, tomlAdapter]);
+    setDraft(parseCompressionDraft(content, configAdapter));
+  }, [content, isOpen, configAdapter]);
 
   const handleApply = () => {
     try {
-      const nextContent = applyCompressionDraft(content, tomlAdapter, draft);
+      const nextContent = applyCompressionDraft(content, configAdapter, draft);
       onContentChange(nextContent);
       addToast(t("admin.config.compression.applied"), "success");
       onClose();

@@ -18,8 +18,8 @@ const telegramStorageEn = {
         "part_size_bytes": "Part Size (bytes)"
     },
     "hints": {
-        "api_id": "From my.telegram.org. Stored only in config.toml on this device.",
-        "api_hash": "From my.telegram.org. Stored only in config.toml on this device.",
+        "api_id": "From my.telegram.org. Stored only in config.yml on this device.",
+        "api_hash": "From my.telegram.org. Stored only in config.yml on this device.",
         "proxy_mode": "web uses the WebSocket proxy, socks5 uses a normal SOCKS5 proxy, direct connects without a proxy.",
         "web_proxy_url": "For example wss://example.com/api/v1/ws",
         "web_proxy_secret": "Shared secret of the web proxy.",
@@ -71,8 +71,8 @@ const telegramStorageBundle = defineLocaleBundle({
             "part_size_bytes": "每份大小（字节）"
         },
         "hints": {
-            "api_id": "在 my.telegram.org 申请，只保存在本机 config.toml 里。",
-            "api_hash": "在 my.telegram.org 申请，只保存在本机 config.toml 里。",
+            "api_id": "在 my.telegram.org 申请，只保存在本机 config.yml 里。",
+            "api_hash": "在 my.telegram.org 申请，只保存在本机 config.yml 里。",
             "proxy_mode": "web 走 WebSocket 代理，socks5 走普通 SOCKS5 代理，direct 直连不走代理。",
             "web_proxy_url": "例如 wss://example.com/api/v1/ws",
             "web_proxy_secret": "WEB 代理的共享密钥。",

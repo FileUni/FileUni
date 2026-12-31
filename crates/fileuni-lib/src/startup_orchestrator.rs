@@ -58,7 +58,9 @@ pub async fn prepare_runtime_paths(
 
     yh_config_infra::utils::set_runtime_dir(&runtime_dir_str)?;
 
-    let config_path = canonical_runtime_dir.join(RUN_DATA_CONFIG_FILE_NAME);
+    let requested_config_path = canonical_runtime_dir.join(RUN_DATA_CONFIG_FILE_NAME);
+    let config_path =
+        yh_config_infra::format::resolve_config_path(&requested_config_path)?;
     Ok(ResolvedRuntimePaths {
         config_path: yh_config_infra::utils::path_to_string(&config_path),
         runtime_dir: runtime_dir_str,
@@ -123,7 +125,8 @@ pub async fn validate_config_path_strict(config_path: &str) -> std::result::Resu
         return Err("Config path cannot be empty".to_string());
     }
     let path = std::path::Path::new(trimmed);
-    let metadata = tokio::fs::metadata(path)
+    let resolved = yh_config_infra::format::resolve_config_path(path)?;
+    let metadata = tokio::fs::metadata(&resolved)
         .await
         .map_err(|_| format!("Config file does not exist: {}", trimmed))?;
     if !metadata.is_file() {
@@ -132,7 +135,7 @@ pub async fn validate_config_path_strict(config_path: &str) -> std::result::Resu
     if metadata.len() == 0 {
         return Err("Config file is empty".to_string());
     }
-    let canonical = tokio::fs::canonicalize(path)
+    let canonical = tokio::fs::canonicalize(&resolved)
         .await
         .map_err(|e| format!("Failed to canonicalize config path: {}", e))?;
     let canonical_str = yh_config_infra::utils::path_to_string(&canonical);

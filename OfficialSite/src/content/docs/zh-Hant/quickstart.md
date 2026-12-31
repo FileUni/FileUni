@@ -30,7 +30,7 @@ FileUni 目前主要有兩個入口：
 固定設定檔案位置為：
 
 ```text
-{runtime-dir}/config.toml
+{runtime-dir}/config.yml
 ```
 
 示例執行目錄結構：
@@ -41,9 +41,9 @@ FileUni 目前主要有兩個入口：
 
 如果後續要安裝成系統服務，請把執行目錄改成絕對路徑。
 
-## 3. 準備 `config.toml` 裡引用的依賴服務
+## 3. 準備 `config.yml` 裡引用的依賴服務
 
-FileUni 不允許把環境變數作為設定來源，執行引數都必須來自 `config.toml`。
+FileUni 不允許把環境變數作為設定來源，執行引數都必須來自 `config.yml`。
 
 按當前專案的實現，部署時通常需要先準備好該檔案裡引用的依賴，尤其是：
 
@@ -51,7 +51,7 @@ FileUni 不允許把環境變數作為設定來源，執行引數都必須來自
 - KV 服務連線
 - VFS 所需的儲存路徑
 
-如果 `{runtime-dir}/config.toml` 不存在，FileUni 會在首次啟動時自動寫入 example config 並完成資料庫初始化。
+如果 `{runtime-dir}/config.yml` 不存在，FileUni 會在首次啟動時自動寫入 example config 並完成資料庫初始化。
 
 如果資料庫中原本不存在 `yh_users` 表，初始化時會自動建立預設管理員 `admin/admin888`。
 

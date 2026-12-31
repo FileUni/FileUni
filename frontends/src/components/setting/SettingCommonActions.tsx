@@ -40,7 +40,7 @@ import {
 import { StoragePoolInlinePanel } from "./StoragePoolInlinePanel";
 import type {
   ExternalToolDiagnosisResponse,
-  TomlAdapter,
+  ConfigAdapter,
 } from "./ExternalDependencyConfigModal";
 import type { ProbeExternalTool } from "./SharedFfmpegField";
 import type { SystemHardwareInfo } from "./ConfigQuickSettingsModal";
@@ -68,7 +68,7 @@ export interface SettingCommonCapabilityHandlers {
 interface BuildSettingCommonActionsParams {
   t: TFunction;
   isDark: boolean;
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   runtimeOs?: string | undefined;
@@ -98,7 +98,7 @@ interface BuildSettingCommonActionsParams {
 export const buildSettingCommonActions = ({
   t,
   isDark,
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -126,7 +126,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.performance,
       renderPanel: () => (
         <PerformanceInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
           runtimeOs={runtimeOs}
@@ -158,7 +158,7 @@ export const buildSettingCommonActions = ({
               {t("systemConfig.setup.config.dbType")}
             </h4>
             <DatabaseInlinePanel
-              tomlAdapter={tomlAdapter}
+              configAdapter={configAdapter}
               content={content}
               onContentChange={onContentChange}
               runtimeOs={runtimeOs}
@@ -175,7 +175,7 @@ export const buildSettingCommonActions = ({
               {t("systemConfig.setup.config.kvType")}
             </h4>
             <CacheInlinePanel
-              tomlAdapter={tomlAdapter}
+              configAdapter={configAdapter}
               content={content}
               onContentChange={onContentChange}
               runtimeOs={runtimeOs}
@@ -193,7 +193,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.storage,
       renderPanel: () => (
         <StoragePoolInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
           runtimeOs={runtimeOs}
@@ -240,7 +240,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.protectedStorage,
       renderPanel: () => (
         <IdentityVerificationInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -255,7 +255,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.zerotierEmbedded,
       renderPanel: () => (
         <ZeroTierEmbeddedInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
           runtimeSnapshot={zerotierEmbedded?.runtimeSnapshot ?? null}
@@ -277,7 +277,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.cache,
       renderPanel: () => (
         <CacheAccelerationInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -292,7 +292,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.logging,
       renderPanel: () => (
         <LoggingInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -307,7 +307,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.captcha,
       renderPanel: () => (
         <CaptchaInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -322,7 +322,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.userCenter,
       renderPanel: () => (
         <UserCenterInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -337,7 +337,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.frontend,
       renderPanel: () => (
         <FrontendInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -352,7 +352,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.memoryAllocator,
       renderPanel: () => (
         <MemoryAllocatorInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -367,7 +367,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.safeaccessGuard,
       renderPanel: () => (
         <SafeAccessGuardInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -382,7 +382,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.systemBackup,
       renderPanel: () => (
         <SystemBackupInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -397,7 +397,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.extensionManagerV2,
       renderPanel: () => (
         <ExtensionManagerV2InlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -412,7 +412,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.journalLog,
       renderPanel: () => (
         <JournalLogInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -427,7 +427,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.middleware,
       renderPanel: () => (
         <MiddlewareInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -442,7 +442,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.taskRegistry,
       renderPanel: () => (
         <TaskRegistryInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -457,7 +457,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.externalizeNet,
       renderPanel: () => (
         <ExternalizeNetInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -472,7 +472,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.protectedStorage,
       renderPanel: () => (
         <ProtectedStorageInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
         />
@@ -486,7 +486,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.thumbnail,
       renderPanel: () => (
         <ThumbnailInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
           onDiagnoseExternalTools={onDiagnoseExternalTools}
@@ -502,7 +502,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.mediaTranscoding,
       renderPanel: () => (
         <MediaTranscodingInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
           onDiagnoseExternalTools={onDiagnoseExternalTools}
@@ -519,7 +519,7 @@ export const buildSettingCommonActions = ({
       icon: settingCommonIcons.compression,
       renderPanel: () => (
         <CompressionInlinePanel
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           content={content}
           onContentChange={onContentChange}
           onProbeExternalTool={onProbeExternalTool}

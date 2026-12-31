@@ -8,11 +8,11 @@ import {
   type ConfigObject,
 } from "@/lib/configObject";
 import { SettingSegmentedControl } from "./SettingSegmentedControl";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 
 type BaseProps = {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
 };
@@ -160,7 +160,7 @@ const BooleanCard = <T extends string>({
 };
 
 export const FrontendInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -174,7 +174,7 @@ export const FrontendInlinePanel: React.FC<BaseProps> = ({
   );
   const createDraft = useCallback(
     (source: string): FrontendDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const frontend = asRecord(asRecord(parsed)["frontend"]);
       return {
         jsdelivrMirrorBase: toStringValue(
@@ -187,20 +187,20 @@ export const FrontendInlinePanel: React.FC<BaseProps> = ({
         ),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: FrontendDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const frontend = ensureRecord(root, "frontend");
       frontend["jsdelivr_mirror_base"] =
         draft.jsdelivrMirrorBase.trim() || "https://cdn.jsdelivr.net";
       frontend["default_login_route"] =
         draft.defaultLoginRoute.trim() || "mod=file-manager&page=files";
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<FrontendDraft>({
     content,
@@ -259,7 +259,7 @@ export const FrontendInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const MemoryAllocatorInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -277,7 +277,7 @@ export const MemoryAllocatorInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): MemoryAllocatorDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const allocator = asRecord(asRecord(parsed)["memory_allocator"]);
       const rawPolicy = toStringValue(allocator["policy"], "auto").toLowerCase();
       const rawProfile = toStringValue(allocator["profile"], "balanced").toLowerCase();
@@ -304,11 +304,11 @@ export const MemoryAllocatorInlinePanel: React.FC<BaseProps> = ({
         purgeDelayMs: toNumberString(allocator["purge_delay_ms"], "10"),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: MemoryAllocatorDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const allocator = ensureRecord(root, "memory_allocator");
       allocator["policy"] = draft.policy;
@@ -323,9 +323,9 @@ export const MemoryAllocatorInlinePanel: React.FC<BaseProps> = ({
       allocator["eager_commit"] = draft.eagerCommit;
       allocator["purge_delay_ms"] =
         Number.parseInt(draft.purgeDelayMs, 10) || 10;
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<MemoryAllocatorDraft>({
     content,
@@ -458,7 +458,7 @@ export const MemoryAllocatorInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const SystemBackupInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -478,7 +478,7 @@ export const SystemBackupInlinePanel: React.FC<BaseProps> = ({
   );
   const createDraft = useCallback(
     (source: string): SystemBackupDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const backup = asRecord(asRecord(parsed)["system_backup"]);
       return {
         localBackupDir: toStringValue(
@@ -493,11 +493,11 @@ export const SystemBackupInlinePanel: React.FC<BaseProps> = ({
         excludePatterns: listToEditorValue(backup["exclude_patterns"]),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: SystemBackupDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const backup = ensureRecord(root, "system_backup");
       backup["local_backup_dir"] =
@@ -509,9 +509,9 @@ export const SystemBackupInlinePanel: React.FC<BaseProps> = ({
       backup["config_files"] = editorValueToList(draft.configFiles);
       backup["include_dirs"] = editorValueToList(draft.includeDirs);
       backup["exclude_patterns"] = editorValueToList(draft.excludePatterns);
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<SystemBackupDraft>({
     content,
@@ -620,7 +620,7 @@ export const SystemBackupInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const ExtensionManagerV2InlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -638,7 +638,7 @@ export const ExtensionManagerV2InlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): ExtensionManagerV2Draft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const ext = asRecord(asRecord(parsed)["extension_manager_v2"]);
       return {
         enabled: toBooleanValue(ext["enabled"], false),
@@ -655,11 +655,11 @@ export const ExtensionManagerV2InlinePanel: React.FC<BaseProps> = ({
         dockerEngineCommand: toStringValue(ext["docker_engine_command"], "docker"),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: ExtensionManagerV2Draft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const ext = ensureRecord(root, "extension_manager_v2");
       ext["enabled"] = draft.enabled;
@@ -672,9 +672,9 @@ export const ExtensionManagerV2InlinePanel: React.FC<BaseProps> = ({
       ext["enable_process_runtime"] = draft.enableProcessRuntime;
       ext["enable_docker_runtime"] = draft.enableDockerRuntime;
       ext["docker_engine_command"] = draft.dockerEngineCommand.trim() || "docker";
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<ExtensionManagerV2Draft>({
     content,

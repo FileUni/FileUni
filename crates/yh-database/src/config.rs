@@ -1201,7 +1201,7 @@ mod tests {
             },
         };
         let tmp_dir = std::env::temp_dir();
-        let config_path_buf = tmp_dir.join("db_test_config.toml");
+        let config_path_buf = tmp_dir.join("db_test_config.yml");
         let config_path = config_path_buf
             .to_str()
             .ok_or("temp config path is not valid UTF-8")?

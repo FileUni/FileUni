@@ -21,8 +21,6 @@ pub enum CacheError {
     Internal(String),
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
-    #[error("TOML error: {0}")]
-    Toml(#[from] toml::de::Error),
 }
 impl CacheError {
     pub fn config_error(msg: impl Into<String>) -> Self {

@@ -20,15 +20,15 @@ async fn web_api_admin_config_save_smoke_requires_restart() -> Result<(), String
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
     let raw = client.get_json("/api/v1/admin/system/config/raw").await?;
-    let current_content = raw["toml_content"]
+    let current_content = raw["content"]
         .as_str()
-        .ok_or_else(|| format!("missing toml_content in admin config raw payload: {raw}"))?;
+        .ok_or_else(|| format!("missing content in admin config raw payload: {raw}"))?;
 
     let test_payload = client
         .post_json(
             "/api/v1/admin/system/config/test",
             json!({
-                "toml_content": current_content,
+                "content": current_content,
             }),
         )
         .await?;
@@ -45,7 +45,7 @@ async fn web_api_admin_config_save_smoke_requires_restart() -> Result<(), String
         .post_json(
             "/api/v1/admin/system/config/save",
             json!({
-                "toml_content": current_content,
+                "content": current_content,
             }),
         )
         .await?;

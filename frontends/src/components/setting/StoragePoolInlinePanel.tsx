@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { ensureRecord, isRecord, type ConfigObject } from "@/lib/configObject";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { SettingSegmentedControl } from "./SettingSegmentedControl";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 import { TelegramLoginPanel } from "./TelegramLoginPanel";
@@ -38,7 +38,7 @@ type PoolItem = {
 };
 
 interface Props {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
   runtimeOs?: string | undefined;
@@ -185,7 +185,7 @@ const asRecord = (value: unknown): ConfigObject => {
 };
 
 export const StoragePoolInlinePanel: React.FC<Props> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
   runtimeOs,
@@ -221,7 +221,7 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
 
   const createDraft = useCallback(
     (source: string): PoolItem[] => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root = asRecord(parsed);
       const hub = asRecord(root["vfs_storage_hub"]);
       const connectors = Array.isArray(hub["connectors"])
@@ -270,12 +270,12 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
             },
           ];
     },
-    [defaultDriver, isSupportedDriver, tomlAdapter],
+    [defaultDriver, isSupportedDriver, configAdapter],
   );
 
   const buildContent = useCallback(
     (source: string, nextItems: PoolItem[]) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const hub = ensureRecord(root, "vfs_storage_hub");
       hub["connectors"] = nextItems.map((item) => ({
@@ -297,9 +297,9 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
       if (!Array.isArray(hub["policies"])) {
         hub["policies"] = [];
       }
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
 
   const { draft: items, setDraft: setItems } = useConfigDraftBinding<

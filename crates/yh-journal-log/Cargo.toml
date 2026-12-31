@@ -21,4 +21,3 @@ utoipa = { version = "5.4", features = ["chrono"] }
 anyhow = "1.0"
 once_cell = "1.21"
 yh-rust-crypto = { path = "../yh-rust-crypto" }
-toml = { workspace = true }

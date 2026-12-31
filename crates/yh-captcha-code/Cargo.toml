@@ -31,8 +31,6 @@ thiserror = "2.0.11"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.148"
 reqwest = { version = "0.12.24", default-features = false, features = ["json", "rustls-tls-webpki-roots-no-provider"] }
-toml = { workspace = true }
-toml_edit = "0.24.0"
 once_cell = "1.21.3"
 yh-rust-crypto = { path = "../yh-rust-crypto" }
 utoipa = { version = "5.4.0", features = ["chrono", "uuid"] }
@@ -48,5 +46,4 @@ phonenumber = "0.3.9"
 captcha = "1.0.0"
 
 [dev-dependencies]
-toml = { workspace = true }
 yh-database = { path = "../yh-database" }

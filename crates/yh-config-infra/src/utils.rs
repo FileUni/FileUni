@@ -228,25 +228,25 @@ fn replace_temp_dir_placeholders(input: &str, temp_dir: &str) -> String {
     replace_runtime_dir_token(input, PRIMARY_TEMP_DIR_TOKEN, temp_dir)
 }
 
-pub fn expand_runtime_dir_placeholders(value: &mut toml::Value) {
+pub fn expand_runtime_dir_placeholders(value: &mut serde_json::Value) {
     let Some(runtime_dir) = get_runtime_dir() else {
         return;
     };
     let temp_dir = get_temp_dir();
-    fn recurse_with_temp(value: &mut toml::Value, runtime_dir: &str, temp_dir: Option<&str>) {
+    fn recurse_with_temp(value: &mut serde_json::Value, runtime_dir: &str, temp_dir: Option<&str>) {
         match value {
-            toml::Value::String(text) => {
+            serde_json::Value::String(text) => {
                 *text = replace_runtime_dir_placeholders(text, runtime_dir);
                 if let Some(temp_dir) = temp_dir {
                     *text = replace_temp_dir_placeholders(text, temp_dir);
                 }
             }
-            toml::Value::Array(items) => {
+            serde_json::Value::Array(items) => {
                 for item in items {
                     recurse_with_temp(item, runtime_dir, temp_dir);
                 }
             }
-            toml::Value::Table(table) => {
+            serde_json::Value::Object(table) => {
                 for (_, child) in table.iter_mut() {
                     recurse_with_temp(child, runtime_dir, temp_dir);
                 }
@@ -507,45 +507,39 @@ mod tests {
     fn test_expand_runtime_dir_placeholders_recurses_nested_values() -> Result<(), String> {
         set_runtime_dir("/opt/fileuni")?;
 
-        let mut value: toml::Value = toml::from_str(
-            r#"
-[database]
-dsn = "sqlite://{RUNTIMEDIR}fileuni-database.db"
-
-[system_backup]
-config_files = ["{RUNTIMEDIR}/config.toml"]
-include_dirs = ["{RUNTIMEDIR}/uploads"]
-
-[log]
-log_file = "{RUNTIMEDIR}/logs/fileuni.log"
-"#,
-        )
-        .map_err(|e| e.to_string())?;
+        let mut value: serde_json::Value = serde_json::json!({
+            "database": { "dsn": "sqlite://{RUNTIMEDIR}fileuni-database.db" },
+            "system_backup": {
+                "config_files": ["{RUNTIMEDIR}/config.yml"],
+                "include_dirs": ["{RUNTIMEDIR}/uploads"]
+            },
+            "log": { "log_file": "{RUNTIMEDIR}/logs/fileuni.log" }
+        });
 
         expand_runtime_dir_placeholders(&mut value);
 
         let database_dsn = value
             .get("database")
             .and_then(|v| v.get("dsn"))
-            .and_then(toml::Value::as_str)
+            .and_then(serde_json::Value::as_str)
             .ok_or_else(|| "missing database.dsn".to_string())?;
         assert_eq!(database_dsn, "sqlite:///opt/fileuni/fileuni-database.db");
 
         let log_file = value
             .get("log")
             .and_then(|v| v.get("log_file"))
-            .and_then(toml::Value::as_str)
+            .and_then(serde_json::Value::as_str)
             .ok_or_else(|| "missing log.log_file".to_string())?;
         assert_eq!(log_file, "/opt/fileuni/logs/fileuni.log");
 
         let first_config = value
             .get("system_backup")
             .and_then(|v| v.get("config_files"))
-            .and_then(toml::Value::as_array)
+            .and_then(serde_json::Value::as_array)
             .and_then(|arr| arr.first())
-            .and_then(toml::Value::as_str)
+            .and_then(serde_json::Value::as_str)
             .ok_or_else(|| "missing system_backup.config_files[0]".to_string())?;
-        assert_eq!(first_config, "/opt/fileuni/config.toml");
+        assert_eq!(first_config, "/opt/fileuni/config.yml");
 
         Ok(())
     }

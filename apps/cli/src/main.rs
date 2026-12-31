@@ -221,7 +221,7 @@ fn exit_with_runtime_resolution_error(command: &CliCommand, error: String) -> ! 
         }
     }
     if error.contains("missing config file") {
-        eprintln!("Tip: Start FileUni once and it will create `config.toml` automatically.");
+        eprintln!("Tip: Start FileUni once and it will create `config.yml` automatically.");
     }
     std::process::exit(1);
 }

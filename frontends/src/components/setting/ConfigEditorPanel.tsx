@@ -10,6 +10,7 @@ import {
 interface ConfigEditorPanelProps {
   configPath?: string | null | undefined;
   content: string;
+  configFormat?: "yaml" | "lua" | undefined;
   notes: Record<string, ConfigNoteEntry>;
   errors: ConfigError[];
   jumpTo?: EditorJumpPosition | null | undefined;
@@ -35,6 +36,7 @@ interface ConfigEditorPanelProps {
 export const ConfigEditorPanel: React.FC<ConfigEditorPanelProps> = ({
   configPath,
   content,
+  configFormat,
   notes,
   errors,
   jumpTo,
@@ -136,6 +138,7 @@ export const ConfigEditorPanel: React.FC<ConfigEditorPanelProps> = ({
           <div className="overflow-visible p-2 sm:p-3">
             <ConfigRawEditor
               content={content}
+              format={configFormat}
               onChange={onChange}
               notes={notes}
               errors={errors}

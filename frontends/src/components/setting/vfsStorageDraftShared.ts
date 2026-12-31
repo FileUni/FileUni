@@ -1,4 +1,4 @@
-export type TomlAdapter = {
+export type ConfigAdapter = {
   parse: (source: string) => unknown;
   stringify: (value: unknown) => string;
 };

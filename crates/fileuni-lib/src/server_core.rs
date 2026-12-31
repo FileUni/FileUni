@@ -619,15 +619,15 @@ mod tests {
 
     #[tokio::test]
     async fn test_server_handle_creation() {
-        let handle = ServerHandle::new(Arc::<str>::from("/test/config.toml"));
+        let handle = ServerHandle::new(Arc::<str>::from("/test/config.yml"));
 
-        assert_eq!(handle.config_path.as_ref(), "/test/config.toml");
+        assert_eq!(handle.config_path.as_ref(), "/test/config.yml");
         assert_eq!(handle.status().await, ServerStatus::Stopped);
     }
 
     #[tokio::test]
     async fn test_server_handle_is_running() {
-        let handle = ServerHandle::new(Arc::<str>::from("/test/config.toml"));
+        let handle = ServerHandle::new(Arc::<str>::from("/test/config.yml"));
 
 
         assert!(!handle.is_running().await);
@@ -641,7 +641,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_server_handle_stop() {
-        let handle = ServerHandle::new(Arc::<str>::from("/test/config.toml"));
+        let handle = ServerHandle::new(Arc::<str>::from("/test/config.yml"));
 
 
         handle.stop().await;
@@ -650,7 +650,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_server_handle_startup_notifier() {
-        let handle = ServerHandle::new(Arc::<str>::from("/test/config.toml"));
+        let handle = ServerHandle::new(Arc::<str>::from("/test/config.yml"));
 
 
         let (tx, _rx) = tokio::sync::oneshot::channel();
@@ -665,7 +665,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_server_handle_notify_startup_error() {
-        let handle = ServerHandle::new(Arc::<str>::from("/test/config.toml"));
+        let handle = ServerHandle::new(Arc::<str>::from("/test/config.yml"));
 
 
         let (tx, _rx) = tokio::sync::oneshot::channel();
@@ -677,7 +677,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_server_handle_status_update() {
-        let handle = ServerHandle::new(Arc::<str>::from("/test/config.toml"));
+        let handle = ServerHandle::new(Arc::<str>::from("/test/config.yml"));
 
 
         assert_eq!(handle.status().await, ServerStatus::Stopped);
@@ -697,17 +697,17 @@ mod tests {
 
     #[test]
     fn test_server_core_new() {
-        let config_path = "/test/config.toml";
+        let config_path = "/test/config.yml";
         let core = ServerCore::new(config_path);
 
 
         let handle = core.handle();
-        assert_eq!(handle.config_path.as_ref(), "/test/config.toml");
+        assert_eq!(handle.config_path.as_ref(), "/test/config.yml");
     }
 
     #[test]
     fn test_server_core_handle() {
-        let core = ServerCore::new("/test/config.toml");
+        let core = ServerCore::new("/test/config.yml");
         let handle1 = core.handle();
         let handle2 = core.handle();
 

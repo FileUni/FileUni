@@ -9,11 +9,11 @@ import {
 } from "@/lib/configObject";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { SettingSegmentedControl } from "./SettingSegmentedControl";
-import type { TomlAdapter } from "./ExternalDependencyConfigModal";
+import type { ConfigAdapter } from "./ExternalDependencyConfigModal";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
 
 type BaseProps = {
-  tomlAdapter: TomlAdapter;
+  configAdapter: ConfigAdapter;
   content: string;
   onContentChange: (value: string) => void;
 };
@@ -210,7 +210,7 @@ const ToggleCard = <T extends string>({
 };
 
 export const JournalLogInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -224,7 +224,7 @@ export const JournalLogInlinePanel: React.FC<BaseProps> = ({
   );
   const createDraft = useCallback(
     (source: string): JournalLogDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const journal = asRecord(asRecord(parsed)["journal_log"]);
       return {
         logRetentionDays: toNumberString(journal["log_retention_days"], "30"),
@@ -244,11 +244,11 @@ export const JournalLogInlinePanel: React.FC<BaseProps> = ({
         ),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: JournalLogDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const journal = ensureRecord(root, "journal_log");
       journal["log_retention_days"] =
@@ -262,9 +262,9 @@ export const JournalLogInlinePanel: React.FC<BaseProps> = ({
         Number.parseInt(draft.flushIntervalMs, 10) || 1000;
       journal["queue_capacity_multiplier"] =
         Number.parseInt(draft.queueCapacityMultiplier, 10) || 2;
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<JournalLogDraft>({
     content,
@@ -338,7 +338,7 @@ export const JournalLogInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -356,7 +356,7 @@ export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): MiddlewareDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const middleware = asRecord(asRecord(parsed)["middleware"]);
       const context = asRecord(middleware["context"]);
       const cors = asRecord(middleware["cors"]);
@@ -418,11 +418,11 @@ export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
         ),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: MiddlewareDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const middleware = ensureRecord(root, "middleware");
       const context = ensureRecord(middleware, "context");
@@ -473,9 +473,9 @@ export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
       baseAuth["password"] = draft.baseAuthPassword.trim() || "admin888";
       baseAuth["openapi_json_enable_baseauth"] = draft.openapiJsonEnableBaseauth;
 
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<MiddlewareDraft>({
     content,
@@ -797,7 +797,7 @@ export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const TaskRegistryInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -815,7 +815,7 @@ export const TaskRegistryInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): TaskRegistryDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const registry = asRecord(asRecord(parsed)["task_registry"]);
       const cacheTtlCleanup = asRecord(registry["cache_ttl_cleanup"]);
       const tempCleanup = asRecord(registry["temp_cleanup"]);
@@ -882,11 +882,11 @@ export const TaskRegistryInlinePanel: React.FC<BaseProps> = ({
         ),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: TaskRegistryDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const registry = ensureRecord(root, "task_registry");
       const cacheTtlCleanup = ensureRecord(registry, "cache_ttl_cleanup");
@@ -944,9 +944,9 @@ export const TaskRegistryInlinePanel: React.FC<BaseProps> = ({
       fileIndexTuning["sleep_ms_per_user"] =
         Number.parseInt(draft.fileIndexSleepMsPerUser, 10) || 10;
 
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<TaskRegistryDraft>({
     content,
@@ -1152,7 +1152,7 @@ export const TaskRegistryInlinePanel: React.FC<BaseProps> = ({
 };
 
 export const ExternalizeNetInlinePanel: React.FC<BaseProps> = ({
-  tomlAdapter,
+  configAdapter,
   content,
   onContentChange,
 }) => {
@@ -1176,7 +1176,7 @@ export const ExternalizeNetInlinePanel: React.FC<BaseProps> = ({
   ] as const;
   const createDraft = useCallback(
     (source: string): ExternalizeNetDraft => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const ext = asRecord(asRecord(parsed)["externalize_net"]);
       return {
         enabled: toBooleanValue(ext["enabled"], true),
@@ -1226,11 +1226,11 @@ export const ExternalizeNetInlinePanel: React.FC<BaseProps> = ({
         dnsServers: listToEditorValue(ext["dns_servers"]),
       };
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const buildContent = useCallback(
     (source: string, draft: ExternalizeNetDraft) => {
-      const parsed = tomlAdapter.parse(source);
+      const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const ext = ensureRecord(root, "externalize_net");
       ext["enabled"] = draft.enabled;
@@ -1267,9 +1267,9 @@ export const ExternalizeNetInlinePanel: React.FC<BaseProps> = ({
         draft.encryptionKey.trim() || "CHANGE_ME_TO_A_SECURE_STRING_32_BYTES";
       ext["command_allow_prefixes"] = editorValueToList(draft.commandAllowPrefixes);
       ext["dns_servers"] = editorValueToList(draft.dnsServers);
-      return tomlAdapter.stringify(root);
+      return configAdapter.stringify(root);
     },
-    [tomlAdapter],
+    [configAdapter],
   );
   const { draft, setDraft } = useConfigDraftBinding<ExternalizeNetDraft>({
     content,

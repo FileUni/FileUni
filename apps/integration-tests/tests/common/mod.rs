@@ -17,7 +17,6 @@ use reqwest::{Client, Method, Response, StatusCode};
 use sea_orm::{ConnectionTrait, Database, DbBackend, Statement};
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use toml_edit::{Array, DocumentMut, Item, value};
 
 pub const ADMIN_USERNAME: &str = "admin";
 pub const INITIAL_ADMIN_PASSWORD: &str = "Admin12345!";
@@ -213,7 +212,7 @@ pub async fn apply_test_runtime_config(
 
     let ports = allocate_test_ports(options.scenario)?;
     let config = build_test_config(runtime_dir, ports, options.scenario, options, &backend)?;
-    let config_path = runtime_dir.join("config.toml");
+    let config_path = runtime_dir.join("config.yml");
     let config_path_str = config_path.to_string_lossy().to_string();
 
     apply_settings_center(&config_path_str, &config, INITIAL_ADMIN_PASSWORD)
@@ -373,7 +372,7 @@ impl TestServer {
         let ports = allocate_test_ports(scenario)?;
         reset_external_test_backends(&effective_backend).await?;
         let config = build_test_config(&runtime_dir, ports, scenario, options, &effective_backend)?;
-        let config_path = runtime_dir.join("config.toml");
+        let config_path = runtime_dir.join("config.yml");
         let config_path_str = config_path.to_string_lossy().to_string();
 
         apply_settings_center(&config_path_str, &config, INITIAL_ADMIN_PASSWORD)
@@ -528,7 +527,7 @@ impl TestServer {
         let snapshot_dir = tempfile::tempdir()
             .map_err(|e| format!("failed to create runtime snapshot dir: {e}"))?;
         let snapshot_files = [
-            "config.toml",
+            "config.yml",
             "integration-test.db",
             "integration-test.db-wal",
             "integration-test.db-shm",
@@ -1478,85 +1477,87 @@ fn build_test_config(
         return Err(format!("failed to export example config: {raw}"));
     }
 
-    let mut doc: DocumentMut = raw
-        .parse()
-        .map_err(|e| format!("failed to parse exported config: {e}"))?;
+    let mut doc = yh_config_infra::format::parse_config_content(
+        &raw,
+        yh_config_infra::format::ConfigFormat::Yaml,
+    )
+    .map_err(|e| format!("failed to parse exported config: {e}"))?;
 
     doc["vfs_storage_hub"]["policies"] = mount_policies_item(options.default_quota_bytes)?;
 
-    doc["server"]["main_ip"] = value("127.0.0.1");
-    doc["server"]["main_port"] = value(i64::from(ports.http_port));
+    doc["server"]["main_ip"] = serde_json::json!("127.0.0.1");
+    doc["server"]["main_port"] = serde_json::json!(i64::from(ports.http_port));
 
     match backend.db_backend {
         TestDbBackend::Sqlite => {
-            doc["database"]["db_type"] = value("sqlite");
+            doc["database"]["db_type"] = serde_json::json!("sqlite");
             let sqlite_path = runtime_dir.join("integration-test.db");
             let sqlite_dsn = format!("sqlite://{}", sqlite_path.to_string_lossy());
-            doc["database"]["sqlite_config"]["database_dsn"] = value(&sqlite_dsn);
+            doc["database"]["sqlite_config"]["database_dsn"] = serde_json::json!(&sqlite_dsn);
         }
         TestDbBackend::Postgres => {
             let postgres_dsn = backend
                 .postgres_dsn
                 .as_deref()
                 .ok_or_else(|| "missing postgres dsn for test config".to_string())?;
-            doc["database"]["db_type"] = value("postgres");
-            doc["database"]["postgres_config"]["database_dsn"] = value(postgres_dsn);
-            doc["database"]["postgres_config"]["statement_timeout_seconds"] = value(30);
-            doc["database"]["postgres_config"]["lock_timeout"] = value(10_000);
-            doc["database"]["postgres_config"]["pool_size_limit"] = value(true);
-            doc["database"]["postgres_config"]["max_connections"] = value(20);
-            doc["database"]["postgres_config"]["max_connections_low_memory"] = value(4);
-            doc["database"]["postgres_config"]["max_connections_throughput"] = value(50);
-            doc["database"]["postgres_config"]["min_connections"] = value(1);
-            doc["database"]["postgres_config"]["connect_timeout"] = value(30);
-            doc["database"]["postgres_config"]["idle_timeout"] = value(600);
-            doc["database"]["postgres_config"]["max_lifetime"] = value(1800);
-            doc["database"]["postgres_config"]["tcp_keepalive"] = value(0);
+            doc["database"]["db_type"] = serde_json::json!("postgres");
+            doc["database"]["postgres_config"]["database_dsn"] = serde_json::json!(postgres_dsn);
+            doc["database"]["postgres_config"]["statement_timeout_seconds"] = serde_json::json!(30);
+            doc["database"]["postgres_config"]["lock_timeout"] = serde_json::json!(10_000);
+            doc["database"]["postgres_config"]["pool_size_limit"] = serde_json::json!(true);
+            doc["database"]["postgres_config"]["max_connections"] = serde_json::json!(20);
+            doc["database"]["postgres_config"]["max_connections_low_memory"] = serde_json::json!(4);
+            doc["database"]["postgres_config"]["max_connections_throughput"] = serde_json::json!(50);
+            doc["database"]["postgres_config"]["min_connections"] = serde_json::json!(1);
+            doc["database"]["postgres_config"]["connect_timeout"] = serde_json::json!(30);
+            doc["database"]["postgres_config"]["idle_timeout"] = serde_json::json!(600);
+            doc["database"]["postgres_config"]["max_lifetime"] = serde_json::json!(1800);
+            doc["database"]["postgres_config"]["tcp_keepalive"] = serde_json::json!(0);
         }
     }
 
     match backend.kv_backend {
         TestKvBackend::DashMap => {
-            doc["fast_kv_storage_hub"]["kv_type"] = value("dashmap");
+            doc["fast_kv_storage_hub"]["kv_type"] = serde_json::json!("dashmap");
         }
         TestKvBackend::Database => {
-            doc["fast_kv_storage_hub"]["kv_type"] = value("database");
+            doc["fast_kv_storage_hub"]["kv_type"] = serde_json::json!("database");
         }
         TestKvBackend::Redis => {
-            doc["fast_kv_storage_hub"]["kv_type"] = value("redis");
-            doc["fast_kv_storage_hub"]["redis_url"] = value(
+            doc["fast_kv_storage_hub"]["kv_type"] = serde_json::json!("redis");
+            doc["fast_kv_storage_hub"]["redis_url"] = serde_json::json!(
                 backend
                     .redis_url
                     .as_deref()
-                    .ok_or_else(|| "missing redis url for kv backend".to_string())?,
+                    .ok_or_else(|| "missing redis url for kv backend".to_string())?
             );
         }
         TestKvBackend::Valkey => {
-            doc["fast_kv_storage_hub"]["kv_type"] = value("valkey");
-            doc["fast_kv_storage_hub"]["redis_url"] = value(
+            doc["fast_kv_storage_hub"]["kv_type"] = serde_json::json!("valkey");
+            doc["fast_kv_storage_hub"]["redis_url"] = serde_json::json!(
                 backend
                     .redis_url
                     .as_deref()
-                    .ok_or_else(|| "missing redis url for kv backend".to_string())?,
+                    .ok_or_else(|| "missing redis url for kv backend".to_string())?
             );
         }
         TestKvBackend::KeyDB => {
-            doc["fast_kv_storage_hub"]["kv_type"] = value("keydb");
-            doc["fast_kv_storage_hub"]["redis_url"] = value(
+            doc["fast_kv_storage_hub"]["kv_type"] = serde_json::json!("keydb");
+            doc["fast_kv_storage_hub"]["redis_url"] = serde_json::json!(
                 backend
                     .redis_url
                     .as_deref()
-                    .ok_or_else(|| "missing redis url for kv backend".to_string())?,
+                    .ok_or_else(|| "missing redis url for kv backend".to_string())?
             );
         }
     }
 
     let enable_registration = matches!(scenario, TestScenario::UserLifecycle);
-    doc["user_center"]["enable_registration"] = value(enable_registration);
-    doc["user_center"]["enable_username_registration"] = value(enable_registration);
-    doc["user_center"]["enable_email_registration"] = value(false);
-    doc["user_center"]["enable_phone_registration"] = value(false);
-    doc["frontend"]["default_login_route"] = value("mod=file-manager&page=files");
+    doc["user_center"]["enable_registration"] = serde_json::json!(enable_registration);
+    doc["user_center"]["enable_username_registration"] = serde_json::json!(enable_registration);
+    doc["user_center"]["enable_email_registration"] = serde_json::json!(false);
+    doc["user_center"]["enable_phone_registration"] = serde_json::json!(false);
+    doc["frontend"]["default_login_route"] = serde_json::json!("mod=file-manager&page=files");
 
     let enable_webdav = options
         .enable_webdav_override
@@ -1567,163 +1568,165 @@ fn build_test_config(
     let enable_feature_modules = options
         .enable_feature_modules_override
         .unwrap_or(matches!(scenario, TestScenario::FeatureModules));
-    doc["vfs_storage_hub"]["batch_operation"]["wal_min_size_bytes"] = value(
+    doc["vfs_storage_hub"]["batch_operation"]["wal_min_size_bytes"] = serde_json::json!(
         i64::try_from(options.wal_min_size_bytes)
-            .map_err(|e| format!("failed to convert wal_min_size_bytes to config integer: {e}"))?,
+            .map_err(|e| format!("failed to convert wal_min_size_bytes to config integer: {e}"))?
     );
     doc["file_manager_api"]["webapi_upload_max_file_size"] =
-        value(i64::try_from(options.upload_max_file_size).map_err(|e| {
+        serde_json::json!(i64::try_from(options.upload_max_file_size).map_err(|e| {
             format!("failed to convert upload_max_file_size to config integer: {e}")
         })?);
 
 
-    doc["vfs_storage_hub"]["thumbnail"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["cache_mode"] = value("none");
-    doc["vfs_storage_hub"]["thumbnail"]["image"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["video"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["pdf"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["office"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["text"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["thumbnail"]["model3d"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["media_transcoding"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["media_transcoding"]["video"]["enabled"] = value(false);
-    doc["vfs_storage_hub"]["file_compress"]["enable"] = value(options.enable_file_compress);
+    doc["vfs_storage_hub"]["thumbnail"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["cache_mode"] = serde_json::json!("none");
+    doc["vfs_storage_hub"]["thumbnail"]["image"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["video"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["pdf"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["office"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["text"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["thumbnail"]["model3d"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["media_transcoding"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["media_transcoding"]["video"]["enabled"] = serde_json::json!(false);
+    doc["vfs_storage_hub"]["file_compress"]["enable"] = serde_json::json!(options.enable_file_compress);
     if options.enable_file_compress {
-        doc["vfs_storage_hub"]["file_compress"]["exe_7zip_path"] = value("7z");
-        doc["vfs_storage_hub"]["file_compress"]["default_compression_format"] = value("zip");
-        doc["vfs_storage_hub"]["file_compress"]["enable_archive_browser"] = value(true);
-        let mut formats = Array::new();
-        formats.push("zip");
-        formats.push("7z");
-        formats.push("tar.gz");
-        formats.push("gz");
+        doc["vfs_storage_hub"]["file_compress"]["exe_7zip_path"] = serde_json::json!("7z");
+        doc["vfs_storage_hub"]["file_compress"]["default_compression_format"] = serde_json::json!("zip");
+        doc["vfs_storage_hub"]["file_compress"]["enable_archive_browser"] = serde_json::json!(true);
         doc["vfs_storage_hub"]["file_compress"]["decompression_formats"] =
-            Item::Value(formats.into());
+            serde_json::json!(["zip", "7z", "tar.gz", "gz"]);
     }
 
-    doc["file_manager_webdav"]["enabled"] = value(enable_webdav);
-    doc["file_manager_webdav"]["path"] = value(WEBDAV_MOUNT_PATH);
-    doc["file_manager_ftp"]["enabled"] = value(enable_ftp);
-    doc["file_manager_sftp"]["enabled"] = value(enable_sftp);
-    doc["file_manager_s3"]["enabled"] = value(enable_s3);
+    doc["file_manager_webdav"]["enabled"] = serde_json::json!(enable_webdav);
+    doc["file_manager_webdav"]["path"] = serde_json::json!(WEBDAV_MOUNT_PATH);
+    doc["file_manager_ftp"]["enabled"] = serde_json::json!(enable_ftp);
+    doc["file_manager_sftp"]["enabled"] = serde_json::json!(enable_sftp);
+    doc["file_manager_s3"]["enabled"] = serde_json::json!(enable_s3);
 
     if options.low_resource_mode {
-        doc["memory_allocator"]["policy"] = value("auto");
-        doc["memory_allocator"]["profile"] = value("low_memory");
-        doc["user_center"]["passwd_type"] = value(1);
-        doc["user_center"]["passwd_auto_upgrade"] = value(true);
-        doc["user_center"]["passwd_argon2_mem"] = value(8192);
-        doc["user_center"]["passwd_argon2_t"] = value(2);
-        doc["user_center"]["passwd_argon2_p"] = value(1);
-        doc["user_center"]["passwd_bcrypt_cost"] = value(8);
-        doc["user_center"]["passwd_sha256_iterations"] = value(50000);
+        doc["memory_allocator"]["policy"] = serde_json::json!("auto");
+        doc["memory_allocator"]["profile"] = serde_json::json!("low_memory");
+        doc["user_center"]["passwd_type"] = serde_json::json!(1);
+        doc["user_center"]["passwd_auto_upgrade"] = serde_json::json!(true);
+        doc["user_center"]["passwd_argon2_mem"] = serde_json::json!(8192);
+        doc["user_center"]["passwd_argon2_t"] = serde_json::json!(2);
+        doc["user_center"]["passwd_argon2_p"] = serde_json::json!(1);
+        doc["user_center"]["passwd_bcrypt_cost"] = serde_json::json!(8);
+        doc["user_center"]["passwd_sha256_iterations"] = serde_json::json!(50000);
 
         if matches!(backend.db_backend, TestDbBackend::Sqlite) {
-            doc["database"]["sqlite_config"]["cache_size"] = value(256);
-            doc["database"]["sqlite_config"]["max_connections"] = value(2);
-            doc["database"]["sqlite_config"]["max_connections_low_memory"] = value(1);
-            doc["database"]["sqlite_config"]["max_connections_throughput"] = value(3);
-            doc["database"]["sqlite_config"]["min_connections"] = value(1);
-            doc["database"]["sqlite_config"]["connect_timeout"] = value(5);
-            doc["database"]["sqlite_config"]["idle_timeout"] = value(60);
-            doc["database"]["sqlite_config"]["max_lifetime"] = value(300);
-            doc["database"]["sqlite_config"]["mmap_size"] = value(0);
+            doc["database"]["sqlite_config"]["cache_size"] = serde_json::json!(256);
+            doc["database"]["sqlite_config"]["max_connections"] = serde_json::json!(2);
+            doc["database"]["sqlite_config"]["max_connections_low_memory"] = serde_json::json!(1);
+            doc["database"]["sqlite_config"]["max_connections_throughput"] = serde_json::json!(3);
+            doc["database"]["sqlite_config"]["min_connections"] = serde_json::json!(1);
+            doc["database"]["sqlite_config"]["connect_timeout"] = serde_json::json!(5);
+            doc["database"]["sqlite_config"]["idle_timeout"] = serde_json::json!(60);
+            doc["database"]["sqlite_config"]["max_lifetime"] = serde_json::json!(300);
+            doc["database"]["sqlite_config"]["mmap_size"] = serde_json::json!(0);
         }
 
-        doc["journal_log"]["batch_size"] = value(20);
-        doc["journal_log"]["batch_size_low_memory"] = value(12);
-        doc["journal_log"]["batch_size_throughput"] = value(30);
-        doc["journal_log"]["flush_interval_ms"] = value(1800);
-        doc["journal_log"]["queue_capacity_multiplier"] = value(2);
-        doc["captcha_code"]["graphic_cache_size"] = value(20);
-        doc["captcha_code"]["graphic_cache_size_low_memory"] = value(20);
-        doc["captcha_code"]["graphic_cache_size_throughput"] = value(2);
-        doc["captcha_code"]["graphic_gen_concurrency"] = value(1);
-        doc["captcha_code"]["max_gen_concurrency"] = value(1);
-        doc["captcha_code"]["pool_check_interval_secs"] = value(5);
-        doc["captcha_code"]["emergency_fill_multiplier"] = value(1);
-        doc["safeaccess_guard"]["bloom_filter_capacity"] = value(10000);
-        doc["vfs_storage_hub"]["file_index"]["max_concurrent_refresh"] = value(2);
-        doc["vfs_storage_hub"]["file_index"]["max_concurrent_refresh_low_memory"] = value(1);
-        doc["vfs_storage_hub"]["file_index"]["max_files_per_refresh"] = value(256);
-        doc["vfs_storage_hub"]["file_index"]["max_files_per_refresh_low_memory"] = value(256);
-        doc["vfs_storage_hub"]["batch_operation"]["max_concurrent_tasks"] = value(1);
-        doc["vfs_storage_hub"]["batch_operation"]["max_concurrent_tasks_low_memory"] = value(1);
+        doc["journal_log"]["batch_size"] = serde_json::json!(20);
+        doc["journal_log"]["batch_size_low_memory"] = serde_json::json!(12);
+        doc["journal_log"]["batch_size_throughput"] = serde_json::json!(30);
+        doc["journal_log"]["flush_interval_ms"] = serde_json::json!(1800);
+        doc["journal_log"]["queue_capacity_multiplier"] = serde_json::json!(2);
+        doc["captcha_code"]["graphic_cache_size"] = serde_json::json!(20);
+        doc["captcha_code"]["graphic_cache_size_low_memory"] = serde_json::json!(20);
+        doc["captcha_code"]["graphic_cache_size_throughput"] = serde_json::json!(2);
+        doc["captcha_code"]["graphic_gen_concurrency"] = serde_json::json!(1);
+        doc["captcha_code"]["max_gen_concurrency"] = serde_json::json!(1);
+        doc["captcha_code"]["pool_check_interval_secs"] = serde_json::json!(5);
+        doc["captcha_code"]["emergency_fill_multiplier"] = serde_json::json!(1);
+        doc["safeaccess_guard"]["bloom_filter_capacity"] = serde_json::json!(10000);
+        doc["vfs_storage_hub"]["file_index"]["max_concurrent_refresh"] = serde_json::json!(2);
+        doc["vfs_storage_hub"]["file_index"]["max_concurrent_refresh_low_memory"] = serde_json::json!(1);
+        doc["vfs_storage_hub"]["file_index"]["max_files_per_refresh"] = serde_json::json!(256);
+        doc["vfs_storage_hub"]["file_index"]["max_files_per_refresh_low_memory"] = serde_json::json!(256);
+        doc["vfs_storage_hub"]["batch_operation"]["max_concurrent_tasks"] = serde_json::json!(1);
+        doc["vfs_storage_hub"]["batch_operation"]["max_concurrent_tasks_low_memory"] = serde_json::json!(1);
     }
 
     if let Some(port) = ports.sftp_port {
-        doc["file_manager_sftp"]["server"] = value("127.0.0.1");
-        doc["file_manager_sftp"]["port"] = value(i64::from(port));
-        doc["file_manager_sftp"]["host_key"] = value(TEST_SFTP_HOST_KEY);
-        doc["file_manager_sftp"]["host_key_type"] = value("ed25519");
+        doc["file_manager_sftp"]["server"] = serde_json::json!("127.0.0.1");
+        doc["file_manager_sftp"]["port"] = serde_json::json!(i64::from(port));
+        doc["file_manager_sftp"]["host_key"] = serde_json::json!(TEST_SFTP_HOST_KEY);
+        doc["file_manager_sftp"]["host_key_type"] = serde_json::json!("ed25519");
     }
 
     if let Some(port) = ports.ftp_port {
-        doc["file_manager_ftp"]["host"] = value("127.0.0.1");
-        doc["file_manager_ftp"]["port"] = value(i64::from(port));
-        doc["file_manager_ftp"]["passive_host"] = value("127.0.0.1");
-        doc["file_manager_ftp"]["passive_bind_host"] = value("127.0.0.1");
-        doc["file_manager_ftp"]["strict_active_ip_check"] = value(false);
+        doc["file_manager_ftp"]["host"] = serde_json::json!("127.0.0.1");
+        doc["file_manager_ftp"]["port"] = serde_json::json!(i64::from(port));
+        doc["file_manager_ftp"]["passive_host"] = serde_json::json!("127.0.0.1");
+        doc["file_manager_ftp"]["passive_bind_host"] = serde_json::json!("127.0.0.1");
+        doc["file_manager_ftp"]["strict_active_ip_check"] = serde_json::json!(false);
     }
 
     if let Some((start, end)) = ports.ftp_passive_ports {
-        doc["file_manager_ftp"]["passive_ports_start"] = value(i64::from(start));
-        doc["file_manager_ftp"]["passive_ports_end"] = value(i64::from(end));
+        doc["file_manager_ftp"]["passive_ports_start"] = serde_json::json!(i64::from(start));
+        doc["file_manager_ftp"]["passive_ports_end"] = serde_json::json!(i64::from(end));
     }
 
     if let Some(port) = ports.s3_port {
-        doc["file_manager_s3"]["host"] = value("127.0.0.1");
-        doc["file_manager_s3"]["port"] = value(i64::from(port));
-        doc["file_manager_s3"]["bucket_name"] = value(S3_BUCKET_NAME);
-        doc["file_manager_s3"]["use_https"] = value(false);
+        doc["file_manager_s3"]["host"] = serde_json::json!("127.0.0.1");
+        doc["file_manager_s3"]["port"] = serde_json::json!(i64::from(port));
+        doc["file_manager_s3"]["bucket_name"] = serde_json::json!(S3_BUCKET_NAME);
+        doc["file_manager_s3"]["use_https"] = serde_json::json!(false);
     }
 
     if enable_feature_modules {
-        doc["vfs_storage_hub"]["protected_storage"]["global_mode"] = value("obfuscate");
+        doc["vfs_storage_hub"]["protected_storage"]["global_mode"] = serde_json::json!("obfuscate");
     }
-    doc["file_manager_api"]["latex_preview"]["mode"] = value("latexjs");
-    doc["file_manager_api"]["latex_preview"]["enable_latexmk"] = value(false);
+    doc["file_manager_api"]["latex_preview"]["mode"] = serde_json::json!("latexjs");
+    doc["file_manager_api"]["latex_preview"]["enable_latexmk"] = serde_json::json!(false);
 
-    doc["captcha_code"]["secret_key"] = value("captcha-test-secret-key-at-least-32-bytes");
+    doc["captcha_code"]["secret_key"] = serde_json::json!("captcha-test-secret-key-at-least-32-bytes");
 
-    doc["externalize_net"]["enabled"] = value(enable_feature_modules);
-    doc["externalize_net"]["hosting_enabled"] = value(enable_feature_modules);
-    doc["externalize_net"]["automation_enabled"] = value(enable_feature_modules);
-    doc["externalize_net"]["admin_api_enabled"] = value(enable_feature_modules);
-    doc["externalize_net"]["encryption_key"] = value("domain-test-secret-key-at-least-32-bytes");
-    doc["system"]["temp_dir"] = value("{RUNTIMEDIR}/tmp");
-    doc["extension_manager_v2"]["enabled"] = value(false);
-    doc["extension_manager_v2"]["root_dir"] = value("{RUNTIMEDIR}/plugins");
-    doc["extension_manager_v2"]["temp_dir"] = value("{TEMPDIR}/extension");
-    doc["extension_manager_v2"]["market_request_timeout_sec"] = value(30);
-    doc["extension_manager_v2"]["allow_sideload"] = value(true);
-    doc["extension_manager_v2"]["enable_wasm_runtime"] = value(true);
-    doc["extension_manager_v2"]["enable_process_runtime"] = value(true);
-    doc["extension_manager_v2"]["enable_docker_runtime"] = value(false);
-    doc["extension_manager_v2"]["docker_engine_command"] = value("docker");
+    doc["externalize_net"]["enabled"] = serde_json::json!(enable_feature_modules);
+    doc["externalize_net"]["hosting_enabled"] = serde_json::json!(enable_feature_modules);
+    doc["externalize_net"]["automation_enabled"] = serde_json::json!(enable_feature_modules);
+    doc["externalize_net"]["admin_api_enabled"] = serde_json::json!(enable_feature_modules);
+    doc["externalize_net"]["encryption_key"] = serde_json::json!("domain-test-secret-key-at-least-32-bytes");
+    doc["system"]["temp_dir"] = serde_json::json!("{RUNTIMEDIR}/tmp");
+    doc["extension_manager_v2"]["enabled"] = serde_json::json!(false);
+    doc["extension_manager_v2"]["root_dir"] = serde_json::json!("{RUNTIMEDIR}/plugins");
+    doc["extension_manager_v2"]["temp_dir"] = serde_json::json!("{TEMPDIR}/extension");
+    doc["extension_manager_v2"]["market_request_timeout_sec"] = serde_json::json!(30);
+    doc["extension_manager_v2"]["allow_sideload"] = serde_json::json!(true);
+    doc["extension_manager_v2"]["enable_wasm_runtime"] = serde_json::json!(true);
+    doc["extension_manager_v2"]["enable_process_runtime"] = serde_json::json!(true);
+    doc["extension_manager_v2"]["enable_docker_runtime"] = serde_json::json!(false);
+    doc["extension_manager_v2"]["docker_engine_command"] = serde_json::json!("docker");
 
-    doc["external_apps"]["enabled"] = value(false);
-    doc["external_apps"]["wopi_enabled"] = value(false);
-    doc["external_apps"]["microsoft_viewer_enabled"] = value(false);
-    doc["external_apps"]["google_viewer_enabled"] = value(false);
+    doc["external_apps"]["enabled"] = serde_json::json!(false);
+    doc["external_apps"]["wopi_enabled"] = serde_json::json!(false);
+    doc["external_apps"]["microsoft_viewer_enabled"] = serde_json::json!(false);
+    doc["external_apps"]["google_viewer_enabled"] = serde_json::json!(false);
 
     let runtime_dir_str = runtime_dir.to_string_lossy();
-    Ok(doc
-        .to_string()
+    Ok(yh_config_infra::format::serialize_yaml(&doc)?
         .replace("{RUNTIMEDIR}", &runtime_dir_str.replace("\\", "/")))
 }
 
-fn mount_policies_item(default_quota_bytes: i64) -> Result<Item, String> {
-    let snippet = format!(
-        r#"policies = [
-  {{ role_id = "0", pool_name = "default-pool", default_quota = {default_quota_bytes}, max_private_mounts = 4, min_mount_sync_interval_minutes = 1, max_mount_sync_timeout_secs = 300 }},
-  {{ role_id = "100", pool_name = "default-pool", default_quota = {default_quota_bytes}, max_private_mounts = 4, min_mount_sync_interval_minutes = 1, max_mount_sync_timeout_secs = 300 }}
-]"#
-    );
-    let parsed: DocumentMut = snippet
-        .parse()
-        .map_err(|e| format!("failed to build mount policies snippet: {e}"))?;
-    Ok(parsed["policies"].clone())
+fn mount_policies_item(default_quota_bytes: i64) -> Result<Value, String> {
+    Ok(serde_json::json!([
+        {
+            "role_id": "0",
+            "pool_name": "default-pool",
+            "default_quota": default_quota_bytes,
+            "max_private_mounts": 4,
+            "min_mount_sync_interval_minutes": 1,
+            "max_mount_sync_timeout_secs": 300
+        },
+        {
+            "role_id": "100",
+            "pool_name": "default-pool",
+            "default_quota": default_quota_bytes,
+            "max_private_mounts": 4,
+            "min_mount_sync_interval_minutes": 1,
+            "max_mount_sync_timeout_secs": 300
+        }
+    ]))
 }
 
 fn spawn_fileuni_process(

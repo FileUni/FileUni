@@ -17,143 +17,127 @@ where
 
 
     pub async fn new(config_path: &str) -> std::result::Result<Self, Box<dyn std::error::Error>> {
-        if !Path::new(config_path).exists() {
-            let err_msg = format!("Configuration file not found: {}", config_path);
+        let resolved = crate::format::resolve_config_path(Path::new(config_path))
+            .map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
+        if !resolved.exists() {
+            let err_msg = format!("Configuration file not found: {}", resolved.display());
             eprintln!("{}", err_msg);
             return Err(err_msg.into());
         }
-        let content = tokio::fs::read_to_string(config_path).await?;
+        let content = tokio::fs::read_to_string(&resolved).await?;
         if content.trim().is_empty() {
-            let err_msg = format!("Configuration file is empty: {}", config_path);
+            let err_msg = format!("Configuration file is empty: {}", resolved.display());
             eprintln!("{}", err_msg);
             return Err(err_msg.into());
         }
-        let mut toml_value: toml::Value = match toml::from_str(&content) {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("Failed to parse config file {}: {}", config_path, e);
-                return Err(Box::new(e));
-            }
-        };
-        crate::utils::expand_runtime_dir_placeholders(&mut toml_value);
-        let config: T = match toml_value.try_into() {
-            Ok(cfg) => cfg,
-            Err(e) => {
-                eprintln!("Failed to parse config file {}: {}", config_path, e);
-                return Err(Box::new(e));
-            }
-        };
+        let format = crate::format::ConfigFormat::from_path(&resolved).ok_or_else(|| {
+            format!(
+                "Unsupported config file format: {}. Only .yml, .yaml and .lua are supported.",
+                resolved.display()
+            )
+        })?;
+        let mut value = crate::format::parse_config_content(&content, format).map_err(
+            |error| -> Box<dyn std::error::Error> {
+                eprintln!("Failed to parse config file {}: {}", resolved.display(), error);
+                error.into()
+            },
+        )?;
+        crate::utils::expand_runtime_dir_placeholders(&mut value);
+        let config: T = serde_json::from_value(value).map_err(
+            |error| -> Box<dyn std::error::Error> {
+                eprintln!(
+                    "Failed to parse config file {}: {}",
+                    resolved.display(),
+                    error
+                );
+                Box::new(error)
+            },
+        )?;
         Ok(Self {
-            config_path: Arc::from(config_path),
+            config_path: Arc::from(resolved.to_string_lossy().into_owned()),
             config: Arc::new(RwLock::new(Arc::new(config))),
         })
     }
 
     pub fn export_example_config() -> Result<String, String> {
         let mut metadata = T::get_config_metadata();
-
-
         metadata.sort_by(|a, b| {
             let a_parts: Vec<&str> = a.key.split('.').collect();
             let b_parts: Vec<&str> = b.key.split('.').collect();
-
-
             if a_parts.len() != b_parts.len() {
                 return a_parts.len().cmp(&b_parts.len());
             }
-
-
             a.key.cmp(&b.key)
         });
-
-        let mut doc = toml_edit::DocumentMut::new();
-        for m in metadata {
-            let keys: Vec<&str> = m.key.split('.').collect();
+        fn example_value(raw_example: &str) -> serde_json::Value {
+            let raw_example = raw_example.trim();
+            if raw_example.is_empty() || raw_example == "null" || raw_example == "None" {
+                return serde_json::Value::String(String::new());
+            }
+            if raw_example == "true" {
+                return serde_json::Value::Bool(true);
+            }
+            if raw_example == "false" {
+                return serde_json::Value::Bool(false);
+            }
+            if raw_example.starts_with('"') && raw_example.ends_with('"') && raw_example.len() >= 2 {
+                if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw_example) {
+                    return value;
+                }
+                return serde_json::Value::String(
+                    raw_example.trim_matches('"').to_string(),
+                );
+            }
+            if let Ok(number) = raw_example.parse::<i64>() {
+                if raw_example.starts_with('0') && raw_example.len() > 1 {
+                    return serde_json::Value::String(raw_example.to_string());
+                }
+                return serde_json::Value::Number(number.into());
+            }
+            if let Ok(number) = raw_example.parse::<f64>() {
+                if let Some(value) = serde_json::Number::from_f64(number) {
+                    return serde_json::Value::Number(value);
+                }
+            }
+            if (raw_example.starts_with('[') && raw_example.ends_with(']'))
+                || (raw_example.starts_with('{') && raw_example.ends_with('}'))
+            {
+                if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw_example) {
+                    return value;
+                }
+            }
+            serde_json::Value::String(raw_example.to_string())
+        }
+        let section_name = T::get_section_name();
+        let needs_section_prefix = !section_name.is_empty()
+            && metadata
+                .iter()
+                .all(|item| !item.key.starts_with(&format!("{}.", section_name)));
+        let mut root = serde_json::Value::Object(Default::default());
+        for item in metadata {
+            let mut keys: Vec<String> =
+                item.key.split('.').map(|part| part.to_string()).collect();
+            if needs_section_prefix {
+                keys.insert(0, section_name.to_string());
+            }
             if keys.is_empty() {
                 continue;
             }
-
-            let mut current_table = doc.as_table_mut();
-            for (i, key) in keys.iter().enumerate() {
-                if i == keys.len() - 1 {
-
-                    let raw_example = m.example.trim();
-                    if raw_example == "{SECTION}" {
-
-                        if !current_table.contains_key(key) {
-                            current_table
-                                .insert(key, toml_edit::Item::Table(toml_edit::Table::new()));
-                        }
-                        continue;
-                    }
-
-                    let value =
-                        if raw_example.is_empty() || raw_example == "null" || raw_example == "None"
-                        {
-                            toml_edit::Value::from("")
-                        } else if raw_example == "true" {
-                            toml_edit::Value::from(true)
-                        } else if raw_example == "false" {
-                            toml_edit::Value::from(false)
-                        } else if raw_example.starts_with('"') && raw_example.ends_with('"') {
-
-                            toml_edit::Value::from(raw_example.trim_matches('"'))
-                        } else if let Ok(n) = raw_example.parse::<i64>() {
-
-
-                            if raw_example.starts_with('0') && raw_example.len() > 1 {
-                                toml_edit::Value::from(raw_example)
-                            } else {
-                                toml_edit::Value::from(n)
-                            }
-                        } else if let Ok(f) = raw_example.parse::<f64>() {
-                            toml_edit::Value::from(f)
-                        } else if (raw_example.starts_with('[') && raw_example.ends_with(']'))
-                            || (raw_example.starts_with('{') && raw_example.ends_with('}'))
-                        {
-
-                            match raw_example.parse::<toml_edit::Value>() {
-                                Ok(v) => v,
-                                Err(_) => toml_edit::Value::from(raw_example),
-                            }
-                        } else {
-                            toml_edit::Value::from(raw_example)
-                        };
-
-                    current_table.insert(key, toml_edit::Item::Value(value));
-                } else {
-
-                    if !current_table.contains_key(key) {
-                        current_table.insert(key, toml_edit::Item::Table(toml_edit::Table::new()));
-                    }
-
-                    let item = current_table
-                        .get_mut(key)
-                        .ok_or_else(|| format!("Failed to get table key: {}", key))?;
-
-                    if item.is_none() {
-                        *item = toml_edit::Item::Table(toml_edit::Table::new());
-                    }
-
-                    if item.is_table() {
-                        current_table = item
-                            .as_table_mut()
-                            .ok_or_else(|| format!("Failed to access nested table: {}", key))?;
-                    } else if item.is_inline_table() {
-                        return Err(format!("Cannot nest section under inline table: {}", key));
-                    } else {
-
-                        *item = toml_edit::Item::Table(toml_edit::Table::new());
-                        current_table = item
-                            .as_table_mut()
-                            .ok_or_else(|| format!("Failed to create nested table: {}", key))?;
-                    }
+            if item.example.trim() == "{SECTION}" {
+                let mut current = &mut root;
+                for key in &keys {
+                    current = current
+                        .as_object_mut()
+                        .ok_or_else(|| format!("Failed to create section: {}", item.key))?
+                        .entry(key.clone())
+                        .or_insert_with(|| serde_json::Value::Object(Default::default()));
                 }
+                continue;
             }
+            crate::format::set_value_at_path(&mut root, &keys, example_value(&item.example))?;
         }
-        Ok(doc.to_string())
+        crate::format::serialize_yaml(&root)
     }
-
 
     pub async fn with_config<F, R>(&self, f: F) -> R
     where
@@ -200,78 +184,50 @@ where
 
 
     pub async fn write_back_field(&self, section: &str, field: &str, value: &str) -> Result<()> {
-        use toml_edit::value as toml_value;
-        self.write_back_item(section, field, toml_value(value))
-            .await
+        self.write_back_value(
+            section,
+            field,
+            serde_json::Value::String(value.to_string()),
+        )
+        .await
     }
-
 
     pub async fn write_back_bool(&self, section: &str, field: &str, value: bool) -> Result<()> {
-        use toml_edit::value as toml_value;
-        self.write_back_item(section, field, toml_value(value))
+        self.write_back_value(section, field, serde_json::Value::Bool(value))
             .await
     }
 
-
-    async fn write_back_item(
+    async fn write_back_value(
         &self,
         section: &str,
         field: &str,
-        value: toml_edit::Item,
+        value: serde_json::Value,
     ) -> Result<()> {
-        use toml_edit::DocumentMut;
-        let content = tokio::fs::read_to_string(self.config_path.as_ref()).await?;
-
-
-        let now = chrono::Local::now().format("%Y%m%d%H%M%S").to_string();
-        let backup_path = format!("{}.{}", self.config_path.as_ref(), now);
-        if let Err(e) = tokio::fs::copy(self.config_path.as_ref(), &backup_path).await {
-            eprintln!("Failed to create config backup at {}: {}", backup_path, e);
-        } else {
-            eprintln!("Created config backup: {}", backup_path);
-        }
-
-        let mut doc = content.parse::<DocumentMut>()?;
-        let parts: Vec<&str> = section.split('.').collect();
-        let mut current_table = doc.as_table_mut();
-
-        for part in parts {
-            if !current_table.contains_key(part) {
-                current_table.insert(part, toml_edit::Item::Table(toml_edit::Table::new()));
-            }
-            let item = current_table
-                .get_mut(part)
-                .ok_or_else(|| anyhow::anyhow!("Missing section part: {}", part))?;
-            if item.is_none() {
-                *item = toml_edit::Item::Table(toml_edit::Table::new());
-            }
-            if !item.is_table() {
-                return Err(anyhow::anyhow!("Path conflict at section part: {}", part));
-            }
-            current_table = item.as_table_mut().ok_or_else(|| {
-                anyhow::anyhow!("Failed to access nested table for section part: {}", part)
-            })?;
-        }
-
-        current_table.insert(field, value);
-
-
-        let tmp_path = format!("{}.tmp", self.config_path.as_ref());
-        tokio::fs::write(&tmp_path, doc.to_string())
+        let resolved =
+            crate::format::resolve_config_path(Path::new(self.config_path.as_ref()))
+                .map_err(|error| anyhow::anyhow!(error))?;
+        let content = tokio::fs::read_to_string(&resolved).await?;
+        let format = crate::format::ConfigFormat::from_path(&resolved)
+            .ok_or_else(|| anyhow::anyhow!("Unsupported config file format: {}", resolved.display()))?;
+        let mut root = crate::format::parse_config_content(&content, format)
+            .map_err(|error| anyhow::anyhow!(error))?;
+        let mut keys: Vec<String> = section
+            .split('.')
+            .filter(|part| !part.is_empty())
+            .map(|part| part.to_string())
+            .collect();
+        keys.push(field.to_string());
+        crate::format::set_value_at_path(&mut root, &keys, value)
+            .map_err(|error| anyhow::anyhow!(error))?;
+        let yaml = crate::format::serialize_yaml(&root).map_err(|error| anyhow::anyhow!(error))?;
+        let written = crate::format::write_yaml_config(&resolved, &yaml)
             .await
-            .map_err(|e| anyhow::anyhow!("Failed to write temporary config file: {}", e))?;
-
-        if let Err(e) = tokio::fs::rename(&tmp_path, self.config_path.as_ref()).await {
-            let _ = tokio::fs::remove_file(&tmp_path).await;
-            return Err(anyhow::anyhow!(
-                "Failed to rename temporary config file: {}",
-                e
-            ));
-        }
-
+            .map_err(|error| anyhow::anyhow!(error))?;
         eprintln!(
             "Successfully updated config item [{}] {} in {}",
-            section, field, self.config_path
+            section,
+            field,
+            written.display()
         );
         Ok(())
     }
@@ -332,14 +288,14 @@ mod tests {
     }
 
     fn create_test_config_content() -> &'static str {
-        "host = \"127.0.0.1\"\nport = 8080\nmultiline = \"hello\"\n"
+        "host: 127.0.0.1\nport: 8080\nmultiline: hello\n"
     }
 
     #[tokio::test]
     async fn test_base_config_manager_new_with_str()
     -> std::result::Result<(), Box<dyn std::error::Error>> {
         let tmp_dir = std::env::temp_dir();
-        let config_path_buf = tmp_dir.join("test_config_infra_str.toml");
+        let config_path_buf = tmp_dir.join("test_config_infra_str.yml");
         let config_path_str = config_path_buf.to_string_lossy();
 
         tokio::fs::write(&config_path_buf, create_test_config_content()).await?;
@@ -360,7 +316,7 @@ mod tests {
     async fn test_base_config_manager_basic() -> std::result::Result<(), Box<dyn std::error::Error>>
     {
         let tmp_dir = std::env::temp_dir();
-        let config_path_buf = tmp_dir.join("test_config_infra_new.toml");
+        let config_path_buf = tmp_dir.join("test_config_infra_new.yml");
         let config_path = config_path_buf.to_string_lossy().into_owned();
 
         tokio::fs::write(&config_path_buf, create_test_config_content()).await?;
@@ -390,7 +346,11 @@ mod tests {
         let output = BaseConfigManager::<DummyConfig>::export_example_config()
             .map_err(|e| anyhow::anyhow!(e))?;
         assert!(output.contains("multiline"));
-        let parsed: toml::Value = toml::from_str(&output)?;
+        let parsed = crate::format::parse_config_content(
+            &output,
+            crate::format::ConfigFormat::Yaml,
+        )
+        .map_err(|error| anyhow::anyhow!(error))?;
         let dummy = parsed
             .get("dummy")
             .ok_or_else(|| anyhow::anyhow!("should have 'dummy' section"))?;
@@ -424,8 +384,11 @@ mod tests {
         assert!(output.contains("BEGIN OPENSSH PRIVATE KEY"));
         assert!(output.contains("END OPENSSH PRIVATE KEY"));
 
-        let wrapped = format!("[sftp_test]\n{}", output);
-        let parsed: toml::Value = toml::from_str(&wrapped)?;
+        let parsed = crate::format::parse_config_content(
+            &output,
+            crate::format::ConfigFormat::Yaml,
+        )
+        .map_err(|error| anyhow::anyhow!(error))?;
         let section = parsed
             .get("sftp_test")
             .ok_or_else(|| anyhow::anyhow!("should have 'sftp_test' section"))?;

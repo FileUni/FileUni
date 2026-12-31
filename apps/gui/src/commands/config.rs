@@ -5,9 +5,9 @@ use fileuni_lib::{
     apply_settings_center as shared_apply_settings_center, build_runtime_dir_inspection,
     build_runtime_dir_payload, build_runtime_dir_presets, default_runtime_dir_payload,
     get_config_notes as shared_get_config_notes, get_first_admin_summary, initialize_runtime,
-    inspect_runtime_context, load_config_content,
-    reset_admin_by_username as shared_reset_admin_by_username, save_config_content,
-    test_config_content_detailed,
+    ConfigDocumentPayload, inspect_runtime_context, load_config_document,
+    reset_admin_by_username as shared_reset_admin_by_username, save_config_content_format,
+    test_config_content_detailed_format,
     validate_or_prepare_runtime_dir as validate_or_prepare_runtime_dir_shared,
     validate_runtime_dir_for_selection as validate_runtime_dir_for_selection_shared,
 };
@@ -445,10 +445,12 @@ pub async fn get_runtime_dir(state: State<'_, AppState>) -> Result<RuntimeDirSta
 }
 
 #[tauri::command]
-pub async fn get_config_content(state: State<'_, AppState>) -> Result<String, String> {
+pub async fn get_config_content(
+    state: State<'_, AppState>,
+) -> Result<ConfigDocumentPayload, String> {
     ensure_service_stopped(&state).await?;
     let context = state.selected_ready_runtime_context().await?;
-    load_config_content(&context.config_path).await
+    load_config_document(&context.config_path).await
 }
 
 #[tauri::command]
@@ -474,12 +476,14 @@ pub async fn reset_admin_password(
 
 
 #[tauri::command]
-pub async fn get_config_template_content(state: State<'_, AppState>) -> Result<String, String> {
+pub async fn get_config_template_content(
+    state: State<'_, AppState>,
+) -> Result<ConfigDocumentPayload, String> {
     ensure_service_stopped(&state).await?;
     let runtime_dir = state.selected_runtime_dir().await?;
     let context = inspect_runtime_context(&runtime_dir)?;
     if context.config_exists {
-        return load_config_content(&context.config_path).await;
+        return load_config_document(&context.config_path).await;
     }
 
     let exported = yh_config_aggregator::export_full_example_config();
@@ -489,21 +493,36 @@ pub async fn get_config_template_content(state: State<'_, AppState>) -> Result<S
             exported.trim()
         ));
     }
-    Ok(exported)
+    Ok(ConfigDocumentPayload {
+        config_path: context.config_path.clone(),
+        content: exported.clone(),
+        format: "yaml".to_string(),
+        yaml_content: exported,
+    })
 }
 #[tauri::command]
-pub async fn save_config(content: String, state: State<'_, AppState>) -> Result<(), String> {
+pub async fn save_config(
+    content: String,
+    format: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
     ensure_service_stopped(&state).await?;
     let context = state.selected_ready_runtime_context().await?;
-    save_config_content(&context.config_path, &content).await
+    save_config_content_format(
+        &context.config_path,
+        &content,
+        format.as_deref().unwrap_or("yaml"),
+    )
+    .await
 }
 #[tauri::command]
 pub async fn test_config(
     content: String,
+    format: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<yh_config_aggregator::orchestrator::ConfigError>, String> {
     ensure_service_stopped(&state).await?;
-    test_config_content_detailed(&content).await
+    test_config_content_detailed_format(&content, format.as_deref().unwrap_or("yaml")).await
 }
 
 #[tauri::command]

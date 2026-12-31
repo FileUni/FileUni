@@ -4343,14 +4343,19 @@ export interface components {
             };
         };
         ConfigOpReq: {
-            toml_content: string;
+            content: string;
+            format?: string | null;
         };
         ConfigRawResponse: {
             config_path: string;
-            toml_content: string;
+            content: string;
+            format: string;
+            yaml_content: string;
         };
         ConfigSaveResponse: {
             message: string;
+            config_path: string;
+            format: string;
         };
         ConfigTestResponse: {
             message: string;
@@ -5762,7 +5767,8 @@ export interface components {
             enabled: boolean;
         };
         UpdateConfigRawReq: {
-            toml_content: string;
+            content: string;
+            format?: string | null;
         };
         UpdateConfigReq: {
             keys: string[];

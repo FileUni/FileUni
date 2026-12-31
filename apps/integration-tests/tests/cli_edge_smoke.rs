@@ -68,7 +68,7 @@ async fn cli_edge_smoke_reports_missing_config_when_runtime_is_uninitialized() -
     let runtime_dir_str = runtime_dir.to_string_lossy().to_string();
     let output = run_fileuni_command(&["-R", runtime_dir_str.as_str(), "config", "test"])?;
     if output.status.success() {
-        return Err("expected config test with missing config.toml to fail".to_string());
+        return Err("expected config test with missing config.yml to fail".to_string());
     }
 
     let stderr = String::from_utf8_lossy(&output.stderr);

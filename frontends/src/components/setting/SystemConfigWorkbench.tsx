@@ -73,11 +73,15 @@ const calculateLineDiffStats = (
 };
 
 export interface SystemConfigWorkbenchProps {
-  tomlAdapter: ConfigQuickSettingsModalProps["tomlAdapter"];
+  configAdapter: ConfigQuickSettingsModalProps["configAdapter"];
   loading: boolean;
   configPath?: string | null;
   content: string;
   savedContent: string;
+  rawContent?: string | undefined;
+  savedRawContent?: string | undefined;
+  configFormat?: "yaml" | "lua" | undefined;
+  onRawChange?: ((value: string) => void) | undefined;
   notes: Record<string, ConfigNoteEntry>;
   validationErrors: ConfigError[];
   busy: boolean;
@@ -125,11 +129,15 @@ export interface SetupActionHandles {
 }
 
 export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
-  tomlAdapter,
+  configAdapter,
   loading,
   configPath,
   content,
   savedContent,
+  rawContent,
+  savedRawContent,
+  configFormat,
+  onRawChange,
   notes,
   validationErrors,
   busy,
@@ -179,7 +187,11 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
 
   const isDark = resolvedTheme === "dark";
 
-  const isDirty = content !== savedContent;
+  const isDirty =
+    content !== savedContent ||
+    (rawContent !== undefined &&
+      savedRawContent !== undefined &&
+      rawContent !== savedRawContent);
   const deferredContent = useDeferredValue(content);
   const pendingDiffStats = useMemo(
     () => calculateLineDiffStats(savedContent, deferredContent),
@@ -804,13 +816,14 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
               ? undefined
               : configPath || t("admin.config.pathUnavailable")
         }
-        content={content}
+        content={rawContent ?? content}
+        configFormat={configFormat}
         notes={notes}
         errors={validationErrors}
         jumpTo={jumpTo}
         loading={busy}
         saveDisabled={isSaveDisabled}
-        onChange={onChange}
+        onChange={onRawChange ?? onChange}
         onTest={onTest}
         onSave={onSave}
         onCancel={onCancel || (() => {})}
@@ -829,7 +842,7 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
             <div className="space-y-4">
               {quickSettingsEnabled && (
                 <ConfigQuickSettingsModal
-                  tomlAdapter={tomlAdapter}
+                  configAdapter={configAdapter}
                   isOpen={true}
                   onClose={() => {}}
                   content={content}
@@ -875,7 +888,7 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
 
       {quickSettingsEnabled && (
         <ConfigQuickSettingsModal
-          tomlAdapter={tomlAdapter}
+          configAdapter={configAdapter}
           isOpen={isQuickSettingsOpen}
           onClose={() => setIsQuickSettingsOpen(false)}
           content={content}
@@ -894,7 +907,7 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
       <VfsStorageConfigModal
         isOpen={isStorageOpen}
         onClose={() => setIsStorageOpen(false)}
-        tomlAdapter={tomlAdapter}
+        configAdapter={configAdapter}
         content={content}
         {...(onPickStorageDirectory
           ? { onPickDirectory: onPickStorageDirectory }
@@ -907,7 +920,7 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
       <ThumbnailDependencyConfigModal
         isOpen={isThumbnailToolsOpen}
         onClose={() => setIsThumbnailToolsOpen(false)}
-        tomlAdapter={tomlAdapter}
+        configAdapter={configAdapter}
         content={content}
         onContentChange={onChange}
         runtimeOs={runtimeOs}
@@ -918,7 +931,7 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
       <MediaTranscodingConfigModal
         isOpen={isMediaTranscodingOpen}
         onClose={() => setIsMediaTranscodingOpen(false)}
-        tomlAdapter={tomlAdapter}
+        configAdapter={configAdapter}
         content={content}
         onContentChange={onChange}
         onDiagnoseExternalTools={onDiagnoseExternalTools}
@@ -929,7 +942,7 @@ export const SystemConfigWorkbench: React.FC<SystemConfigWorkbenchProps> = ({
       <CompressionDependencyConfigModal
         isOpen={isCompressionToolsOpen}
         onClose={() => setIsCompressionToolsOpen(false)}
-        tomlAdapter={tomlAdapter}
+        configAdapter={configAdapter}
         content={content}
         onContentChange={onChange}
         runtimeOs={runtimeOs}

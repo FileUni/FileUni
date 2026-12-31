@@ -308,7 +308,7 @@ mod tests {
         cfg.fast_kv_storage_hub.dashmap_indexed_prefixes = Some(Arc::from([]));
         let tmp_dir = std::env::temp_dir();
         let config_path = tmp_dir
-            .join("kv_test_config.toml")
+            .join("kv_test_config.yml")
             .to_str()
             .ok_or("unicode error")?
             .to_string();

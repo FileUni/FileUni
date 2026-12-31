@@ -83,7 +83,6 @@ debug = 0
 tokio-test = "0.4.4"
 tempfile = "3.24"
 mockall = "0.13"
-toml = "0.9.11"
 
 [workspace.lints.rust]
 unused_imports = "warn"

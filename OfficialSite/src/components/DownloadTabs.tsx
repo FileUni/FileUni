@@ -344,7 +344,7 @@ services:
 
   const composeFullStack = `# FileUni Full Stack Deployment (Valkey + PostgreSQL)
 # -----------------------------------------------------
-# Note: You need to configure DB/KV connection in your config.toml:
+# Note: You need to configure DB/KV connection in your config.yml:
 # DB: postgres://postgres:YOUR_DB_PASSWORD@db:5432/fileuni
 # KV: redis://default:YOUR_KV_PASSWORD@kv:6379
 # -----------------------------------------------------

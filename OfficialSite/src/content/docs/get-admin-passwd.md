@@ -39,7 +39,7 @@ If that username already exists but is not an administrator, the command can pro
 Check these items:
 
 - The runtime directory passed by `-R/--runtime-dir` is correct
-- The database connection in `config.toml` points to the deployment you meant to update
+- The database connection in `config.yml` points to the deployment you meant to update
 
 ### I do not know my runtime directory
 

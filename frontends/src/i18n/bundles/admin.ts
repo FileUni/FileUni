@@ -567,12 +567,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
             "title": "Configuration Editor",
             "loading": "Loading configuration...",
             "saveSuccess": "Configuration saved",
             "thumbnail": {
                 "title": "Thumbnail Settings",
-                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML or Lua by hand.",
                 "apply": "Apply Thumbnail Settings",
                 "applied": "Thumbnail settings applied",
                 "applyFailed": "Failed to apply thumbnail settings",
@@ -1560,12 +1561,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "当前配置文件是 Lua。保存时会把 .lua 文件重命名为 .lua.backup（已有的 .lua.backup 会被覆盖），并生成同名 .yml 配置文件。是否继续？",
             "title": "配置编辑器",
             "loading": "正在加载配置...",
             "saveSuccess": "配置保存成功",
             "thumbnail": {
                 "title": "缩略图配置",
-                "subtitle": "配置内置图片缩略图管线、桌面外部工具路径与视频截帧策略，无需手写 TOML。",
+                "subtitle": "配置内置图片缩略图管线、桌面外部工具路径与视频截帧策略，无需手写 YAML 或 Lua。",
                 "apply": "应用缩略图设置",
                 "applied": "缩略图设置已应用",
                 "applyFailed": "缩略图设置应用失败",
@@ -2553,12 +2555,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
             "title": "Configuration Editor",
             "loading": "Loading configuration...",
             "saveSuccess": "Configuration saved",
             "thumbnail": {
                 "title": "Thumbnail Settings",
-                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML or Lua by hand.",
                 "apply": "Apply Thumbnail Settings",
                 "applied": "Thumbnail settings applied",
                 "applyFailed": "Failed to apply thumbnail settings",
@@ -3546,12 +3549,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
             "title": "Configuration Editor",
             "loading": "Loading configuration...",
             "saveSuccess": "Configuration saved",
             "thumbnail": {
                 "title": "Thumbnail Settings",
-                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML or Lua by hand.",
                 "apply": "Apply Thumbnail Settings",
                 "applied": "Thumbnail settings applied",
                 "applyFailed": "Failed to apply thumbnail settings",
@@ -4539,12 +4543,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
             "title": "Configuration Editor",
             "loading": "Loading configuration...",
             "saveSuccess": "Configuration saved",
             "thumbnail": {
                 "title": "Thumbnail Settings",
-                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML or Lua by hand.",
                 "apply": "Apply Thumbnail Settings",
                 "applied": "Thumbnail settings applied",
                 "applyFailed": "Failed to apply thumbnail settings",
@@ -5532,12 +5537,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
             "title": "Configuration Editor",
             "loading": "Loading configuration...",
             "saveSuccess": "Configuration saved",
             "thumbnail": {
                 "title": "Thumbnail Settings",
-                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML or Lua by hand.",
                 "apply": "Apply Thumbnail Settings",
                 "applied": "Thumbnail settings applied",
                 "applyFailed": "Failed to apply thumbnail settings",
@@ -6525,12 +6531,13 @@ const adminBundle = defineLocaleBundle({
             }
         },
         "config": {
+            "luaConvertConfirm": "The current config file is Lua. Saving will rename the .lua file to .lua.backup (an existing .lua.backup will be overwritten) and generate a .yml config file with the same name. Continue?",
             "title": "Configuration Editor",
             "loading": "Loading configuration...",
             "saveSuccess": "Configuration saved",
             "thumbnail": {
                 "title": "Thumbnail Settings",
-                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML or Lua by hand.",
                 "apply": "Apply Thumbnail Settings",
                 "applied": "Thumbnail settings applied",
                 "applyFailed": "Failed to apply thumbnail settings",

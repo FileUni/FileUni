@@ -123,4 +123,4 @@ docker run -d --name postgres -p 5432:5432 \
   postgres:16
 ```
 
-Après installation, assurez-vous que les chemins des exécutables et les URL de service dans `config.toml` correspondent à votre environnement.
+Après installation, assurez-vous que les chemins des exécutables et les URL de service dans `config.yml` correspondent à votre environnement.

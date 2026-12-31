@@ -30,7 +30,7 @@ Das aktuelle Projekt verwendet jetzt ein einzelnes Laufzeitverzeichnis:
 Der feste Konfigurationsdateipfad ist:
 
 ```text
-{runtime-dir}/config.toml
+{runtime-dir}/config.yml
 ```
 
 Beispiel-Laufzeitlayout:
@@ -43,7 +43,7 @@ Verwenden Sie für die Service-Installation absolute Pfade anstelle von relative
 
 ## 3. Bereiten Sie die von Ihrer Konfiguration referenzierten Dienste vor
 
-FileUni verwendet keine Umgebungsvariablen als Konfigurationsquelle. Laufzeitwerte müssen aus `config.toml` stammen.
+FileUni verwendet keine Umgebungsvariablen als Konfigurationsquelle. Laufzeitwerte müssen aus `config.yml` stammen.
 
 Im aktuellen Projekt bedeutet die Bereitstellung normalerweise die Vorbereitung der in dieser Datei referenzierten Backend-Dienste, insbesondere:
 
@@ -51,7 +51,7 @@ Im aktuellen Projekt bedeutet die Bereitstellung normalerweise die Vorbereitung 
 - Eine KV-Service-Verbindung
 - Speicherorte, die von der VFS-Konfiguration benötigt werden
 
-Wenn `{runtime-dir}/config.toml` fehlt, erstellt FileUni beim ersten Start automatisch eine Beispielkonfiguration und initialisiert das Laufzeitverzeichnis.
+Wenn `{runtime-dir}/config.yml` fehlt, erstellt FileUni beim ersten Start automatisch eine Beispielkonfiguration und initialisiert das Laufzeitverzeichnis.
 
 Wenn die Datenbank noch keine `yh_users`-Tabelle enthält, erstellt der Start außerdem das Standard-Administratorkonto `admin/admin888`.
 

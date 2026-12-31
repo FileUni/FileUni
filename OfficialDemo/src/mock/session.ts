@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG_TOML, defaultUserFileSettings } from './fixtures';
+import { DEFAULT_CONFIG_YAML, defaultUserFileSettings } from './fixtures';
 import { DEMO_ADMIN_USER, getDemoUserById, verifyDemoLogin } from './adminData';
 import type { DemoAdminMountRecord, DemoProtectedStorageStatus, DemoWalIssueEntry } from './fileAdminData';
 import { createDefaultAdminMountRecords, createDefaultProtectedStorageStatus, createDefaultWalIssues } from './fileAdminData';
@@ -82,7 +82,7 @@ export interface DemoSession {
   currentUser: DemoUser | null;
   accessToken: string | null;
   refreshToken: string | null;
-  configToml: string;
+  configYaml: string;
   appliedConfigToml: string;
   userFileSettings: ReturnType<typeof defaultUserFileSettings>;
   draftFiles: Record<string, string>;
@@ -271,8 +271,8 @@ const cloneSessionState = (id: string): DemoSession => ({
   currentUser: null,
   accessToken: null,
   refreshToken: null,
-  configToml: DEFAULT_CONFIG_TOML,
-  appliedConfigToml: DEFAULT_CONFIG_TOML,
+  configYaml: DEFAULT_CONFIG_YAML,
+  appliedConfigToml: DEFAULT_CONFIG_YAML,
   userFileSettings: defaultUserFileSettings(),
   draftFiles: {},
   s3Keys: buildDemoS3Keys(id),

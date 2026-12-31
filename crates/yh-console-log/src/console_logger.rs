@@ -371,43 +371,43 @@ pub struct LogAppConfig {
 }
 
 impl LogAppConfig {
-    pub fn to_toml_string(&self, _prefix: &str) -> String {
-        let mut toml = String::new();
-        toml.push_str("[log]\n");
-        toml.push_str("# 日志级别 (trace, debug, info, warn, error) / Log level (trace, debug, info, warn, error)\n");
+    pub fn to_yaml_string(&self, _prefix: &str) -> String {
+        let mut yaml = String::new();
+        yaml.push_str("log:\n");
+        yaml.push_str("# 日志级别 (trace, debug, info, warn, error) / Log level (trace, debug, info, warn, error)\n");
         let log_level =
             yh_config_infra::config_require_str!(self.log.log_level, "log", "log_level");
-        toml.push_str(&format!("log_level = \"{}\"\n", log_level));
-        toml.push_str(
+        yaml.push_str(&format!("  log_level: \"{}\"\n", log_level));
+        yaml.push_str(
             "# 是否启用文件日志 (true/false) / Whether to enable file logging (true/false)\n",
         );
         let enable_file_log =
             *yh_config_infra::config_require!(self.log.enable_file_log, "log", "enable_file_log");
-        toml.push_str(&format!("enable_file_log = {}\n", enable_file_log));
-        toml.push_str("# 日志文件路径 / Log file path\n");
+        yaml.push_str(&format!("  enable_file_log: {}\n", enable_file_log));
+        yaml.push_str("# 日志文件路径 / Log file path\n");
         let log_file = yh_config_infra::config_require_str!(self.log.log_file, "log", "log_file");
-        toml.push_str(&format!("log_file = \"{}\"\n", log_file));
-        toml.push_str("# 单个日志文件最大大小（字节） / Maximum size of single log file (bytes)\n");
+        yaml.push_str(&format!("  log_file: \"{}\"\n", log_file));
+        yaml.push_str("# 单个日志文件最大大小（字节） / Maximum size of single log file (bytes)\n");
         let log_max_size =
             *yh_config_infra::config_require!(self.log.log_max_size, "log", "log_max_size");
-        toml.push_str(&format!("log_max_size = {}\n", log_max_size));
-        toml.push_str("# 保留的历史日志文件数量 / Number of historical log files to keep\n");
+        yaml.push_str(&format!("  log_max_size: {}\n", log_max_size));
+        yaml.push_str("# 保留的历史日志文件数量 / Number of historical log files to keep\n");
         let log_max_files =
             *yh_config_infra::config_require!(self.log.log_max_files, "log", "log_max_files");
-        toml.push_str(&format!("log_max_files = {}\n", log_max_files));
-        toml.push_str("# 是否压缩历史日志文件 / Whether to compress historical log files\n");
+        yaml.push_str(&format!("  log_max_files: {}\n", log_max_files));
+        yaml.push_str("# 是否压缩历史日志文件 / Whether to compress historical log files\n");
         let log_compress =
             *yh_config_infra::config_require!(self.log.log_compress, "log", "log_compress");
-        toml.push_str(&format!("log_compress = {}\n", log_compress));
-        toml.push_str("# 是否启用异步日志 / Whether to enable async logging\n");
+        yaml.push_str(&format!("  log_compress: {}\n", log_compress));
+        yaml.push_str("# 是否启用异步日志 / Whether to enable async logging\n");
         let enable_async =
             *yh_config_infra::config_require!(self.log.enable_async, "log", "enable_async");
-        toml.push_str(&format!("enable_async = {}\n", enable_async));
-        toml.push_str("# 日志格式模板 / Log format template\n");
+        yaml.push_str(&format!("  enable_async: {}\n", enable_async));
+        yaml.push_str("# 日志格式模板 / Log format template\n");
         let log_template =
             yh_config_infra::config_require_str!(self.log.log_template, "log", "log_template");
-        toml.push_str(&format!("log_template = \"{}\"\n", log_template));
-        toml
+        yaml.push_str(&format!("  log_template: \"{}\"\n", log_template));
+        yaml
     }
 }
 

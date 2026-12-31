@@ -49,9 +49,14 @@ impl ConfigManager {
                 )));
             }
 
-            tokio::fs::write(path.as_ref(), content)
-                .await
-                .map_err(crate::YhCoreError::Io)?;
+            let written = yh_config_infra::format::write_yaml_config(
+                std::path::Path::new(path.as_ref()),
+                content,
+            )
+            .await
+            .map_err(crate::YhCoreError::Config)?;
+            *self.config_path.write().await =
+                Some(Arc::from(yh_config_infra::utils::path_to_string(&written)));
             Ok(())
         } else {
             Err(crate::YhCoreError::Config("No config path set".to_string()))
@@ -60,7 +65,11 @@ impl ConfigManager {
 
     pub async fn load_config(&self) -> crate::Result<String> {
         if let Some(path) = self.config_path.read().await.as_ref() {
-            tokio::fs::read_to_string(path.as_ref())
+            let resolved = yh_config_infra::format::resolve_config_path(std::path::Path::new(
+                path.as_ref(),
+            ))
+            .map_err(crate::YhCoreError::Config)?;
+            tokio::fs::read_to_string(&resolved)
                 .await
                 .map_err(crate::YhCoreError::Io)
         } else {
@@ -120,18 +129,18 @@ mod tests {
         let manager = ConfigManager::new();
         assert!(manager.get_config_path().await.is_none());
         manager
-            .set_config_path("/first/path/config.toml".to_string())
+            .set_config_path("/first/path/config.yml".to_string())
             .await;
         assert_eq!(
             manager.get_config_path().await,
-            Some(Arc::<str>::from("/first/path/config.toml"))
+            Some(Arc::<str>::from("/first/path/config.yml"))
         );
         manager
-            .set_config_path("/second/path/config.toml".to_string())
+            .set_config_path("/second/path/config.yml".to_string())
             .await;
         assert_eq!(
             manager.get_config_path().await,
-            Some(Arc::<str>::from("/second/path/config.toml"))
+            Some(Arc::<str>::from("/second/path/config.yml"))
         );
     }
 
@@ -162,7 +171,7 @@ mod tests {
     async fn config_manager_requires_path_for_file_operations() {
         let manager = ConfigManager::default();
         assert!(manager.load_config().await.is_err());
-        assert!(manager.save_config("test = true").await.is_err());
+        assert!(manager.save_config("test: true").await.is_err());
         assert!(manager.save_requires_restart().await.is_err());
     }
 }

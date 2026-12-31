@@ -88,8 +88,9 @@ pub fn default_config_path_hint(runtime_dir: Option<&str>) -> std::result::Resul
 
 pub fn inspect_runtime_context(runtime_dir: &str) -> std::result::Result<RuntimeContext, String> {
     let payload = build_runtime_dir_payload(runtime_dir)?;
-    let config_path =
+    let requested_config_path =
         std::path::Path::new(&payload.runtime_dir).join(yh_config_infra::DEFAULT_CONFIG_FILE);
+    let config_path = yh_config_infra::format::resolve_config_path(&requested_config_path)?;
     let config_exists = config_path.is_file();
 
     Ok(RuntimeContext {

@@ -184,7 +184,7 @@ mod tests {
     async fn test_jwt_token_roundtrip() -> Result<(), Box<dyn std::error::Error>> {
         let tmp_dir = std::env::temp_dir();
         let config_path = tmp_dir
-            .join("jwt_test_config.toml")
+            .join("jwt_test_config.yml")
             .to_str()
             .ok_or("invalid path")?
             .to_string();
@@ -199,8 +199,11 @@ mod tests {
         cfg.user_center.enable_registration = Some(true);
         cfg.user_center.enable_mobile_auth = Some(false);
         cfg.user_center.enable_email_auth = Some(false);
-        let toml = toml::to_string(&cfg)?;
-        tokio::fs::write(&config_path, toml).await?;
+        let yaml = yh_config_infra::format::serialize_yaml(
+            &serde_json::to_value(&cfg)?,
+        )
+        .map_err(|error| anyhow::anyhow!(error))?;
+        tokio::fs::write(&config_path, yaml).await?;
 
         init_user_center_config(&config_path).await?;
         let now = chrono::Utc::now().timestamp();
@@ -230,7 +233,7 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let tmp_dir = std::env::temp_dir();
         let config_path = tmp_dir
-            .join("jwt_test_config_2.toml")
+            .join("jwt_test_config_2.yml")
             .to_str()
             .ok_or("invalid path")?
             .to_string();
@@ -245,8 +248,11 @@ mod tests {
         cfg.user_center.enable_registration = Some(true);
         cfg.user_center.enable_mobile_auth = Some(false);
         cfg.user_center.enable_email_auth = Some(false);
-        let toml = toml::to_string(&cfg)?;
-        tokio::fs::write(&config_path, toml).await?;
+        let yaml = yh_config_infra::format::serialize_yaml(
+            &serde_json::to_value(&cfg)?,
+        )
+        .map_err(|error| anyhow::anyhow!(error))?;
+        tokio::fs::write(&config_path, yaml).await?;
         init_user_center_config(&config_path).await?;
 
         let now = chrono::Utc::now().timestamp();

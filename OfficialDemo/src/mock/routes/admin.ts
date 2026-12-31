@@ -20,7 +20,7 @@ import {
   listZeroSslAccounts,
   toUserResponse,
 } from '../adminData';
-import { configNotes, DEFAULT_CONFIG_TOML } from '../fixtures';
+import { configNotes, DEFAULT_CONFIG_YAML } from '../fixtures';
 import { demoUnsupportedWriteResponse, fail, ok } from '../response';
 import type { DemoSession, DemoUser } from '../session';
 
@@ -62,8 +62,8 @@ export const handleAdminRequest = async (
 
   if (pathname === '/api/v1/admin/system/config/raw') {
     return ok({
-      config_path: '/demo-runtime/config.toml',
-      toml_content: session.configToml || DEFAULT_CONFIG_TOML,
+      config_path: '/demo-runtime/config.yml',
+      content: session.configYaml || DEFAULT_CONFIG_YAML,
     });
   }
 
