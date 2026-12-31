@@ -264,7 +264,7 @@ queue_capacity_multiplier = 2
 [branding]
 footer_text = "© 2026 FileUni"
 logo_name = "FileUni"
-logo_url = "/logo.png"
+logo_url = "/favicon.svg"
 
 [memory_allocator]
 arena_max = 4

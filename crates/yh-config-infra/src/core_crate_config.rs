@@ -10,7 +10,7 @@ pub struct BrandingConfig {
     #[config(
         desc_zh = "自定义 Logo 图片地址",
         desc_en = "Custom logo image URL",
-        example = "/logo.png"
+        example = "/favicon.svg"
     )]
     pub logo_url: Option<String>,
     #[config(
