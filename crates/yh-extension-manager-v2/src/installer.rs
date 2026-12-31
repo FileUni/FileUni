@@ -492,33 +492,37 @@ pub async fn materialize_plugin_from_zip(
 
     let prepared_kind = validate_prepared_runtime(&manifest, &package_dir)?;
 
-    let prev_version = plugin_registry::Entity::find_by_id(plugin_id.to_string())
-        .one(db)
+    let other_versions = plugin_version::Entity::find()
+        .filter(plugin_version::Column::PluginId.eq(plugin_id))
+        .filter(plugin_version::Column::Version.ne(version))
+        .all(db)
         .await
-        .map_err(|e| format!("failed to load plugin registry: {}", e))?
-        .and_then(|r| r.current_version);
+        .map_err(|e| format!("failed to load plugin versions: {}", e))?;
+    if !other_versions.is_empty() {
+        let upgrade_commands = manifest.upgrade_commands.as_deref().unwrap_or(&[]);
+        execute_commands_with_overrides(
+            upgrade_commands,
+            &package_dir,
+            download_url_overrides,
+            &manifest.version,
+            &manifest.id,
+            &manifest.name,
+        )
+        .await?;
 
-        if let Some(ref old_ver) = prev_version
-            && old_ver != version
-        {
-            let upgrade_commands = manifest.upgrade_commands.as_deref().unwrap_or(&[]);
-            execute_commands_with_overrides(
-                upgrade_commands,
-                &package_dir,
-                download_url_overrides,
-                &manifest.version,
-                &manifest.id,
-                &manifest.name,
-            )
-            .await?;
-
-            let old_dir = packages_root.join(plugin_id).join(old_ver);
-            if tokio::fs::try_exists(&old_dir).await.unwrap_or(false) {
+        for old in other_versions {
+            let old_dir = PathBuf::from(&old.package_path);
+            if old_dir != package_dir && tokio::fs::try_exists(&old_dir).await.unwrap_or(false) {
                 tokio::fs::remove_dir_all(&old_dir).await.map_err(|e| {
                     format!("failed to remove old version dir '{}': {}", old_dir.display(), e)
                 })?;
             }
+            plugin_version::Entity::delete_by_id(old.id)
+                .exec(db)
+                .await
+                .map_err(|e| format!("failed to delete old plugin version record: {}", e))?;
         }
+    }
 
     let now = chrono::Utc::now();
     let plugin_existing = plugin_registry::Entity::find_by_id(plugin_id.to_string())

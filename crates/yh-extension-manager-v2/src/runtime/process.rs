@@ -44,6 +44,7 @@ pub async fn start_process_runtime(
     host_api_token: &str,
     plugin_config_dir: &str,
     plugin_config_file: &str,
+    plugin_data_dir: &str,
     logs_dir: &str,
 ) -> Result<RuntimeHandle, String> {
     let program = install_root.join(&runtime.program);
@@ -64,6 +65,7 @@ pub async fn start_process_runtime(
     command.env("FILEUNI_PLUGIN_HOST_API_TOKEN", host_api_token);
     command.env("FILEUNI_PLUGIN_CONFIG_DIR", plugin_config_dir);
     command.env("FILEUNI_PLUGIN_CONFIG_FILE", plugin_config_file);
+    command.env("FILEUNI_PLUGIN_DATA_DIR", plugin_data_dir);
 
 
     #[cfg(unix)]
@@ -91,7 +93,7 @@ pub async fn start_process_runtime(
     command.stdout(std::process::Stdio::from(log_file));
     command.stderr(std::process::Stdio::from(log_file_clone));
 
-    let child = command.spawn().map_err(|e| {
+    let mut child = command.spawn().map_err(|e| {
         format!(
             "failed to spawn process runtime '{}': {}",
             program.display(),
@@ -99,13 +101,18 @@ pub async fn start_process_runtime(
         )
     })?;
     let pid = child.id();
-    drop(child);
 
 
     let base_url = runtime.effective_base_url();
     if let Some(ref url) = base_url {
         let health_url = format!("{}/health", url.trim_end_matches('/'));
         for attempt in 1..=HEALTH_CHECK_RETRIES {
+            if let Ok(Some(status)) = child.try_wait() {
+                return Err(format!(
+                    "process runtime '{}' exited during startup with status {}",
+                    plugin_id, status
+                ));
+            }
             match reqwest::get(&health_url).await {
                 Ok(resp) if resp.status().is_success() => {
                     break;
@@ -127,6 +134,13 @@ pub async fn start_process_runtime(
         }
     }
 
+    if let Ok(Some(status)) = child.try_wait() {
+        return Err(format!(
+            "process runtime '{}' exited during startup with status {}",
+            plugin_id, status
+        ));
+    }
+    drop(child);
     Ok(RuntimeHandle {
         plugin_id: plugin_id.to_string(),
         runtime_kind: "process".to_string(),
@@ -145,7 +159,7 @@ pub async fn stop_process_runtime(handle: &RuntimeHandle) -> Result<(), String> 
 
 
     if !process_matches(pid, "process runtime") {
-        return Err(format!("pid {} does not belong to the expected process or has been reused", pid));
+        return Ok(());
     }
 
 

@@ -6,6 +6,7 @@ pub mod installer;
 pub mod manager;
 pub mod manifest;
 pub mod market;
+pub mod official;
 pub mod openapi;
 pub mod permissions;
 pub mod public;

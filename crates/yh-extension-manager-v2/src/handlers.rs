@@ -8,7 +8,7 @@ use crate::manager::{
 use crate::market;
 use crate::permissions::{self, PluginPermissionGrantItem};
 use crate::registry::{self, RegistryStats};
-use crate::runtime::RuntimeHandle;
+use crate::runtime::{RuntimeHandle, RuntimeStatus};
 use axum::{
     Json,
     extract::{Path, Request, State},
@@ -78,7 +78,7 @@ pub struct UpdatePluginConfigRequest {
     pub content: String,
 }
 
-fn sanitize_fs_component(value: &str) -> String {
+pub(crate) fn sanitize_fs_component(value: &str) -> String {
     value
         .chars()
         .map(|ch| {
@@ -141,7 +141,7 @@ fn default_nav_position(plugin_id: &str) -> &'static str {
     "sidebar"
 }
 
-async fn ensure_default_nav_item(
+pub(crate) async fn ensure_default_nav_item(
     db: &DatabaseConnection,
     plugin_id: &str,
     manifest: &crate::manifest::PluginManifest,
@@ -574,6 +574,171 @@ pub async fn update_plugin_config(
     Ok(Json(Resp::ok(ctx.request_id, ctx.client_ip, data)))
 }
 
+pub(crate) async fn start_plugin_core(
+    db: &DatabaseConnection,
+    plugin_id: &str,
+    actor_user_id: Option<String>,
+) -> Result<RuntimeHandle, String> {
+    let manager = get_plugin_runtime_manager()
+        .ok_or_else(|| "plugin runtime manager is not initialized".to_string())?;
+    let plugin = registry::get_registry_by_id(db, plugin_id)
+        .await
+        .map_err(|e| format!("Failed to load plugin registry: {}", e))?
+        .ok_or_else(|| format!("Plugin '{}' not found", plugin_id))?;
+    if plugin.install_status == INSTALL_STATUS_PENDING {
+        return Err(format!(
+                "Plugin '{}' is in 'pending' state and has not been fully materialized",
+                plugin_id
+            ));
+    }
+    if plugin.install_status == INSTALL_STATUS_RUNNING
+        && manager.get_runtime_handle(plugin_id).is_some()
+    {
+        return Err(format!("Plugin '{}' is already running", plugin_id));
+    }
+
+
+    let old_status = if plugin.install_status == INSTALL_STATUS_RUNNING {
+        INSTALL_STATUS_INSTALLED.to_string()
+    } else {
+        plugin.install_status.clone()
+    };
+    let old_enabled = plugin.enabled;
+
+    let version = plugin
+        .current_version
+        .as_ref()
+        .ok_or_else(|| format!("Plugin '{}' has no installed version", plugin_id))?;
+    let version =
+        registry::get_version_by_plugin_and_version(db, plugin_id, version)
+            .await
+            .map_err(|e| format!("Failed to load plugin version: {}", e))?
+            .ok_or_else(|| {
+                format!("Plugin '{}' current version record not found", plugin_id)
+            })?;
+    let install_root = PathBuf::from(&version.package_path);
+    let manifest = installer::read_manifest_from_package_dir(&install_root).await?;
+    let (plugin_config_dir, plugin_config_file) = manager
+        .ensure_plugin_config_paths(plugin_id)
+        .await?;
+    let plugin_data_dir = manager
+        .ensure_plugin_data_dir(plugin_id)
+        .await?;
+
+
+    let _ = registry::update_plugin_runtime_state(db, plugin_id, true, INSTALL_STATUS_RUNNING).await;
+
+
+    let handle_result = match &manifest.runtime {
+        crate::manifest::PluginRuntimeManifest::Process(runtime_manifest) => {
+            crate::runtime::process::start_process_runtime(
+                plugin_id,
+                &install_root,
+                runtime_manifest,
+                &manager.status_snapshot().host_api_base_url,
+                &manager.host_api_secret_base64(),
+                &plugin_config_dir,
+                &plugin_config_file,
+                &plugin_data_dir,
+                &manager.status_snapshot().layout.logs_dir,
+            )
+            .await
+        }
+        crate::manifest::PluginRuntimeManifest::Docker(runtime_manifest) => {
+            crate::runtime::docker::start_docker_runtime(
+                plugin_id,
+                &install_root,
+                runtime_manifest,
+                &crate::runtime::docker::DockerRuntimeLaunchContext {
+                    docker_engine_command: manager.docker_engine_command(),
+                    host_api_base_url: &manager.status_snapshot().host_api_base_url,
+                    host_api_token: &manager.host_api_secret_base64(),
+                    plugin_config_dir: &plugin_config_dir,
+                    plugin_config_file: &plugin_config_file,
+                    plugin_data_dir: &plugin_data_dir,
+                },
+            )
+            .await
+        }
+        crate::manifest::PluginRuntimeManifest::WasmComponent(runtime_manifest) => {
+            crate::runtime::wasm::start_wasm_component_runtime(
+                plugin_id,
+                &install_root,
+                runtime_manifest,
+                &crate::runtime::wasm::WasmRuntimeLaunch {
+                    host_api_base_url: &manager.status_snapshot().host_api_base_url,
+                    host_api_token: &manager.host_api_secret_base64(),
+                    plugin_config_dir: &plugin_config_dir,
+                    plugin_config_file: &plugin_config_file,
+                    plugin_data_dir: &plugin_data_dir,
+                },
+            )
+            .await
+        }
+        crate::manifest::PluginRuntimeManifest::WasmModule(runtime_manifest) => {
+            crate::runtime::wasm::start_wasm_module_runtime(
+                plugin_id,
+                &install_root,
+                runtime_manifest,
+                &crate::runtime::wasm::WasmRuntimeLaunch {
+                    host_api_base_url: &manager.status_snapshot().host_api_base_url,
+                    host_api_token: &manager.host_api_secret_base64(),
+                    plugin_config_dir: &plugin_config_dir,
+                    plugin_config_file: &plugin_config_file,
+                    plugin_data_dir: &plugin_data_dir,
+                },
+            )
+            .await
+        }
+    };
+
+
+    let handle = match handle_result {
+        Ok(h) => {
+
+            manager.set_runtime_handle(plugin_id, h.clone());
+            ensure_default_nav_item(db, plugin_id, &manifest).await;
+
+
+            let _ = registry::append_audit_log(
+                db,
+                plugin_id,
+                "start",
+                format!("Started plugin {}", plugin_id),
+                actor_user_id.clone(),
+            )
+            .await;
+
+            h
+        }
+        Err(e) => {
+
+            let error_msg = e.clone();
+            let _ = registry::update_plugin_runtime_state(
+                db,
+                plugin_id,
+                old_enabled,
+                &old_status,
+            )
+            .await;
+
+
+            let _ = registry::append_audit_log(
+                db,
+                plugin_id,
+                "start",
+                format!("Failed to start plugin {}: {}. State rolled back to '{}'", plugin_id, error_msg, old_status),
+                actor_user_id.clone(),
+            )
+            .await;
+
+            return Err(error_msg);
+        }
+    };
+
+    Ok(handle)
+}
+
 #[utoipa::path(
     post,
     path = "/api/v1/admin/plugins/{plugin_id}/start",
@@ -587,187 +752,13 @@ pub async fn start_plugin_runtime(
     Path(plugin_id): Path<String>,
     axum::Extension(ctx): axum::Extension<RequestContext>,
 ) -> Result<impl IntoResponse, AppError> {
-    let manager = get_plugin_runtime_manager().ok_or_else(|| {
-        AppError::internal(
-            "plugin runtime manager is not initialized",
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
-        )
-    })?;
-    let plugin = registry::get_registry_by_id(state.db.as_ref(), &plugin_id)
-        .await
-        .map_err(|e| map_db_error(&ctx, "Failed to load plugin registry", e))?
-        .ok_or_else(|| {
-            AppError::new(
-                ErrorCode::NotFound,
-                format!("Plugin '{}' not found", plugin_id),
-                ctx.request_id.to_owned(),
-                ctx.client_ip.to_owned(),
-            )
-        })?;
-    if plugin.install_status == INSTALL_STATUS_PENDING {
-        return Err(AppError::new(
-            ErrorCode::BadRequest,
-            format!(
-                "Plugin '{}' is in 'pending' state and has not been fully materialized",
-                plugin_id
-            ),
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
-        ));
-    }
-    if plugin.install_status == INSTALL_STATUS_RUNNING {
-        return Err(AppError::new(
-            ErrorCode::BadRequest,
-            format!("Plugin '{}' is already running", plugin_id),
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
-        ));
-    }
-
-
-    let old_status = plugin.install_status.clone();
-    let old_enabled = plugin.enabled;
-
-    let version = plugin.current_version.as_ref().ok_or_else(|| {
-        AppError::new(
-            ErrorCode::BadRequest,
-            format!("Plugin '{}' has no installed version", plugin_id),
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
-        )
-    })?;
-    let version =
-        registry::get_version_by_plugin_and_version(state.db.as_ref(), &plugin_id, version)
-            .await
-            .map_err(|e| map_db_error(&ctx, "Failed to load plugin version", e))?
-            .ok_or_else(|| {
-                AppError::new(
-                    ErrorCode::NotFound,
-                    format!("Plugin '{}' current version record not found", plugin_id),
-                    ctx.request_id.to_owned(),
-                    ctx.client_ip.to_owned(),
-                )
-            })?;
-    let install_root = PathBuf::from(&version.package_path);
-    let manifest = installer::read_manifest_from_package_dir(&install_root)
-        .await
-        .map_err(|e| {
-            AppError::new(
-                ErrorCode::BadRequest,
-                e,
-                ctx.request_id.to_owned(),
-                ctx.client_ip.to_owned(),
-            )
-        })?;
-    let (plugin_config_dir, plugin_config_file) = manager
-        .ensure_plugin_config_paths(&plugin_id)
-        .await
-        .map_err(|e| AppError::internal(e, ctx.request_id.to_owned(), ctx.client_ip.to_owned()))?;
-
-
-    let _ = registry::update_plugin_runtime_state(state.db.as_ref(), &plugin_id, true, INSTALL_STATUS_RUNNING).await;
-
-
-    let handle_result = match &manifest.runtime {
-        crate::manifest::PluginRuntimeManifest::Process(runtime_manifest) => {
-            crate::runtime::process::start_process_runtime(
-                &plugin_id,
-                &install_root,
-                runtime_manifest,
-                &manager.status_snapshot().host_api_base_url,
-                &manager.host_api_secret_base64(),
-                &plugin_config_dir,
-                &plugin_config_file,
-                &manager.status_snapshot().layout.logs_dir,
-            )
-            .await
-        }
-        crate::manifest::PluginRuntimeManifest::Docker(runtime_manifest) => {
-            crate::runtime::docker::start_docker_runtime(
-                &plugin_id,
-                &install_root,
-                runtime_manifest,
-                &crate::runtime::docker::DockerRuntimeLaunchContext {
-                    docker_engine_command: manager.docker_engine_command(),
-                    host_api_base_url: &manager.status_snapshot().host_api_base_url,
-                    host_api_token: &manager.host_api_secret_base64(),
-                    plugin_config_dir: &plugin_config_dir,
-                    plugin_config_file: &plugin_config_file,
-                },
-            )
-            .await
-        }
-        crate::manifest::PluginRuntimeManifest::WasmComponent(runtime_manifest) => {
-            crate::runtime::wasm::start_wasm_component_runtime(
-                &plugin_id,
-                &install_root,
-                runtime_manifest,
-                &manager.status_snapshot().host_api_base_url,
-                &manager.host_api_secret_base64(),
-                &plugin_config_dir,
-                &plugin_config_file,
-            )
-            .await
-        }
-        crate::manifest::PluginRuntimeManifest::WasmModule(runtime_manifest) => {
-            crate::runtime::wasm::start_wasm_module_runtime(
-                &plugin_id,
-                &install_root,
-                runtime_manifest,
-                &manager.status_snapshot().host_api_base_url,
-                &manager.host_api_secret_base64(),
-                &plugin_config_dir,
-                &plugin_config_file,
-            )
-            .await
-        }
-    };
-
-
-    let handle = match handle_result {
-        Ok(h) => {
-
-            manager.set_runtime_handle(&plugin_id, h.clone());
-            ensure_default_nav_item(state.db.as_ref(), &plugin_id, &manifest).await;
-
-
-            let _ = registry::append_audit_log(
-                state.db.as_ref(),
-                &plugin_id,
-                "start",
-                format!("Started plugin {}", plugin_id),
-                ctx.user_id.as_ref().map(|v| v.to_string()),
-            )
-            .await;
-
-            h
-        }
-        Err(e) => {
-
-            let error_msg = e.clone();
-            let _ = registry::update_plugin_runtime_state(
-                state.db.as_ref(),
-                &plugin_id,
-                old_enabled,
-                &old_status,
-            )
-            .await;
-
-
-            let _ = registry::append_audit_log(
-                state.db.as_ref(),
-                &plugin_id,
-                "start",
-                format!("Failed to start plugin {}: {}. State rolled back to '{}'", plugin_id, error_msg, old_status),
-                ctx.user_id.as_ref().map(|v| v.to_string()),
-            )
-            .await;
-
-            return Err(AppError::internal(error_msg, ctx.request_id.to_owned(), ctx.client_ip.to_owned()));
-        }
-    };
-
+    let handle = start_plugin_core(
+        state.db.as_ref(),
+        &plugin_id,
+        ctx.user_id.as_ref().map(|v| v.to_string()),
+    )
+    .await
+    .map_err(|e| AppError::internal(e, ctx.request_id.to_owned(), ctx.client_ip.to_owned()))?;
     let data = serde_json::to_value(PluginRuntimeActionResponse { handle }).map_err(|e| {
         AppError::new(
             ErrorCode::SerializationFailed,
@@ -848,58 +839,59 @@ pub async fn get_plugin_runtime_handle(
     Ok(Json(Resp::ok(ctx.request_id, ctx.client_ip, data)))
 }
 
-#[utoipa::path(
-    post,
-    path = "/api/v1/admin/plugins/{plugin_id}/stop",
-    params(("plugin_id" = String, Path, description = "Plugin ID")),
-    responses((status = 200, description = "Stop plugin runtime", body = PluginRuntimeActionResponse)),
-    security(("jwt" = [])),
-    tag = "Plugins V2"
-)]
-pub async fn stop_plugin_runtime(
-    State(state): State<PluginAdminState>,
-    Path(plugin_id): Path<String>,
-    axum::Extension(ctx): axum::Extension<RequestContext>,
-) -> Result<impl IntoResponse, AppError> {
-    let manager = get_plugin_runtime_manager().ok_or_else(|| {
-        AppError::internal(
-            "plugin runtime manager is not initialized",
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
-        )
-    })?;
+pub(crate) async fn stop_plugin_core(
+    db: &DatabaseConnection,
+    plugin_id: &str,
+    actor_user_id: Option<String>,
+) -> Result<RuntimeHandle, String> {
+    let manager = get_plugin_runtime_manager()
+        .ok_or_else(|| "plugin runtime manager is not initialized".to_string())?;
 
 
-    let plugin = registry::get_registry_by_id(state.db.as_ref(), &plugin_id)
+    let plugin = registry::get_registry_by_id(db, plugin_id)
         .await
-        .map_err(|e| map_db_error(&ctx, "Failed to load plugin registry", e))?
-        .ok_or_else(|| {
-            AppError::new(
-                ErrorCode::NotFound,
-                format!("Plugin '{}' not found", plugin_id),
-                ctx.request_id.to_owned(),
-                ctx.client_ip.to_owned(),
-            )
-        })?;
+        .map_err(|e| format!("Failed to load plugin registry: {}", e))?
+        .ok_or_else(|| format!("Plugin '{}' not found", plugin_id))?;
 
-    if plugin.install_status != INSTALL_STATUS_RUNNING {
-        return Err(AppError::new(
-            ErrorCode::BadRequest,
-            format!("Plugin '{}' is not running (current status: '{}')", plugin_id, plugin.install_status),
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
+    if plugin.install_status != INSTALL_STATUS_RUNNING
+        && manager.get_runtime_handle(plugin_id).is_none()
+    {
+        return Err(format!(
+            "Plugin '{}' is not running (current status: '{}')",
+            plugin_id, plugin.install_status
         ));
     }
 
 
-    let handle = manager.remove_runtime_handle(&plugin_id).ok_or_else(|| {
-        AppError::new(
-            ErrorCode::BadRequest,
-            format!("Plugin '{}' is not running or already being stopped", plugin_id),
-            ctx.request_id.to_owned(),
-            ctx.client_ip.to_owned(),
+    let Some(handle) = manager.remove_runtime_handle(plugin_id) else {
+        let _ = registry::update_plugin_runtime_state(
+            db,
+            plugin_id,
+            false,
+            INSTALL_STATUS_INSTALLED,
         )
-    })?;
+        .await;
+        let _ = registry::append_audit_log(
+            db,
+            plugin_id,
+            "stop",
+            format!(
+                "Stopped plugin {} with no live runtime handle",
+                plugin_id
+            ),
+            actor_user_id.clone(),
+        )
+        .await;
+        return Ok(RuntimeHandle {
+            plugin_id: plugin_id.to_string(),
+            runtime_kind: "process".to_string(),
+            status: RuntimeStatus::Stopped,
+            detail: String::new(),
+            pid: None,
+            instance_ref: None,
+            route_base_url: None,
+        });
+    };
 
 
     let stop_result = match handle.runtime_kind.as_str() {
@@ -918,8 +910,8 @@ pub async fn stop_plugin_runtime(
         Ok(_) => {
 
             let _ = registry::update_plugin_runtime_state(
-                state.db.as_ref(),
-                &plugin_id,
+                db,
+                plugin_id,
                 false,
                 INSTALL_STATUS_INSTALLED,
             )
@@ -927,41 +919,61 @@ pub async fn stop_plugin_runtime(
 
 
             let _ = registry::append_audit_log(
-                state.db.as_ref(),
-                &plugin_id,
+                db,
+                plugin_id,
                 "stop",
                 format!("Stopped plugin {}", plugin_id),
-                ctx.user_id.as_ref().map(|v| v.to_string()),
+                actor_user_id.clone(),
             )
             .await;
 
-            let data = serde_json::to_value(PluginRuntimeActionResponse { handle }).map_err(|e| {
-                AppError::new(
-                    ErrorCode::SerializationFailed,
-                    e.to_string(),
-                    ctx.request_id.to_owned(),
-                    ctx.client_ip.to_owned(),
-                )
-            })?;
-            Ok(Json(Resp::ok(ctx.request_id, ctx.client_ip, data)))
+            Ok(handle)
         }
         Err(e) => {
-
             let error_msg = e.clone();
-            manager.set_runtime_handle(&plugin_id, handle.clone());
-
+            manager.set_runtime_handle(plugin_id, handle.clone());
             let _ = registry::append_audit_log(
-                state.db.as_ref(),
-                &plugin_id,
+                db,
+                plugin_id,
                 "stop",
                 format!("Failed to stop plugin {}: {}. Handle restored, state remains 'running'", plugin_id, error_msg),
-                ctx.user_id.as_ref().map(|v| v.to_string()),
+                actor_user_id.clone(),
             )
             .await;
-
-            Err(AppError::internal(error_msg, ctx.request_id.to_owned(), ctx.client_ip.to_owned()))
+            Err(error_msg)
         }
     }
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/plugins/{plugin_id}/stop",
+    params(("plugin_id" = String, Path, description = "Plugin ID")),
+    responses((status = 200, description = "Stop plugin runtime", body = PluginRuntimeActionResponse)),
+    security(("jwt" = [])),
+    tag = "Plugins V2"
+)]
+pub async fn stop_plugin_runtime(
+    State(state): State<PluginAdminState>,
+    Path(plugin_id): Path<String>,
+    axum::Extension(ctx): axum::Extension<RequestContext>,
+) -> Result<impl IntoResponse, AppError> {
+    let handle = stop_plugin_core(
+        state.db.as_ref(),
+        &plugin_id,
+        ctx.user_id.as_ref().map(|v| v.to_string()),
+    )
+    .await
+    .map_err(|e| AppError::internal(e, ctx.request_id.to_owned(), ctx.client_ip.to_owned()))?;
+    let data = serde_json::to_value(PluginRuntimeActionResponse { handle }).map_err(|e| {
+        AppError::new(
+            ErrorCode::SerializationFailed,
+            e.to_string(),
+            ctx.request_id.to_owned(),
+            ctx.client_ip.to_owned(),
+        )
+    })?;
+    Ok(Json(Resp::ok(ctx.request_id, ctx.client_ip, data)))
 }
 
 #[utoipa::path(
@@ -1234,6 +1246,8 @@ pub async fn get_plugin_manifest_json(
     let data = serde_json::json!({
         "name": manifest.name,
         "version": manifest.version,
+        "ui": manifest.ui,
+        "mount_allowed": crate::official::mount_allowed(&plugin_id, manifest.ui.as_ref()),
         "install_commands": manifest.install_commands,
         "upgrade_commands": manifest.upgrade_commands,
         "uninstall_commands": manifest.uninstall_commands,

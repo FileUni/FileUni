@@ -9,6 +9,7 @@ pub struct DockerRuntimeLaunchContext<'a> {
     pub host_api_token: &'a str,
     pub plugin_config_dir: &'a str,
     pub plugin_config_file: &'a str,
+    pub plugin_data_dir: &'a str,
 }
 
 pub fn prepare_docker_runtime(
@@ -131,6 +132,10 @@ pub async fn start_docker_runtime(
     command.arg("-e").arg(format!(
         "FILEUNI_PLUGIN_CONFIG_FILE={}",
         launch.plugin_config_file
+    ));
+    command.arg("-e").arg(format!(
+        "FILEUNI_PLUGIN_DATA_DIR={}",
+        launch.plugin_data_dir
     ));
     command.arg(image);
     if let Some(cmd) = &runtime.command {
