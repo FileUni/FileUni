@@ -16,4 +16,8 @@ pub use vfs::{
     get_global_cache_journal_recorder, global_vfs_metrics, set_global_cache_journal_recorder,
     snapshot_global_vfs_metrics, sync_remote_mount_once,
 };
+pub use vfs::telegram::{
+    FakeTelegramTransport, TelegramBackend, TelegramConnectorConfig, TelegramLoginStatus,
+    TelegramLoginStep, TelegramStorage, TelegramTransport,
+};
 pub use vfs_manager::VfsManager;

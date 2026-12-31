@@ -14,5 +14,6 @@ pub mod search;
 pub mod share;
 pub mod ssh_keys;
 pub mod system;
+pub mod telegram;
 pub mod thumbnail;
 pub mod upload;

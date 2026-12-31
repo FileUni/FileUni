@@ -2,7 +2,7 @@ use crate::admin_handlers;
 use crate::config::FileManagerConfigManager;
 use crate::handlers::{
     archive, batch, compress, download, favorite, file, integration, media_playback, mounts,
-    preview, s3_auth, search, share, ssh_keys, system, thumbnail, upload,
+    preview, s3_auth, search, share, ssh_keys, system, telegram, thumbnail, upload,
 };
 use crate::services::FileManagerService;
 use axum::{
@@ -163,6 +163,23 @@ pub async fn create_router(
         .route(
             "/admin/mounts/{user_id}/{mount_id}/sync",
             post(mounts::admin_sync_mount),
+        )
+        .route("/admin/telegram/status", get(telegram::telegram_status))
+        .route(
+            "/admin/telegram/login/phone",
+            post(telegram::telegram_login_phone),
+        )
+        .route(
+            "/admin/telegram/login/code",
+            post(telegram::telegram_login_code),
+        )
+        .route(
+            "/admin/telegram/login/password",
+            post(telegram::telegram_login_password),
+        )
+        .route(
+            "/admin/telegram/rebuild-index",
+            post(telegram::telegram_rebuild_index),
         )
         .route(
             "/admin/thumbnail/clear-all",

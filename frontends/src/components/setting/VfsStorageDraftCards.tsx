@@ -64,6 +64,17 @@ const CONNECTOR_FIELD_LABEL_KEYS = {
     username: "systemConfig.setup.storagePool.webdav.username",
     password: "systemConfig.setup.storagePool.webdav.password",
   },
+  telegram: {
+    api_id: "telegramStorage.fields.api_id",
+    api_hash: "telegramStorage.fields.api_hash",
+    proxy_mode: "telegramStorage.fields.proxy_mode",
+    web_proxy_url: "telegramStorage.fields.web_proxy_url",
+    web_proxy_secret: "telegramStorage.fields.web_proxy_secret",
+    socks5_url: "telegramStorage.fields.socks5_url",
+    session_file: "telegramStorage.fields.session_file",
+    temp_dir: "telegramStorage.fields.temp_dir",
+    part_size_bytes: "telegramStorage.fields.part_size_bytes",
+  },
 } as const;
 
 const CONNECTOR_FIELD_HINT_KEYS = {
@@ -78,6 +89,17 @@ const CONNECTOR_FIELD_HINT_KEYS = {
     endpoint: "systemConfig.setup.storagePool.webdavHints.endpoint",
     username: "systemConfig.setup.storagePool.webdavHints.username",
     password: "systemConfig.setup.storagePool.webdavHints.password",
+  },
+  telegram: {
+    api_id: "telegramStorage.hints.api_id",
+    api_hash: "telegramStorage.hints.api_hash",
+    proxy_mode: "telegramStorage.hints.proxy_mode",
+    web_proxy_url: "telegramStorage.hints.web_proxy_url",
+    web_proxy_secret: "telegramStorage.hints.web_proxy_secret",
+    socks5_url: "telegramStorage.hints.socks5_url",
+    session_file: "telegramStorage.hints.session_file",
+    temp_dir: "telegramStorage.hints.temp_dir",
+    part_size_bytes: "telegramStorage.hints.part_size_bytes",
   },
 } as const;
 
@@ -98,6 +120,8 @@ export const getStorageDriverLabel = (
       return t('admin.config.storage.drivers.android_saf');
     case 'ios_scoped_fs':
       return t('admin.config.storage.drivers.ios_scoped_fs');
+    case 'telegram':
+      return t('telegramStorage.driver');
   }
 };
 
@@ -118,6 +142,8 @@ export const getStorageRootPlaceholder = (
       return t('admin.config.storage.placeholders.root.android_saf');
     case 'ios_scoped_fs':
       return t('admin.config.storage.placeholders.root.ios_scoped_fs');
+    case 'telegram':
+      return t('telegramStorage.root');
   }
 };
 
@@ -138,6 +164,8 @@ export const getStorageRootHint = (
       return t('admin.config.storage.hints.root.android_saf');
     case 'ios_scoped_fs':
       return t('admin.config.storage.hints.root.ios_scoped_fs');
+    case 'telegram':
+      return t('telegramStorage.rootHint');
   }
 };
 
@@ -165,6 +193,7 @@ const translateStorageDriverLabel = (t: TFunction, driver: VfsDriver): string =>
     case "webdav": return t("admin.config.storage.drivers.webdav");
     case "android_saf": return t("admin.config.storage.drivers.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.drivers.ios_scoped_fs");
+    case "telegram": return t("telegramStorage.driver");
   }
 };
 
@@ -176,6 +205,7 @@ const translateStorageRootPlaceholder = (t: TFunction, driver: VfsDriver): strin
     case "webdav": return t("admin.config.storage.placeholders.root.webdav");
     case "android_saf": return t("admin.config.storage.placeholders.root.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.placeholders.root.ios_scoped_fs");
+    case "telegram": return t("telegramStorage.root");
   }
 };
 
@@ -187,6 +217,7 @@ const translateStorageRootHint = (t: TFunction, driver: VfsDriver): string => {
     case "webdav": return t("admin.config.storage.hints.root.webdav");
     case "android_saf": return t("admin.config.storage.hints.root.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.hints.root.ios_scoped_fs");
+    case "telegram": return t("telegramStorage.rootHint");
   }
 };
 
@@ -210,6 +241,19 @@ const translateConnectorFieldLabel = (
         case "endpoint": return t("systemConfig.setup.storagePool.webdav.endpoint");
         case "username": return t("systemConfig.setup.storagePool.webdav.username");
         case "password": return t("systemConfig.setup.storagePool.webdav.password");
+      }
+      break;
+    case "telegram":
+      switch (key) {
+        case "api_id": return t("telegramStorage.fields.api_id");
+        case "api_hash": return t("telegramStorage.fields.api_hash");
+        case "proxy_mode": return t("telegramStorage.fields.proxy_mode");
+        case "web_proxy_url": return t("telegramStorage.fields.web_proxy_url");
+        case "web_proxy_secret": return t("telegramStorage.fields.web_proxy_secret");
+        case "socks5_url": return t("telegramStorage.fields.socks5_url");
+        case "session_file": return t("telegramStorage.fields.session_file");
+        case "temp_dir": return t("telegramStorage.fields.temp_dir");
+        case "part_size_bytes": return t("telegramStorage.fields.part_size_bytes");
       }
       break;
   }
@@ -236,6 +280,19 @@ const translateConnectorFieldHint = (
         case "endpoint": return t("systemConfig.setup.storagePool.webdavHints.endpoint");
         case "username": return t("systemConfig.setup.storagePool.webdavHints.username");
         case "password": return t("systemConfig.setup.storagePool.webdavHints.password");
+      }
+      break;
+    case "telegram":
+      switch (key) {
+        case "api_id": return t("telegramStorage.hints.api_id");
+        case "api_hash": return t("telegramStorage.hints.api_hash");
+        case "proxy_mode": return t("telegramStorage.hints.proxy_mode");
+        case "web_proxy_url": return t("telegramStorage.hints.web_proxy_url");
+        case "web_proxy_secret": return t("telegramStorage.hints.web_proxy_secret");
+        case "socks5_url": return t("telegramStorage.hints.socks5_url");
+        case "session_file": return t("telegramStorage.hints.session_file");
+        case "temp_dir": return t("telegramStorage.hints.temp_dir");
+        case "part_size_bytes": return t("telegramStorage.hints.part_size_bytes");
       }
       break;
   }

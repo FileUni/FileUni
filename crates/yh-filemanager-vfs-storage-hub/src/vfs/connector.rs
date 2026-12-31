@@ -17,6 +17,12 @@ pub async fn build_operator(config: &VfsConnectorConfig) -> VfsResult<Operator> 
         )));
     }
     let op = match driver {
+        "telegram" => {
+            return Err(VfsError::Internal(
+                "telegram connector is handled by the telegram storage backend, not OpenDAL"
+                    .to_string(),
+            ));
+        }
         "android_saf" => {
             #[cfg(target_os = "android")]
             {

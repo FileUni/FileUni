@@ -17,6 +17,7 @@ import { chatBuiltInByResourceLocale } from '../bundles/chatBuiltIn';
 import { filemanagerByResourceLocale } from '../bundles/filemanager';
 import { pagesByResourceLocale } from '../bundles/pages';
 import { systemConfigByResourceLocale } from '../bundles/systemConfig';
+import { telegramStorageByResourceLocale } from '../bundles/telegramStorage';
 import { blacklistByResourceLocale } from '../bundles/blacklist';
 import { playerByResourceLocale } from '../bundles/player';
 import { welcomeByResourceLocale } from '../bundles/welcome';
@@ -48,6 +49,7 @@ const translation = {
   "security": securityByResourceLocale['zh-CN'],
   "sessions": sessionsByResourceLocale['zh-CN'],
   "systemConfig": systemConfigByResourceLocale['zh-CN'],
+  "telegramStorage": telegramStorageByResourceLocale['zh-CN'],
   "tos": tosByResourceLocale['zh-CN'],
   "welcome": welcomeByResourceLocale['zh-CN'],
 } as const;

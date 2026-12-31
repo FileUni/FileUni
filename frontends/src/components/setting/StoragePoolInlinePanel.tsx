@@ -9,6 +9,7 @@ import { ensureRecord, isRecord, type ConfigObject } from "@/lib/configObject";
 import type { TomlAdapter } from "./ExternalDependencyConfigModal";
 import { SettingSegmentedControl } from "./SettingSegmentedControl";
 import { useConfigDraftBinding } from "./useConfigDraftBinding";
+import { TelegramLoginPanel } from "./TelegramLoginPanel";
 
 type Driver =
   | "fs"
@@ -16,9 +17,10 @@ type Driver =
   | "s3"
   | "webdav"
   | "android_saf"
-  | "ios_scoped_fs";
+  | "ios_scoped_fs"
+  | "telegram";
 
-type RemoteDriver = "s3" | "webdav";
+type RemoteDriver = "s3" | "webdav" | "telegram";
 
 type DriverOptionField = {
   key: string;
@@ -60,6 +62,10 @@ const driverDefaults: Record<Driver, { root: string; tipsKey: string }> = {
     root: "bookmark_b64:<BASE64>",
     tipsKey: "admin.config.storage.hints.root.ios_scoped_fs",
   },
+  telegram: {
+    root: "{RUNTIMEDIR}/telegram",
+    tipsKey: "telegramStorage.rootHint",
+  },
 };
 
 const remoteDriverFields: Record<RemoteDriver, DriverOptionField[]> = {
@@ -75,6 +81,17 @@ const remoteDriverFields: Record<RemoteDriver, DriverOptionField[]> = {
     { key: "username" },
     { key: "password", secret: true },
   ],
+  telegram: [
+    { key: "api_id" },
+    { key: "api_hash", secret: true },
+    { key: "proxy_mode" },
+    { key: "web_proxy_url", fullWidth: true },
+    { key: "web_proxy_secret", secret: true },
+    { key: "socks5_url", fullWidth: true },
+    { key: "session_file", fullWidth: true },
+    { key: "temp_dir", fullWidth: true },
+    { key: "part_size_bytes" },
+  ],
 };
 
 const isRemoteDriver = (driver: Driver): driver is RemoteDriver => {
@@ -89,6 +106,7 @@ const translateDriverLabel = (t: TFunction, driver: Driver): string => {
     case "webdav": return t("admin.config.storage.drivers.webdav");
     case "android_saf": return t("admin.config.storage.drivers.android_saf");
     case "ios_scoped_fs": return t("admin.config.storage.drivers.ios_scoped_fs");
+    case "telegram": return t("telegramStorage.driver");
   }
 };
 
@@ -108,6 +126,19 @@ const translateFieldLabel = (t: TFunction, driver: RemoteDriver, key: string): s
         case "endpoint": return t("systemConfig.setup.storagePool.webdav.endpoint");
         case "username": return t("systemConfig.setup.storagePool.webdav.username");
         case "password": return t("systemConfig.setup.storagePool.webdav.password");
+      }
+      break;
+    case "telegram":
+      switch (key) {
+        case "api_id": return t("telegramStorage.fields.api_id");
+        case "api_hash": return t("telegramStorage.fields.api_hash");
+        case "proxy_mode": return t("telegramStorage.fields.proxy_mode");
+        case "web_proxy_url": return t("telegramStorage.fields.web_proxy_url");
+        case "web_proxy_secret": return t("telegramStorage.fields.web_proxy_secret");
+        case "socks5_url": return t("telegramStorage.fields.socks5_url");
+        case "session_file": return t("telegramStorage.fields.session_file");
+        case "temp_dir": return t("telegramStorage.fields.temp_dir");
+        case "part_size_bytes": return t("telegramStorage.fields.part_size_bytes");
       }
       break;
   }
@@ -132,6 +163,19 @@ const translateFieldHint = (t: TFunction, driver: RemoteDriver, key: string): st
         case "password": return t("systemConfig.setup.storagePool.webdavHints.password");
       }
       break;
+    case "telegram":
+      switch (key) {
+        case "api_id": return t("telegramStorage.hints.api_id");
+        case "api_hash": return t("telegramStorage.hints.api_hash");
+        case "proxy_mode": return t("telegramStorage.hints.proxy_mode");
+        case "web_proxy_url": return t("telegramStorage.hints.web_proxy_url");
+        case "web_proxy_secret": return t("telegramStorage.hints.web_proxy_secret");
+        case "socks5_url": return t("telegramStorage.hints.socks5_url");
+        case "session_file": return t("telegramStorage.hints.session_file");
+        case "temp_dir": return t("telegramStorage.hints.temp_dir");
+        case "part_size_bytes": return t("telegramStorage.hints.part_size_bytes");
+      }
+      break;
   }
   throw new Error(`Missing storage pool hint key for ${driver}.${key}`);
 };
@@ -154,6 +198,7 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
       "fs",
       "s3",
       "webdav",
+      "telegram",
     ];
     if (normalizedOs === "android") {
       next.push("android_saf");
@@ -556,6 +601,9 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
             </div>
 
             {renderRemoteDriverFields(item)}
+            {item.driver === "telegram" ? (
+              <TelegramLoginPanel poolName={item.name} />
+            ) : null}
           </div>
         ))}
       </div>

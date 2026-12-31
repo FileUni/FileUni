@@ -71,8 +71,8 @@ pub struct VfsConnectorConfig {
     )]
     pub name: Option<Arc<str>>,
     #[config(
-        desc_zh = "存储后端驱动类型，可选项: fs(本地文件系统)|memory(内存)|android_saf(Android SAF 授权目录)|ios_scoped_fs(iOS 安全作用域目录)|s3(AWS S3兼容)|webdav(WebDAV)，默认fs",
-        desc_en = "Storage backend driver type, options: fs(local filesystem)|memory(in-memory)|android_saf(Android SAF granted directory)|ios_scoped_fs(iOS security-scoped directory)|s3(AWS S3 compatible)|webdav, default fs",
+        desc_zh = "存储后端驱动类型，可选项: fs(本地文件系统)|memory(内存)|android_saf(Android SAF 授权目录)|ios_scoped_fs(iOS 安全作用域目录)|telegram(Telegram 收藏夹)|s3(AWS S3兼容)|webdav(WebDAV)，默认fs",
+        desc_en = "Storage backend driver type, options: fs(local filesystem)|memory(in-memory)|android_saf(Android SAF granted directory)|ios_scoped_fs(iOS security-scoped directory)|telegram(Telegram 收藏夹)|telegram(Telegram Saved Messages)|s3(AWS S3 compatible)|webdav, default fs",
         example = "fs"
     )]
     pub driver: Option<Arc<str>>,
@@ -3490,6 +3490,61 @@ impl VfsStorageHubConfig {
                         "[{}] connectors[{}].root must start with 'bookmark_b64:' for ios_scoped_fs",
                         s, i
                     ));
+                }
+
+                if matches!(conn.enable, Some(true)) && conn.driver.as_deref() == Some("telegram") {
+                    let options = conn.options.clone().unwrap_or_default();
+                    for key in ["api_id", "api_hash"] {
+                        if options
+                            .get(key)
+                            .map(|value| value.trim().is_empty())
+                            .unwrap_or(true)
+                        {
+                            errors.push(format!(
+                                "[{}] connectors[{}].options.{} is required for telegram",
+                                s, i, key
+                            ));
+                        }
+                    }
+                    let proxy_mode = options
+                        .get("proxy_mode")
+                        .map(|value| value.trim().to_ascii_lowercase())
+                        .unwrap_or_else(|| "web".to_string());
+                    match proxy_mode.as_str() {
+                        "web" => {
+                            for key in ["web_proxy_url", "web_proxy_secret"] {
+                                if options
+                                    .get(key)
+                                    .map(|value| value.trim().is_empty())
+                                    .unwrap_or(true)
+                                {
+                                    errors.push(format!(
+                                        "[{}] connectors[{}].options.{} is required for telegram proxy_mode web",
+                                        s, i, key
+                                    ));
+                                }
+                            }
+                        }
+                        "socks5" => {
+                            if options
+                                .get("socks5_url")
+                                .map(|value| value.trim().is_empty())
+                                .unwrap_or(true)
+                            {
+                                errors.push(format!(
+                                    "[{}] connectors[{}].options.socks5_url is required for telegram proxy_mode socks5",
+                                    s, i
+                                ));
+                            }
+                        }
+                        "direct" => {}
+                        other => {
+                            errors.push(format!(
+                                "[{}] connectors[{}].options.proxy_mode must be web, socks5 or direct, got '{}'",
+                                s, i, other
+                            ));
+                        }
+                    }
                 }
 
                 #[cfg(any(target_os = "android", target_os = "ios"))]

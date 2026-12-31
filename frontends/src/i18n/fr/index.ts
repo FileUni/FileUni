@@ -16,6 +16,7 @@ import { profileByResourceLocale } from '../bundles/profile';
 import { securityByResourceLocale } from '../bundles/security';
 import { sessionsByResourceLocale } from '../bundles/sessions';
 import { systemConfigByResourceLocale } from '../bundles/systemConfig';
+import { telegramStorageByResourceLocale } from '../bundles/telegramStorage';
 import { tosByResourceLocale } from '../bundles/tos';
 import { filemanagerByResourceLocale } from '../bundles/filemanager';
 import { playerByResourceLocale } from '../bundles/player';
@@ -48,6 +49,7 @@ const translation = {
   "security": securityByResourceLocale.fr,
   "sessions": sessionsByResourceLocale.fr,
   "systemConfig": systemConfigByResourceLocale.fr,
+  "telegramStorage": telegramStorageByResourceLocale.fr,
   "tos": tosByResourceLocale.fr,
   "welcome": welcomeByResourceLocale.fr,
 } as const;

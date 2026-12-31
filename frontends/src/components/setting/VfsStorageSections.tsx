@@ -186,7 +186,7 @@ export const VfsStorageMainSection: React.FC<VfsStorageMainSectionProps> = ({
                   }));
                 }}
               >
-                {(['fs', 's3', 'webdav', 'memory', 'android_saf', 'ios_scoped_fs'] as VfsDriver[]).map((driver) => (
+                {(['fs', 's3', 'webdav', 'memory', 'android_saf', 'ios_scoped_fs', 'telegram'] as VfsDriver[]).map((driver) => (
                   <option key={driver} value={driver}>
                     {driverLabel(driver)}
                   </option>
