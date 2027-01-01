@@ -98,9 +98,13 @@ export const TotpPanel = () => {
           body: { setup_token: setup.setup_token, code: code.trim() },
         }),
       );
+      const verified = await extractData<TotpStatus>(client.GET('/api/v1/users/me/totp/status'));
+      if (!verified.enabled) {
+        throw new Error(t('security.totpConfirmNotSaved'));
+      }
       setSetup(null);
       setCode('');
-      setStatus({ enabled: true, backup_remaining: next.backup_codes.length });
+      setStatus(verified);
       setBackupCodes(next.backup_codes);
       setSaved(false);
       addToast(t('security.totpEnableSuccess'), 'success');
@@ -147,7 +151,7 @@ export const TotpPanel = () => {
     <FormField label={t('security.totpCodeLabel')}>
       <Input
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={(e) => setCode(e.target.value.replace(/\s+/g, ''))}
         placeholder={t('security.totpCodePlaceholder')}
         autoComplete="one-time-code"
         spellCheck={false}

@@ -96,7 +96,11 @@ pub async fn totp_begin(
         .ok_or_else(|| state.error(&ctx, ErrorCode::UserNotFound, "User does not exist"))?;
     let output = TotpService::begin(state.db.as_ref(), &user, &request.password)
         .await
-        .map_err(|error| map_totp_error(&state, &ctx, error))?;
+        .map_err(|error| {
+            yh_console_log::yhlog("warn", &format!("TOTP begin failed user_id={} error={}", user_id, error));
+            map_totp_error(&state, &ctx, error)
+        })?;
+    yh_console_log::yhlog("info", &format!("TOTP begin user_id={}", user_id));
     Ok(no_store(state.create_success_response_ctx(
         &ctx,
         TotpBeginResponse {
@@ -131,7 +135,11 @@ pub async fn totp_confirm(
         &request.code,
     )
     .await
-    .map_err(|error| map_totp_error(&state, &ctx, error))?;
+    .map_err(|error| {
+        yh_console_log::yhlog("warn", &format!("TOTP confirm failed user_id={} error={}", user_id, error));
+        map_totp_error(&state, &ctx, error)
+    })?;
+    yh_console_log::yhlog("info", &format!("TOTP confirm saved user_id={}", user_id));
     Ok(no_store(state.create_success_response_ctx(
         &ctx,
         TotpBackupCodesResponse { backup_codes },
@@ -157,7 +165,11 @@ pub async fn totp_disable(
     let user_id = current_user_id(&state, &ctx)?;
     TotpService::disable(state.db.as_ref(), user_id, &request.code)
         .await
-        .map_err(|error| map_totp_error(&state, &ctx, error))?;
+        .map_err(|error| {
+            yh_console_log::yhlog("warn", &format!("TOTP disable failed user_id={} error={}", user_id, error));
+            map_totp_error(&state, &ctx, error)
+        })?;
+    yh_console_log::yhlog("info", &format!("TOTP disable user_id={}", user_id));
     Ok(state.create_success_response_ctx(&ctx, serde_json::json!({})))
 }
 

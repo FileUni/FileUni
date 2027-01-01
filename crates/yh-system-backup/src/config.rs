@@ -20,6 +20,8 @@ pub const DEFAULT_BACKUP_INCLUDE_TABLES: &[&str] = &[
     "yh_notifications",
     "yh_notification_recipients",
     "yh_journal_logs",
+    "yh_account_totp",
+    "yh_client_passwords",
 ];
 
 pub fn default_backup_include_tables() -> Vec<Arc<str>> {
@@ -51,7 +53,7 @@ pub struct SystemBackupConfig {
     #[config(
         desc_zh = "备份时包含的数据库表列表",
         desc_en = "List of database tables to include in backup",
-        example = "[\"yh_users\", \"yh_roles\", \"yh_permissions\", \"yh_role_permissions\", \"yh_user_permissions\", \"yh_blacklist\", \"yh_vfs_user_settings\", \"yh_vfs_ssh_keys\", \"yh_vfs_file_index\", \"yh_vfs_file_shares\", \"yh_vfs_wal\", \"yh_notifications\", \"yh_notification_recipients\", \"yh_journal_logs\"]"
+        example = "[\"yh_users\", \"yh_roles\", \"yh_permissions\", \"yh_role_permissions\", \"yh_user_permissions\", \"yh_blacklist\", \"yh_vfs_user_settings\", \"yh_vfs_ssh_keys\", \"yh_vfs_file_index\", \"yh_vfs_file_shares\", \"yh_vfs_wal\", \"yh_notifications\", \"yh_notification_recipients\", \"yh_journal_logs\", \"yh_account_totp\", \"yh_client_passwords\"]"
     )]
     pub include_tables: Option<Vec<Arc<str>>>,
     #[config(
