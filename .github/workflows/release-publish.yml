@@ -101,7 +101,7 @@ jobs:
           echo "ref=${ref:-main}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ steps.resolve-ref.outputs.ref }}
@@ -111,7 +111,7 @@ jobs:
           fetch-tags: true
 
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: community
 
@@ -265,7 +265,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -279,7 +279,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Cache Bun
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.bun/install/cache
@@ -295,7 +295,7 @@ jobs:
           test -f dist/index.html
 
       - name: Upload frontend dist
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -305,7 +305,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -332,7 +332,7 @@ jobs:
         run: bash scripts/extension-package.sh
 
       - name: Upload fileuni-chat plugin artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: plugin-fileuni-chat
           path: workspace/fileuni-extensions/fileuni-chat/dist/*.zip.fupkg
@@ -349,10 +349,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -362,7 +362,7 @@ jobs:
           fetch-tags: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -598,14 +598,14 @@ jobs:
 
       - name: Upload UPX artifacts
         if: github.event.inputs.enable_upx != 'false'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}-upx
           path: dist-upx/*
           if-no-files-found: error
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: dist-plain/*
@@ -621,10 +621,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -632,7 +632,7 @@ jobs:
           submodules: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -712,14 +712,14 @@ jobs:
 
       - name: Upload UPX artifacts
         if: github.event.inputs.enable_upx != 'false' && !contains(matrix.target, 'riscv64')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}-upx
           path: dist-upx/*
           if-no-files-found: error
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: dist/*
@@ -735,10 +735,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -746,7 +746,7 @@ jobs:
           submodules: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -771,7 +771,7 @@ jobs:
           rm -f .cargo/config.toml .cargo/config
 
       - name: Setup Android SDK/NDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android build-tools (zipalign/apksigner)
         shell: bash
@@ -836,14 +836,14 @@ jobs:
 
       - name: Upload UPX artifacts
         if: github.event.inputs.enable_upx != 'false'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}-upx
           path: dist-upx/*
           if-no-files-found: error
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: dist/*
@@ -859,10 +859,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -870,7 +870,7 @@ jobs:
           submodules: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -1137,14 +1137,14 @@ jobs:
 
       - name: Upload GUI Windows UPX artifact
         if: matrix.target == 'x86_64-pc-windows-msvc' && github.event.inputs.enable_upx != 'false'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gui-${{ matrix.target }}-upx
           path: dist-upx/*.zip
           if-no-files-found: error
 
       - name: Upload GUI artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gui-${{ matrix.target }}
           path: dist/*
@@ -1159,10 +1159,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -1170,7 +1170,7 @@ jobs:
           submodules: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -1195,13 +1195,13 @@ jobs:
           rm -f .cargo/config.toml .cargo/config
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Setup Android SDK/NDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android build-tools (zipalign/apksigner)
         shell: bash
@@ -1463,7 +1463,7 @@ jobs:
           echo "Android APK versionName=${version_name:-unknown} versionCode=${version_code:-unknown}"
 
       - name: Upload GUI Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gui-android-${{ matrix.target }}
           path: dist/*
@@ -1478,10 +1478,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -1489,7 +1489,7 @@ jobs:
           submodules: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -1793,14 +1793,14 @@ jobs:
           echo "iOS app CFBundleShortVersionString=${short_version:-unknown} CFBundleVersion=${bundle_version:-unknown}"
 
       - name: Upload GUI iOS artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gui-ios-${{ matrix.target }}
           path: dist/*
 
       - name: Upload iOS build logs (always)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-build-logs-${{ matrix.target }}
           path: |
@@ -1819,10 +1819,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -1830,7 +1830,7 @@ jobs:
           submodules: true
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: workspace/frontends/dist
@@ -1882,14 +1882,14 @@ jobs:
 
       - name: Upload UPX artifacts
         if: github.event.inputs.enable_upx != 'false' && !contains(matrix.target, 'freebsd')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}-upx
           path: dist-upx/*
           if-no-files-found: error
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: dist/*
@@ -1910,10 +1910,10 @@ jobs:
         include: ${{ fromJSON(needs.resolve-matrix.outputs.cli_nfpm) }}
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download binary artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.artifact }}
           path: artifact
@@ -1947,7 +1947,7 @@ jobs:
           ls -la binary/
 
       - name: Install nFPM
-        uses: secondlife/setup-nfpm@v3
+        uses: secondlife/setup-nfpm@v5
         with:
           version: 2.45.0
 
@@ -2026,11 +2026,11 @@ jobs:
 
       - name: Setup QEMU for iKuai app package
         if: ${{ contains(fromJSON('["x86_64-unknown-linux-musl","i686-unknown-linux-musl","aarch64-unknown-linux-musl","armv7-unknown-linux-musleabihf"]'), matrix.target) }}
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Setup Docker Buildx for iKuai app package
         if: ${{ contains(fromJSON('["x86_64-unknown-linux-musl","i686-unknown-linux-musl","aarch64-unknown-linux-musl","armv7-unknown-linux-musleabihf"]'), matrix.target) }}
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build iKuai app package
         if: ${{ contains(fromJSON('["x86_64-unknown-linux-musl","i686-unknown-linux-musl","aarch64-unknown-linux-musl","armv7-unknown-linux-musleabihf"]'), matrix.target) }}
@@ -2053,7 +2053,7 @@ jobs:
           ls -la packages/
 
       - name: Upload packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.target }}
           path: packages/*
@@ -2070,10 +2070,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download Linux musl CLI artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: /tmp/docker-artifacts
 
@@ -2139,19 +2139,19 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Setup QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: fileuni
           password: ${{ secrets.DOCKER_KEY != '' && secrets.DOCKER_KEY || vars.DOCKER_KEY }}
 
       - name: Build and push Alpine image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: /tmp/docker-context
           file: .github/docker/alpine.Dockerfile
@@ -2161,7 +2161,7 @@ jobs:
 
       - name: Build and push Alpine UPX image
         if: github.event.inputs.enable_upx != 'false'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: /tmp/docker-context-upx
           file: .github/docker/alpine.Dockerfile
@@ -2170,7 +2170,7 @@ jobs:
           tags: ${{ steps.docker-tags.outputs.alpine_upx }}
 
       - name: Build and push Debian deps image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: /tmp/docker-context
           file: .github/docker/debian-deps.Dockerfile
@@ -2191,70 +2191,70 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download macOS x64 CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-x86_64-apple-darwin
           path: /tmp/package-index-artifacts/x86_64-apple-darwin
 
       - name: Download macOS arm64 CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-aarch64-apple-darwin
           path: /tmp/package-index-artifacts/aarch64-apple-darwin
 
       - name: Download Linux x64 GNU CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-x86_64-unknown-linux-gnu
           path: /tmp/package-index-artifacts/x86_64-unknown-linux-gnu
 
       - name: Download Linux arm64 GNU CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-aarch64-unknown-linux-gnu
           path: /tmp/package-index-artifacts/aarch64-unknown-linux-gnu
 
       - name: Download Windows x64 CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-x86_64-pc-windows-msvc
           path: /tmp/package-index-artifacts/x86_64-pc-windows-msvc
 
       - name: Download Windows x86 CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-i686-pc-windows-msvc
           path: /tmp/package-index-artifacts/i686-pc-windows-msvc
 
       - name: Download macOS x64 GUI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gui-x86_64-apple-darwin
           path: /tmp/package-index-artifacts/x86_64-apple-darwin
 
       - name: Download macOS arm64 GUI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gui-aarch64-apple-darwin
           path: /tmp/package-index-artifacts/aarch64-apple-darwin
 
       - name: Download Linux x64 GUI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gui-x86_64-unknown-linux-gnu
           path: /tmp/package-index-artifacts/x86_64-unknown-linux-gnu
 
       - name: Download Linux arm64 GUI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gui-aarch64-unknown-linux-gnu
           path: /tmp/package-index-artifacts/aarch64-unknown-linux-gnu
 
       - name: Download Windows x64 GUI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gui-x86_64-pc-windows-msvc
           path: /tmp/package-index-artifacts/x86_64-pc-windows-msvc
@@ -2332,10 +2332,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
@@ -2442,10 +2442,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout community repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download x86_64 musl CLI artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cli-x86_64-unknown-linux-musl
           path: /tmp/ct-artifact
@@ -2496,7 +2496,7 @@ jobs:
           ls -lh /tmp/ct-output
 
       - name: Upload CT template artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ct-template-x86_64
           path: /tmp/ct-output/FileUni-cli-x86_64-linux-pve-ct-by-debian.tar.zst
@@ -2521,7 +2521,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout workspace source for release notes
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.resolve-matrix.outputs.workspace_ref }}
@@ -2530,7 +2530,7 @@ jobs:
           fetch-tags: true
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: "{cli-*,gui-*,packages-*,ct-template-*,plugin-*}"
           path: /tmp/release
@@ -2680,7 +2680,7 @@ jobs:
           fi
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.resolve-matrix.outputs.release_tag }}
           name: ${{ needs.resolve-matrix.outputs.release_tag }}
@@ -2742,7 +2742,7 @@ jobs:
           jq . /tmp/build-metadata/build-metadata.json
 
       - name: Upload build metadata artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-metadata
           path: /tmp/build-metadata/build-metadata.json

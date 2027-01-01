@@ -37,7 +37,7 @@ jobs:
           echo "ref=${ref:-main}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ steps.resolve-ref.outputs.ref }}
@@ -62,7 +62,7 @@ jobs:
           bun --version
 
       - name: Cache Bun
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.bun/install/cache
@@ -278,7 +278,7 @@ jobs:
           esac
 
       - name: Upload smoke bundle artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: workspace/.ci/smoke-bundle/
@@ -374,7 +374,7 @@ jobs:
             fileuni_binary: fileuni_test_server
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -383,7 +383,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -460,7 +460,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -469,7 +469,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -556,7 +556,7 @@ jobs:
           --health-retries 10
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -565,7 +565,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -613,7 +613,7 @@ jobs:
             test_name: remote_mount_timeout_smoke
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -622,7 +622,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -660,7 +660,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -702,7 +702,7 @@ jobs:
             runner: windows-latest
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -809,7 +809,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout workspace
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WORKSPACE_REPO }}
           ref: ${{ needs.prepare-smoke-bundle.outputs.workspace_ref }}
@@ -818,7 +818,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -894,7 +894,7 @@ jobs:
             test_name: web_api_low_resource_restart_smoke
     steps:
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -965,7 +965,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -1026,7 +1026,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
@@ -1052,7 +1052,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Download smoke bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ env.SMOKE_BUNDLE_ARTIFACT }}
           path: smoke-bundle
