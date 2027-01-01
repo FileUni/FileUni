@@ -256,7 +256,7 @@ pub async fn write_yaml_config(path: &Path, yaml_content: &str) -> Result<PathBu
             } else {
                 sibling_with_extension(&resolved, "yml")
             };
-            crate::utils::atomic_write_file_with_backup(&target, yaml_content).await?;
+            crate::utils::atomic_write_file(&target, yaml_content).await?;
             Ok(target)
         }
     }
@@ -368,6 +368,24 @@ mod tests {
             "return { a = 1 }"
         );
         assert!(!dir.join("config.lua").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    #[tokio::test]
+    async fn write_yaml_over_yaml_makes_no_backup() {
+        let dir = std::env::temp_dir().join(format!("fileuni-cfg-test4-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create dir");
+        std::fs::write(dir.join("config.yml"), "a: 1
+").expect("write yml");
+        write_yaml_config(&dir.join("config.yml"), "a: 2
+")
+            .await
+            .expect("write yaml");
+        let names: Vec<String> = std::fs::read_dir(&dir)
+            .expect("read dir")
+            .map(|entry| entry.expect("entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec!["config.yml".to_string()]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

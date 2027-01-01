@@ -337,21 +337,11 @@ pub fn resolve_runtime_dirs(
     Ok((runtime_dir.clone(), runtime_dir))
 }
 
-pub async fn atomic_write_file_with_backup(
+pub async fn atomic_write_file(
     path: impl AsRef<Path>,
     content: &str,
 ) -> Result<(), String> {
     let target_path = path.as_ref();
-
-    if tokio::fs::metadata(target_path).await.is_ok() {
-        let backup_path = format!(
-            "{}.{}",
-            target_path.to_string_lossy(),
-            chrono::Local::now().format("%Y%m%d%H%M%S%3f")
-        );
-
-        let _ = tokio::fs::copy(target_path, &backup_path).await;
-    }
 
     let tmp_path = PathBuf::from(format!("{}.tmp", target_path.to_string_lossy()));
     tokio::fs::write(&tmp_path, content)

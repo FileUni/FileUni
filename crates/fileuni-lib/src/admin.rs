@@ -64,7 +64,7 @@ pub async fn initialize_runtime(runtime_dir: Option<&str>) -> Result<RuntimeInit
                 exported.trim()
             )));
         }
-        yh_config_infra::utils::atomic_write_file_with_backup(&paths.config_path, &exported)
+        yh_config_infra::utils::atomic_write_file(&paths.config_path, &exported)
             .await
             .map_err(YhCoreError::Config)?;
         true
