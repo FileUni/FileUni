@@ -37,7 +37,7 @@ pub struct CorsConfig {
     #[config(
         desc_zh = "跨域请求允许的HTTP头，逗号分隔",
         desc_en = "Allowed HTTP headers for cross-origin requests, comma-separated",
-        example = "Content-Type,Authorization"
+        example = "Content-Type,Authorization,X-Client-Id"
     )]
     pub allowed_headers: Option<Arc<str>>,
     #[config(

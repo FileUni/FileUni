@@ -8,6 +8,10 @@ import { normalizeFrontendStoredLocale } from '@/i18n/locale-adapter';
 import { errorsByResourceLocale } from '@/i18n/bundles/errors';
 
 
+import { getBackendBaseUrl } from "./backendConfig.ts";
+
+export { getBackendBaseUrl };
+
 export const BASE_URL = "";
 
 type EmptyParameters = {
@@ -198,8 +202,30 @@ type LocalPathOverrides = {
 
 export type paths = Omit<MainPaths, keyof LocalPathOverrides> & LocalPathOverrides;
 
+const backendFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const base = getBackendBaseUrl();
+  if (!base || typeof window === "undefined") {
+    return fetch(input, init);
+  }
+  const request = input instanceof Request ? input : new Request(input, init);
+  const url = new URL(request.url);
+  if (url.origin !== window.location.origin) {
+    return fetch(request);
+  }
+  const target = new URL(`${url.pathname}${url.search}`, `${base}/`);
+  const body = request.method === "GET" || request.method === "HEAD"
+    ? undefined
+    : await request.clone().arrayBuffer();
+  return fetch(target.toString(), {
+    method: request.method,
+    headers: request.headers,
+    body,
+  });
+};
+
 export const client = createClient<paths>({
   baseUrl: BASE_URL,
+  fetch: backendFetch,
 });
 
 export type ClientResult<TData = Record<string, unknown>, TError = Record<string, unknown>> = {
@@ -381,7 +407,7 @@ export function handleApiError(e: unknown, t: (key: string) => string): string {
 
 export async function postCaptchaPolicy(request: CaptchaPolicyRequest): Promise<CaptchaPolicyResponse> {
   const { currentUserData } = useAuthStore.getState();
-  const response = await fetch(`${BASE_URL}/api/v1/users/public/captcha/policy`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/v1/users/public/captcha/policy`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -436,7 +462,7 @@ const refreshTokenAction = async () => {
   }
 
   try {
-    const response = await fetch(`${BASE_URL}/api/v1/users/public/refresh-token`, {
+    const response = await fetch(`${getBackendBaseUrl()}/api/v1/users/public/refresh-token`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

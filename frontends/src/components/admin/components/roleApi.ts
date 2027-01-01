@@ -1,4 +1,4 @@
-import { BASE_URL } from "@/lib/api";
+import { getBackendBaseUrl } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth";
 
 export interface PermissionCatalogItem {
@@ -40,7 +40,7 @@ const getAuthHeader = (): HeadersInit => {
 };
 
 export const fetchRolesAndPermissions = async (): Promise<RolesResponse> => {
-  const response = await fetch(`${BASE_URL}/api/v1/users/admin/roles`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/v1/users/admin/roles`, {
     headers: getAuthHeader(),
   });
   const payload = (await response
@@ -58,7 +58,7 @@ export const updateRolePermissions = async (
   roleId: number,
   payload: { permission_keys: string[]; default_storage_quota?: number | null },
 ): Promise<void> => {
-  const response = await fetch(`${BASE_URL}/api/v1/users/admin/roles/${roleId}/permissions`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/v1/users/admin/roles/${roleId}/permissions`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -75,7 +75,7 @@ export const updateRolePermissions = async (
 };
 
 export const fetchUserPermissions = async (userId: string): Promise<UserPermissionPayload> => {
-  const response = await fetch(`${BASE_URL}/api/v1/users/admin/users/${userId}/permissions`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/v1/users/admin/users/${userId}/permissions`, {
     headers: getAuthHeader(),
   });
   const payload = (await response
@@ -90,7 +90,7 @@ export const fetchUserPermissions = async (userId: string): Promise<UserPermissi
 };
 
 export const updateUserPermissions = async (userId: string, overrides: UserPermissionOverrideItem[]): Promise<void> => {
-  const response = await fetch(`${BASE_URL}/api/v1/users/admin/users/${userId}/permissions`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/v1/users/admin/users/${userId}/permissions`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",

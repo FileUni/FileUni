@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { storageHub } from '@/lib/storageHub';
+import { getCurrentBackendUrl, setCurrentBackendUrl } from '@/lib/backendConfig.ts';
 
 interface User {
   id: string;
@@ -12,6 +13,7 @@ interface User {
 
 export interface AuthData {
   user: User;
+  backend_url?: string;
   access_token: string;
   refresh_token: string;
   login_time: string;
@@ -50,15 +52,17 @@ export const useAuthStore = create<AuthState>()(
       saveLoginInfo: (authData, mustChange = false) => {
         const { user } = authData;
         const login_time = new Date().toISOString();
-        const updatedAuthData = { ...authData, login_time };
+        const backend_url = authData.backend_url ?? getCurrentBackendUrl();
+        const updatedAuthData = { ...authData, backend_url, login_time };
+        const accountKey = `${backend_url}::${user.id}`;
 
         const newMap = { ...get().usersMap };
 
-        newMap[user.id] = updatedAuthData;
+        newMap[accountKey] = updatedAuthData;
 
         set({
           usersMap: newMap,
-          currentUserId: user.id,
+          currentUserId: accountKey,
           currentUserData: updatedAuthData,
           isLoggedIn: true,
           mustChangePassword: mustChange,
@@ -92,6 +96,9 @@ export const useAuthStore = create<AuthState>()(
       switchUser: (userId) => {
         const user = get().usersMap[userId];
         if (user) {
+          if (user.backend_url) {
+            setCurrentBackendUrl(user.backend_url);
+          }
           set({
             currentUserId: userId,
             currentUserData: user,
@@ -114,6 +121,10 @@ export const useAuthStore = create<AuthState>()(
           const remainingIds = Object.keys(newMap);
           nextId = remainingIds.length > 0 ? (remainingIds[0] as string) : null;
           nextData = nextId ? (newMap[nextId] || null) : null;
+        }
+
+        if (nextData?.backend_url) {
+          setCurrentBackendUrl(nextData.backend_url);
         }
 
         set({

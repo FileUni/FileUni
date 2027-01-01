@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Share2, Link2 } from 'lucide-react';
-import { BASE_URL } from '@/lib/api';
+import { getBackendBaseUrl } from '@/lib/api';
 import { useToastStore } from '@/stores/toast';
 import { useNavigationStore } from '@/stores/navigation';
 import { useThemeStore } from '@/stores/theme';
@@ -45,7 +45,7 @@ export const NextcloudDirectEditingView: React.FC = () => {
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const directEditBase = useMemo(
-    () => `${BASE_URL}/index.php/apps/files/directEditing/${encodeURIComponent(token)}`,
+    () => `${getBackendBaseUrl()}/index.php/apps/files/directEditing/${encodeURIComponent(token)}`,
     [token],
   );
 

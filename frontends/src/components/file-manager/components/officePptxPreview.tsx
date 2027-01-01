@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button.tsx';
 import { FilePreviewHeader } from './FilePreviewHeader.tsx';
 import { useThemeStore } from '@/stores/theme';
 import { useConfigStore } from '@/stores/config.ts';
-import { BASE_URL, client, extractData } from '@/lib/api.ts';
+import { getBackendBaseUrl, client, extractData } from '@/lib/api.ts';
 import { getFilePreviewImageUrl } from '@/lib/fileTokens.ts';
 import { buildJsdelivrGhUrl, fetchFileStatSize, getFileExtension, isComplexOfficeFile, resolveLimitBytes } from '../utils/officeLite.ts';
 
@@ -128,7 +128,7 @@ export const PptxLitePreview: React.FC<Props> = ({ path, onClose }) => {
       const data = await extractData<{ token: string }>(
         client.GET('/api/v1/file/get-file-download-token', { params: { query: { path } } })
       );
-      const url = `${BASE_URL}/api/v1/file/get-content?file_download_token=${encodeURIComponent(data.token)}`;
+      const url = `${getBackendBaseUrl()}/api/v1/file/get-content?file_download_token=${encodeURIComponent(data.token)}`;
       const container = containerRef.current;
       if (!container) {
         throw new Error('Preview container not found');

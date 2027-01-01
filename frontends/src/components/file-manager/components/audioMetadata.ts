@@ -1,4 +1,4 @@
-import { BASE_URL } from '@/lib/api.ts';
+import { getBackendBaseUrl } from '@/lib/api.ts';
 import { getFileDownloadToken } from '@/lib/fileTokens.ts';
 
 export interface AudioMetadata {
@@ -226,7 +226,7 @@ export const loadAudioMetadata = async (path: string) => {
   if (!path.toLowerCase().endsWith('.mp3')) return {} satisfies AudioMetadata;
 
   const token = await getFileDownloadToken(path);
-  const url = `${BASE_URL}/api/v1/file/get-content?file_download_token=${encodeURIComponent(token)}&inline=true`;
+  const url = `${getBackendBaseUrl()}/api/v1/file/get-content?file_download_token=${encodeURIComponent(token)}&inline=true`;
 
   const headerBytes = await readStreamBytes(url, 10);
   if (headerBytes.length < 10 || decodeAscii(headerBytes.subarray(0, 3)) !== 'ID3') {

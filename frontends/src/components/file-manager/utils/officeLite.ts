@@ -1,4 +1,4 @@
-import { BASE_URL, client, extractData } from '@/lib/api.ts';
+import { getBackendBaseUrl, client, extractData } from '@/lib/api.ts';
 import { getFileContentUrl } from '@/lib/fileTokens.ts';
 
 export const OFFICE_COMPLEX_SIZE_HINT = 2 * 1024 * 1024;
@@ -69,13 +69,13 @@ export function buildJsdelivrGhUrl(base: string, repo: string, ref: string): str
 }
 
 export function resolvePublicBaseUrl(): string {
-  if (BASE_URL && ABSOLUTE_URL_PATTERN.test(BASE_URL)) {
-    return BASE_URL;
+  if (getBackendBaseUrl() && ABSOLUTE_URL_PATTERN.test(getBackendBaseUrl())) {
+    return getBackendBaseUrl();
   }
   if (typeof window !== 'undefined') {
     return window.location.origin;
   }
-  return BASE_URL;
+  return getBackendBaseUrl();
 }
 
 export async function fetchFileStatSize(path: string): Promise<number> {

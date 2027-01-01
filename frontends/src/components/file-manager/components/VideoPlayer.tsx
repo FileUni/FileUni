@@ -4,7 +4,7 @@ import FlvPlugin from 'xgplayer-flv';
 import HlsPlugin from 'xgplayer-hls';
 import 'xgplayer/dist/index.min.css';
 import type { FileInfo } from '../types/index.ts';
-import { BASE_URL, client, extractData } from '@/lib/api.ts';
+import { getBackendBaseUrl, client, extractData } from '@/lib/api.ts';
 import { getFileDownloadToken } from '@/lib/fileTokens.ts';
 import { clearMediaPlaybackRecords, formatMediaPlaybackUpdatedAt, removeMediaPlaybackRecord, resolveMediaResumePosition, upsertMediaPlaybackRecord, type MediaPlaybackKind, useMediaPlaybackHistory } from '@/lib/mediaPlaybackHistory.ts';
 import { getVideoPlaybackPreference, updateVideoPlaybackPreference } from './videoPlaybackPreferences.ts';
@@ -443,7 +443,7 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
         const token = await getFileDownloadToken(file.path);
         subtitles.push({
           file,
-          url: `${BASE_URL}/api/v1/file/get-content?file_download_token=${encodeURIComponent(token)}&inline=true`,
+          url: `${getBackendBaseUrl()}/api/v1/file/get-content?file_download_token=${encodeURIComponent(token)}&inline=true`,
           isActive: false,
         });
       } catch {

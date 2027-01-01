@@ -4,7 +4,7 @@ import { GlassModalShell } from '@fileuni/ts-shared/modal-shell';
 import { Button } from '@/components/ui/Button.tsx';
 import { Badge } from '@/components/ui/Badge.tsx';
 import { toast } from '@/stores/toast';
-import { client, BASE_URL, extractData } from '@/lib/api.ts';
+import { client, getBackendBaseUrl, extractData } from '@/lib/api.ts';
 import { useAuthStore } from '@/stores/auth.ts';
 import { Activity, FileJson, X } from 'lucide-react';
 
@@ -338,7 +338,7 @@ export function BatchOperationProgress({
         }
 
         const response = await fetch(
-          `${BASE_URL}/api/v1/file/task/${taskId}/events`,
+          `${getBackendBaseUrl()}/api/v1/file/task/${taskId}/events`,
           { headers, signal: abortController.signal },
         );
         if (!response.ok) {
@@ -436,7 +436,7 @@ export function BatchOperationProgress({
       }
 
       const response = await fetch(
-        `${BASE_URL}/api/v1/file/task/${taskId}/export`,
+        `${getBackendBaseUrl()}/api/v1/file/task/${taskId}/export`,
         { headers },
       );
       if (!response.ok) {
@@ -465,7 +465,7 @@ export function BatchOperationProgress({
       }
 
       const response = await fetch(
-        `${BASE_URL}/api/v1/file/task/${taskId}/continue`,
+        `${getBackendBaseUrl()}/api/v1/file/task/${taskId}/continue`,
         {
           method: 'POST',
           headers,

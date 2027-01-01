@@ -7,6 +7,7 @@ import { useNavigationStore } from '@/stores/navigation';
 import { Button } from '@/components/ui/Button';
 import { AdminCard, AdminPage, AdminPageHeader } from './admin-ui';
 import { PlugZap, RefreshCw, Upload, Download, Play, Square, Trash2, Settings2, X, Wrench } from 'lucide-react';
+import { backendUrl } from "@/lib/backendConfig.ts";
 
 type MarketPlugin = {
   id: string;
@@ -145,7 +146,7 @@ export const PluginAdmin: React.FC = () => {
   );
 
   const fetchJson = useCallback(async <T,>(url: string, init?: RequestInit): Promise<T> => {
-    const response = await fetch(url, {
+    const response = await fetch(backendUrl(url), {
       ...init,
       headers: init?.headers ?? authHeaders(token),
     });
@@ -317,7 +318,7 @@ export const PluginAdmin: React.FC = () => {
       if (materializeTarget.configSchema && Object.keys(materializeTarget.configValues).length > 0) {
         body['config_values'] = materializeTarget.configValues;
       }
-      const response = await fetch(`/api/v1/admin/plugins/${encodeURIComponent(materializeTarget.pluginId)}/materialize`, {
+      const response = await fetch(backendUrl(`/api/v1/admin/plugins/${encodeURIComponent(materializeTarget.pluginId)}/materialize`), {
         method: 'POST',
         headers: (() => {
           const headers = authHeaders(token);
@@ -345,7 +346,7 @@ export const PluginAdmin: React.FC = () => {
     if (!file) return;
     setUploading(true);
     try {
-      const response = await fetch('/api/v1/admin/plugins/install', {
+      const response = await fetch(backendUrl('/api/v1/admin/plugins/install'), {
         method: 'POST',
         headers: authHeaders(token),
         body: await file.arrayBuffer(),

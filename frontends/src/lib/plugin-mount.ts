@@ -1,5 +1,6 @@
 import type { SupportedLocale } from '@/i18n/core';
 import type { ResolvedTheme } from '@/stores/theme';
+import { backendUrl } from '@/lib/backendConfig.ts';
 
 export interface PluginUiManifestInfo {
   plugin_id: string;
@@ -39,7 +40,7 @@ export function shouldMountOfficialPlugin(info: PluginUiManifestInfo | null): bo
 }
 
 export function pluginApiBase(pluginId: string): string {
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/api`;
+  return backendUrl(`/api/v1/plugins/${encodeURIComponent(pluginId)}/api`);
 }
 
 export function pluginMountEntryUrl(pluginId: string, mountEntry: string): string {
@@ -49,7 +50,7 @@ export function pluginMountEntryUrl(pluginId: string, mountEntry: string): strin
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/ui/${entryPath}`;
+  return backendUrl(`/api/v1/plugins/${encodeURIComponent(pluginId)}/ui/${entryPath}`);
 }
 
 export function buildPluginMountContext(input: {

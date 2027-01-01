@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/auth.ts';
+import { backendUrl } from "@/lib/backendConfig.ts";
 import {
   buildPluginViewHash,
   CHAT_PLUGIN_ID,
@@ -33,7 +34,7 @@ export async function fetchChatPluginRooms(pluginId = CHAT_PLUGIN_ID): Promise<C
     return [];
   }
 
-  const response = await fetch(`/api/v1/plugins/${encodeURIComponent(pluginId)}/api/rooms`, {
+  const response = await fetch(backendUrl(`/api/v1/plugins/${encodeURIComponent(pluginId)}/api/rooms`), {
     headers: {
       Authorization: `Bearer ${token}`,
     },

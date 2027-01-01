@@ -3,7 +3,7 @@ import { useUploadStore, type UploadTask } from '../store/useUploadStore.ts';
 import { useAuthStore } from '@/stores/auth.ts';
 import { useFileStore } from '../store/useFileStore.ts';
 import { useFileActions } from './useFileActions.ts';
-import { BASE_URL } from '@/lib/api.ts';
+import { getBackendBaseUrl } from '@/lib/api.ts';
 import { isRecord } from '@/lib/configObject.ts';
 import type { FileInfo } from '../types/index.ts';
 
@@ -54,7 +54,7 @@ export function useUploadActions() {
     setUploading(true);
 
     const fullPath = (task.targetPath === '/' ? '' : task.targetPath) + '/' + task.file.name;
-    const url = `${BASE_URL}/api/v1/file/upload-raw?path=${encodeURIComponent(fullPath)}`;
+    const url = `${getBackendBaseUrl()}/api/v1/file/upload-raw?path=${encodeURIComponent(fullPath)}`;
 
     const xhr = new XMLHttpRequest();
     activeRequests.current[task.id] = xhr;

@@ -17,6 +17,7 @@ import { AUTO_LANGUAGE_PREFERENCE, buildLocaleUrl } from '@/i18n/core';
 import { StatusIndicator } from './StatusIndicator.tsx';
 import { LanguageMenuButton } from './LanguageMenuButton.tsx';
 import { ThemeToggleButton } from './ThemeToggleButton.tsx';
+import { BackendSwitcher } from './BackendSwitcher.tsx';
 import { checkLatestReleaseApi, fetchRuntimeVersionApi } from './about/api.ts';
 import { fetchPluginNavItems, isChatPluginNavItem, normalizePluginRoute, type PluginNavItem } from '@/lib/plugin-nav';
 
@@ -199,6 +200,7 @@ export const Navbar = () => {
           {isLoggedIn && <StatusIndicator isDark={isDark} />}
 
           {}
+          <BackendSwitcher variant="nav" />
           <LanguageMenuButton />
           <ThemeToggleButton />
 

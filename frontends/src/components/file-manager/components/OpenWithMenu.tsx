@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ExternalLink, Play, Monitor, Download, Loader2, FileCode, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils.ts';
 import type { FileInfo } from '../types/index.ts';
-import { BASE_URL } from '@/lib/api.ts';
+import { getBackendBaseUrl } from '@/lib/api.ts';
 import { downloadFileByPath, getFileContentUrl } from '@/lib/fileTokens.ts';
 import { Button } from '@/components/ui/Button.tsx';
 import { OFFICE_PPTX_EXTS } from '../utils/officeLite.ts';
@@ -111,7 +111,7 @@ export const OpenWithMenu = ({ file, onInternalPreview, className, variant = 'gh
         try {
             const downloadUrl = await getFileContentUrl(file.path, {
                 inline: true,
-                baseUrl: BASE_URL || window.location.origin,
+                baseUrl: getBackendBaseUrl() || window.location.origin,
             });
             window.location.href = `${app.protocol}${downloadUrl}`;
         } catch (e) {

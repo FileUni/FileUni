@@ -1,4 +1,4 @@
-import { BASE_URL, client, extractData } from '@/lib/api.ts';
+import { getBackendBaseUrl, client, extractData } from '@/lib/api.ts';
 
 export interface FileDownloadTokenResponse {
   token: string;
@@ -25,7 +25,7 @@ const normalizeBaseUrl = (baseUrl: string): string => {
 
 export const buildFileContentUrl = (
   token: string,
-  { inline = false, mode, baseUrl = BASE_URL }: FileContentUrlOptions = {},
+  { inline = false, mode, baseUrl = getBackendBaseUrl() }: FileContentUrlOptions = {},
 ): string => {
   const params = new URLSearchParams({
     file_download_token: token,

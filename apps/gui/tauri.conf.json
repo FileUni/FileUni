@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "FileUni UI",
   "version": "0.1.13",
-  "identifier": "com.fileuni.ui",
+  "identifier": "com.fileuni.server",
   "build": {
     "beforeDevCommand": "bun run --cwd ../../frontends dev:tauri",
     "beforeBuildCommand": "echo 'frontend already built by build script'",

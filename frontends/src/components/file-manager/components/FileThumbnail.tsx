@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useConfigStore } from '@/stores/config.ts';
 import { useProtectedStorageStore } from '@/stores/protectedStorage.ts';
-import { BASE_URL } from '@/lib/api.ts';
+import { getBackendBaseUrl } from '@/lib/api.ts';
 import { cn } from '@/lib/utils.ts';
 import type { FileInfo } from '../types/index.ts';
 import { FileIcon } from './FileIcon.tsx';
@@ -18,7 +18,7 @@ interface FileThumbnailProps {
 }
 
 function buildThumbnailUrl(token: string): string {
-  const base = resolvePublicBaseUrl() || BASE_URL;
+  const base = resolvePublicBaseUrl() || getBackendBaseUrl();
   return `${base}/api/v1/file/thumbnail?file_download_token=${encodeURIComponent(token)}`;
 }
 

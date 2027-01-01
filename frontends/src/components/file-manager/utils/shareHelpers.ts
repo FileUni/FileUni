@@ -1,4 +1,4 @@
-import { BASE_URL } from '@/lib/api.ts';
+import { getBackendBaseUrl } from '@/lib/api.ts';
 import type { components as ApiComponents } from '@/lib/api.ts';
 import type { FileInfo } from '../types/index.ts';
 
@@ -155,7 +155,7 @@ export const buildShareHashUrl = (
 };
 
 export const buildDirectShareUrl = (shareId: string): string => {
-  const backendBaseUrl = BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+  const backendBaseUrl = getBackendBaseUrl() || (typeof window !== 'undefined' ? window.location.origin : '');
   return `${backendBaseUrl}/api/v1/file/public/direct/${shareId}/`;
 };
 

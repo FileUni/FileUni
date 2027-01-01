@@ -375,7 +375,7 @@ export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
         ),
         allowedHeaders: toStringValue(
           cors["allowed_headers"],
-          "Content-Type,Authorization",
+          "Content-Type,Authorization,X-Client-Id",
         ),
         allowCredentials: toBooleanValue(cors["allow_credentials"], false),
         ipWindowSecs: toNumberString(ip["window_secs"], "60"),
@@ -440,7 +440,7 @@ export const MiddlewareInlinePanel: React.FC<BaseProps> = ({
       cors["allowed_methods"] =
         draft.allowedMethods.trim() || "GET,POST,PUT,DELETE,OPTIONS";
       cors["allowed_headers"] =
-        draft.allowedHeaders.trim() || "Content-Type,Authorization";
+        draft.allowedHeaders.trim() || "Content-Type,Authorization,X-Client-Id";
       cors["allow_credentials"] = draft.allowCredentials;
 
       ip["window_secs"] = Number.parseInt(draft.ipWindowSecs, 10) || 60;

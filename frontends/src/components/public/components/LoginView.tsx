@@ -13,6 +13,7 @@ import { hashAccountPassword } from "@/lib/accountPassword.ts";
 import { showApiErrorToast } from '@/lib/feedback.ts';
 import { whenDefined, whenNonEmptyString } from '@/lib/api.ts';
 import { PublicCenteredCard } from "./public-ui/PublicCenteredCard.tsx";
+import { BackendSwitcher } from "./BackendSwitcher.tsx";
 import {
   SavedAccountsShortcut,
   normalizeLoginIdentifierInput,
@@ -332,6 +333,8 @@ export const LoginView = () => {
                 {t("auth.loginTitle")}
               </p>
             </div>
+
+            <BackendSwitcher />
 
             <SavedAccountsShortcut
               count={savedUsers.length}

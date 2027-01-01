@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/auth';
+import { backendUrl } from "@/lib/backendConfig.ts";
 
 export const CHAT_PLUGIN_ID = 'com.fileuni.chat';
 
@@ -30,7 +31,7 @@ export async function fetchPluginNavItems(): Promise<PluginNavItem[]> {
   init.headers = {
     Authorization: `Bearer ${token}`,
   };
-  const response = await fetch('/api/v1/plugin-host/nav/list', {
+  const response = await fetch(backendUrl('/api/v1/plugin-host/nav/list'), {
     ...init,
   });
   if (!response.ok) {

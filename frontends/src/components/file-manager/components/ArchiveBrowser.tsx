@@ -4,7 +4,7 @@ import {
   Loader2, Folder, File, Download,
   ArrowLeft, Search, Archive, X
 } from 'lucide-react';
-import { client, BASE_URL, extractData } from '@/lib/api.ts';
+import { client, getBackendBaseUrl, extractData } from '@/lib/api.ts';
 import { getFileDownloadToken } from '@/lib/fileTokens.ts';
 import { Button } from '@/components/ui/Button.tsx';
 import { Badge } from '@/components/ui/Badge.tsx';
@@ -111,7 +111,7 @@ export const ArchiveBrowser = ({ archivePath, password, onClose }: Props) => {
       const token = await getFileDownloadToken(archivePath);
 
 
-      let url = `${BASE_URL}/api/v1/file/archive/extract-file?archive_path=${encodeURIComponent(archivePath)}&file_path=${encodeURIComponent(fileInArchive)}&file_download_token=${encodeURIComponent(token)}`;
+      let url = `${getBackendBaseUrl()}/api/v1/file/archive/extract-file?archive_path=${encodeURIComponent(archivePath)}&file_path=${encodeURIComponent(fileInArchive)}&file_download_token=${encodeURIComponent(token)}`;
       if (password) {
           url += `&password=${encodeURIComponent(password)}`;
       }

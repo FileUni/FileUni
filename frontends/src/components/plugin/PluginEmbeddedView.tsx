@@ -21,6 +21,7 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import { useLanguageStore } from '@/stores/language';
 import { useNavigationStore } from '@/stores/navigation';
+import { backendUrl } from "@/lib/backendConfig.ts";
 
 const CORE_PLUGIN_PARAMS = new Set(['mod', 'page', 'plugin_id', 'plugin_route']);
 
@@ -84,8 +85,8 @@ export const PluginEmbeddedView: React.FC = () => {
     applyPluginHostContextQuery(query, currentPluginHostContext());
 
     const base = suffix
-      ? `/api/v1/plugins/${encodeURIComponent(pluginId)}/ui/${suffix}`
-      : `/api/v1/plugins/${encodeURIComponent(pluginId)}/ui`;
+      ? backendUrl(`/api/v1/plugins/${encodeURIComponent(pluginId)}/ui/${suffix}`)
+      : backendUrl(`/api/v1/plugins/${encodeURIComponent(pluginId)}/ui`);
     const queryString = query.toString();
     return queryString ? `${base}?${queryString}` : base;
   }, [params, pluginId, pluginRoute]);
@@ -103,7 +104,7 @@ export const PluginEmbeddedView: React.FC = () => {
     if (tokenRef.current) {
       headers.set('Authorization', `Bearer ${tokenRef.current}`);
     }
-    fetch(`/api/v1/plugins/${encodeURIComponent(pluginId)}/ui-manifest`, { headers })
+    fetch(backendUrl(`/api/v1/plugins/${encodeURIComponent(pluginId)}/ui-manifest`), { headers })
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);

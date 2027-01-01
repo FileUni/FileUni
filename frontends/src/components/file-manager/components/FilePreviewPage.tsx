@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { client, BASE_URL, extractData } from '@/lib/api.ts';
+import { client, getBackendBaseUrl, extractData } from '@/lib/api.ts';
 import { getFileDownloadToken } from '@/lib/fileTokens.ts';
 import { useThemeStore } from '@/stores/theme';
 import { useConfigStore } from '@/stores/config.ts';
@@ -185,7 +185,7 @@ export const FilePreviewPage: React.FC<Props> = ({ path: p, onClose }) => {
       try {
         const token = await getFileDownloadToken(activePath);
         if (canceled) return;
-        const url = `${BASE_URL}/api/v1/file/thumbnail?file_download_token=${encodeURIComponent(token)}`;
+        const url = `${getBackendBaseUrl()}/api/v1/file/thumbnail?file_download_token=${encodeURIComponent(token)}`;
         const res = await fetch(url, { method: 'GET' });
         if (!res.ok) {
 
