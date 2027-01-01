@@ -8,6 +8,12 @@
 <p>Runtime values come from <code>config.yml</code>, not environment variables. Storage locations required by the VFS configuration are declared in that file.</p>
 <h2 id="backup-note">Backup note</h2>
 <p>Back up the whole runtime directory together with any external storage locations referenced by your config.</p>
+<h2 id="virtual-home-directory-and-mounts">Virtual home directory and mounts</h2>
+<p>The user root directory <code>/</code> is virtual. It does not map to a real directory and only holds mount points, for example <code>/disk</code>. Files and ordinary folders cannot be created in the root; create them inside a mount, for example <code>/disk/Notes</code>. Mounts can only be at the first level.</p>
+<p>Storage backends are configured by the administrator in the config file under <code>vfs_storage_hub.storage_backends</code>. Cloud backend addresses, accounts and passwords stay in the config; users never see or enter them. Inside a cloud backend each user gets a directory named after their username. Which backends a user group may use is set per group in <code>group_storage_backends</code>, together with the mount limit and the default quota per mount.</p>
+<p>A local directory is also a mount. Every local mount path must be inside the <code>local_mount_whitelist</code>, administrators included. Normal users may only mount the subdirectory named after their username under one of the <code>user_local_mount_bases</code> directories. Administrators may mount any whitelisted directory for any user.</p>
+<p>Quota is set per mount (0 means unlimited). Whether deletes go to the recycle bin is decided when the administrator configures the storage backend (<code>enable_recycle_bin</code>); the recycle bin is a hidden <code>.recycle_bin</code> directory inside the mount. There is no scheduled sync: manual sync between two mounts offers copy in either direction or merge keeping the newest file, and never deletes extra files on the target.</p>
+<p>Clients that create folders in the root by default, such as Nextcloud Notes creating <code>/Notes</code>, are rejected in the virtual root. Point the client at a folder inside a mount instead, for example <code>/disk/Notes</code>.</p>
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="../quickstart/">Quick Start</a></li>

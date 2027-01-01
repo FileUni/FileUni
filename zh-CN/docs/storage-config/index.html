@@ -8,6 +8,12 @@
 <p>运行参数来自 <code>config.yml</code>，不来自环境变量。VFS 配置需要的存储位置也写在这个文件里。</p>
 <h2 id="备份说明">备份说明</h2>
 <p>备份时要把整个运行目录和配置里引用的外部存储位置一起备份。</p>
+<h2 id="虚拟主目录与挂载">虚拟主目录与挂载</h2>
+<p>用户根目录 <code>/</code> 是虚拟的，不对应真实目录，只放挂载点，例如 <code>/disk</code>。根目录下不能建文件和普通文件夹，要建在挂载里面，例如 <code>/disk/Notes</code>。挂载只能在第一层。</p>
+<p>储存后端由管理员在配置文件的 <code>vfs_storage_hub.storage_backends</code> 里配置。云储存后端的地址、账号、密码都在配置里，用户看不到，也不用输入。云储存后端里每个用户一个以用户名命名的目录。哪个用户组能用哪个储存后端，在 <code>group_storage_backends</code> 里按用户组设置，同时设置挂载数量上限和每个挂载的默认配额。</p>
+<p>本地目录也是一种挂载。所有本地挂载路径必须在 <code>local_mount_whitelist</code> 白名单内，管理员也受限。普通用户只能挂 <code>user_local_mount_bases</code> 某个允许目录下以自己用户名命名的子目录。管理员可在白名单内给任何用户挂任意目录。</p>
+<p>配额按每个挂载单独设置，0 表示不限。删除进不进回收站，由管理员配置储存后端时的 <code>enable_recycle_bin</code> 决定；回收站是挂载里面的隐藏目录 <code>.recycle_bin</code>。没有定时同步，两个挂载之间手动同步：可以任一方向复制，也可以合并以最新文件为准，都不删目标多余文件。</p>
+<p>Nextcloud 笔记等客户端默认往根目录建文件夹（例如 <code>/Notes</code>），在虚拟根目录下会被拒绝。把客户端路径改到挂载里面，例如 <code>/disk/Notes</code>。</p>
 <h2 id="相关">相关</h2>
 <ul>
 <li><a href="../quickstart/">快速开始</a></li>
