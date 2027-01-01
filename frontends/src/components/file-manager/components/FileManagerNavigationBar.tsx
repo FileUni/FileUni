@@ -254,7 +254,7 @@ export const FileManagerNavigationBar = () => {
 
   return (
     <div className={cn(
-      "shrink-0 px-3 pb-2 sm:px-6",
+      "shrink-0 px-2 pb-1.5 sm:px-6 sm:pb-2",
       isDark ? "border-t border-white/5" : "border-t border-zinc-200"
     )}>
       <div className={cn(
@@ -271,7 +271,7 @@ export const FileManagerNavigationBar = () => {
           <div
             ref={layoutRowRef}
             className={cn(
-              "grid items-start gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2",
+              "grid items-center gap-1 px-1.5 py-1 sm:px-3 sm:py-2",
               showFullPath && canExpandFullPath
                 ? "grid-cols-1"
                 : "grid-cols-[minmax(0,1fr)_auto]"
@@ -491,8 +491,8 @@ export const FileManagerNavigationBar = () => {
       </div>
 
       {mountContext && (
-        <div className="mt-2 rounded-2xl border border-amber-500/15 bg-amber-500/10 px-4 py-3 text-sm">
-          <div className="flex flex-wrap items-center gap-3 text-amber-100">
+        <div className="mt-1.5 rounded-xl border border-amber-500/15 bg-amber-500/10 px-2.5 py-1.5 text-sm md:mt-2 md:rounded-2xl md:px-4 md:py-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-amber-100 md:gap-3">
             <div className="flex items-center gap-2 text-xs font-black tracking-wide">
               <Cloud size={14} />
               <span>{t('filemanager.mounts.currentMounted') || 'Remote mount active'}</span>
@@ -515,7 +515,7 @@ export const FileManagerNavigationBar = () => {
             )}
           </div>
           {currentPath === mountContext.mount_dir && (
-            <div className="mt-2 flex items-start gap-2 text-amber-50/90">
+            <div className="mt-1.5 hidden items-start gap-2 text-amber-50/90 md:flex md:mt-2">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
               <span>{t('filemanager.mounts.rootBlockedNotice')}</span>
             </div>
@@ -528,7 +528,7 @@ export const FileManagerNavigationBar = () => {
 
       {protectedStatus?.enabled && pathMatchesProtectedRoot(currentPath, protectedStatus.protected_root) && (
         <div className={cn(
-          "mt-2 rounded-2xl border border-cyan-500/15 bg-cyan-500/10 px-4 py-3 text-sm transition-all",
+          "mt-1.5 rounded-xl border border-cyan-500/15 bg-cyan-500/10 px-2.5 py-1.5 text-sm transition-all md:mt-2 md:rounded-2xl md:px-4 md:py-3",
           focusedRootPath === currentPath && "ring-2 ring-cyan-300/60 shadow-[0_0_0_1px_rgba(103,232,249,0.18)] animate-pulse"
         )}>
           <div className="flex flex-wrap items-center gap-3 text-cyan-100">
@@ -545,7 +545,7 @@ export const FileManagerNavigationBar = () => {
                 : protectedMode}
             </span>
           </div>
-          <div className="mt-2 flex items-start gap-2 text-cyan-50/90">
+          <div className="mt-1.5 hidden items-start gap-2 text-cyan-50/90 md:flex md:mt-2">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <span>
               {isProtectedPathUnavailable(protectedStatus)

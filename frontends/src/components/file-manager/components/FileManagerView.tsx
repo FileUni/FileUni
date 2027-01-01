@@ -783,10 +783,10 @@ export const FileManagerView = () => {
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
       {!isMinimal && <FileManagerTabs />}
-      <div className="flex flex-col flex-1 overflow-hidden bg-background px-4">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-background px-2 md:px-4">
         <DndContext collisionDetection={collisionDetection} sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
           <div className={cn(
-            "shrink-0 rounded-[1.25rem] border",
+            "shrink-0 rounded-xl md:rounded-[1.25rem] border",
             isDark
               ? "border-white/5 bg-white/[0.015]"
               : "border-zinc-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.05)]"
@@ -812,7 +812,7 @@ export const FileManagerView = () => {
           {fmMode === "favorites" && <FileManagerFavoriteFilter />}
           <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">
           {fmMode === 'files' && isSearchMode && searchKeyword && (
-            <div className="mx-2 mt-2 flex items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+            <div className="mx-1 mt-1.5 flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 md:mx-2 md:mt-2 md:rounded-2xl md:px-4 md:py-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-black tracking-[0.18em] text-primary">
                   <Search size={14} />

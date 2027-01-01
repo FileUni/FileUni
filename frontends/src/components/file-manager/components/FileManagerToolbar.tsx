@@ -10,7 +10,7 @@ import {
   ChevronLeft, ChevronRight, RefreshCw, Grid, List,
   Search, Share2, ChevronDown, RefreshCcw,
   Lock, Zap, Globe, Plus, Upload, FilePlus, FolderPlus as FolderPlusIcon,
-  HelpCircle, Image, Trash2, Settings, Shield
+  HelpCircle, Image, Trash2, Settings, Shield, MoreVertical
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button.tsx';
 import { RemoteMountManagerModal } from './RemoteMountManagerModal.tsx';
@@ -61,6 +61,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
   const [showNewMenu, setShowNewMenu] = useState(false);
   const [showFileManagerSettings, setShowFileManagerSettings] = useState(false);
   const [showProtectedStorage, setShowProtectedStorage] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -149,22 +150,22 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
   return (
     <>
       <div className={cn(
-        "min-h-16 shrink-0 px-3 py-2 sm:px-4 md:px-6",
+        "shrink-0 px-2 py-1.5 sm:px-4 md:px-6 md:py-2",
         embedded
           ? "border-b-0 bg-transparent"
           : isDark
             ? "border-b border-white/5 bg-white/[0.01]"
             : "border-b border-zinc-200 bg-zinc-50/85"
       )}>
-        <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 md:gap-4 xl:flex-1 xl:justify-start">
+        <div className="flex flex-row flex-nowrap items-center gap-1.5 md:gap-2 xl:justify-between">
+        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 md:gap-4 xl:flex-1 xl:justify-start">
           {fmMode === 'files' && (
             <>
               <div className="flex items-center gap-1 shrink-0">
-                <Button variant="ghost" className="p-2 h-10 w-10 rounded-xl" onClick={() => window.history.back()}>
+                <Button variant="ghost" className="p-2 h-9 w-9 md:h-10 md:w-10 rounded-xl" onClick={() => window.history.back()}>
                   <ChevronLeft size={18} />
                 </Button>
-                <Button variant="ghost" className="hidden sm:flex p-2 h-10 w-10 rounded-xl" onClick={() => window.history.forward()}>
+                <Button variant="ghost" className="hidden sm:flex p-2 h-9 w-9 md:h-10 md:w-10 rounded-xl" onClick={() => window.history.forward()}>
                   <ChevronRight size={18} />
                 </Button>
               </div>
@@ -173,12 +174,12 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
           )}
 
           {canModify && (
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:gap-2">
+            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 md:gap-2">
               <Button
                 onClick={onUpload}
                 aria-label={t('filemanager.upload')}
                 data-testid="fm-open-upload"
-                className="bg-primary hover:bg-primary/90 text-white h-10 px-3 md:px-4 rounded-xl font-bold text-sm flex items-center gap-2 shadow-lg shadow-primary/20 transition-all active:scale-95 shrink-0"
+                className="bg-primary hover:bg-primary/90 text-white h-9 md:h-10 px-2.5 md:px-3 md:px-4 rounded-xl font-bold text-sm flex items-center gap-2 shadow-lg shadow-primary/20 transition-all active:scale-95 shrink-0"
               >
                 <Upload size={16} />
                 <span className="hidden xs:inline">{t('filemanager.upload')}</span>
@@ -190,7 +191,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                   onClick={() => setShowNewMenu(!showNewMenu)}
                   aria-label={t('common.new')}
                   data-testid="fm-open-new-menu"
-                  className="bg-white/5 border border-white/5 hover:bg-white/10 h-10 px-2 md:px-3 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all shrink-0"
+                  className="bg-white/5 border border-white/5 hover:bg-white/10 h-9 md:h-10 px-2 md:px-3 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all shrink-0"
                 >
                   <Plus size={16} className="text-primary" />
                   <span className="hidden text-sm font-bold opacity-60 sm:inline whitespace-nowrap">{t('common.new')}</span>
@@ -227,7 +228,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               <Button
                 variant="ghost"
                 onClick={() => setShowMountModal(true)}
-                className="bg-white/5 border border-white/5 hover:bg-white/10 h-10 px-3 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all shrink-0"
+                className="hidden bg-white/5 border border-white/5 hover:bg-white/10 h-10 px-3 rounded-xl md:flex items-center gap-2 whitespace-nowrap transition-all shrink-0"
               >
                 <Globe size={16} className="text-primary" />
                 <span className="text-sm font-bold opacity-60 hidden md:inline">{t('filemanager.mounts.button') || 'Mounts'}</span>
@@ -245,7 +246,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
           )}
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:justify-end md:gap-3 xl:ml-auto">
+        <div className="ml-auto flex min-w-0 flex-nowrap items-center gap-1.5 sm:justify-end md:gap-3">
           {showBulkClear && (
             <Button
               variant="ghost"
@@ -261,7 +262,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             variant="ghost"
             onClick={() => setShowHelpModal(true)}
             title={t('filemanager.actions.help') || "Shortcuts Help"}
-            className="hidden sm:flex p-2 h-10 w-10 rounded-xl border border-white/5 transition-all opacity-40 hover:opacity-100 shrink-0"
+            className="hidden sm:flex p-2 h-9 w-9 md:h-10 md:w-10 rounded-xl border border-white/5 transition-all opacity-40 hover:opacity-100 shrink-0"
           >
             <HelpCircle size={18} />
           </Button>
@@ -273,7 +274,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             data-testid="fm-open-search"
             title={t('filemanager.search')}
             className={cn(
-              "p-2 h-10 w-10 rounded-xl border transition-all shrink-0",
+              "p-2 h-9 w-9 md:h-10 md:w-10 rounded-xl border transition-all shrink-0",
               isSearchMode
                 ? "border-primary/20 bg-primary/10 text-primary opacity-100"
                 : "border-white/5 opacity-40 hover:opacity-100"
@@ -289,7 +290,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               aria-label={t('filemanager.protectedStorage.title')}
               title={t('filemanager.protectedStorage.title') || 'Protected Storage'}
               className={cn(
-                "p-2 h-10 w-10 rounded-xl border transition-all shrink-0",
+                "hidden p-2 h-10 w-10 rounded-xl border transition-all shrink-0 md:flex",
                 protectedButtonTone === 'muted'
                   ? "border-white/5 opacity-40 hover:opacity-100"
                   : protectedButtonTone === 'active'
@@ -309,7 +310,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               onClick={() => setShowFileManagerSettings(true)}
               aria-label={t('filemanager.thumbnail.settingsTitle')}
               title={t('filemanager.thumbnail.settingsTitle') || 'File Management Settings'}
-              className="p-2 h-10 w-10 rounded-xl border border-white/5 transition-all opacity-40 hover:opacity-100 shrink-0"
+              className="hidden p-2 h-10 w-10 rounded-xl border border-white/5 transition-all opacity-40 hover:opacity-100 shrink-0 md:flex"
             >
               <Settings size={18} />
             </Button>
@@ -325,7 +326,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                 aria-label={t('filemanager.shares.filterPassword')}
                 title={t('filemanager.shares.filterPassword')}
                 className={cn(
-                  "p-2 h-10 w-10 rounded-lg transition-all",
+                  "p-2 h-9 w-9 md:h-10 md:w-10 rounded-lg transition-all",
                   shareFilter.hasPassword === true ? "bg-primary text-white shadow-lg" :
                   shareFilter.hasPassword === false ? "bg-red-500/20 text-red-500" : "opacity-40 hover:opacity-100"
                 )}
@@ -338,7 +339,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                 aria-label={t('filemanager.shares.filterDirect')}
                 title={t('filemanager.shares.filterDirect')}
                 className={cn(
-                  "p-2 h-10 w-10 rounded-lg transition-all",
+                  "p-2 h-9 w-9 md:h-10 md:w-10 rounded-lg transition-all",
                   shareFilter.enableDirect === true ? "bg-yellow-500 text-black shadow-lg" :
                   shareFilter.enableDirect === false ? "bg-blue-500/20 text-blue-500" : "opacity-40 hover:opacity-100"
                 )}
@@ -355,8 +356,8 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               aria-label={t('filemanager.showShareStatus')}
               title={t('filemanager.showShareStatus')}
               className={cn(
-                "p-2 h-10 w-10 rounded-xl border border-white/5 transition-all shrink-0",
-                showShareStatus ? "bg-primary/20 text-primary border-primary/20" : "bg-white/5 opacity-40 hover:opacity-100 hidden xs:flex"
+                "p-2 h-9 w-9 md:h-10 md:w-10 rounded-xl border border-white/5 transition-all shrink-0",
+                showShareStatus ? "bg-primary/20 text-primary border-primary/20" : "bg-white/5 opacity-40 hover:opacity-100 hidden md:flex"
               )}
             >
               <Share2 size={18} />
@@ -369,7 +370,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               onClick={() => setViewMode('grid')}
               aria-label={t('filemanager.gridView')}
               data-testid="fm-grid-view"
-              className={cn("p-2 h-10 w-10 rounded-lg", viewMode === 'grid' ? 'bg-primary text-white shadow-lg' : 'opacity-40 hover:opacity-100')}
+              className={cn("p-2 h-9 w-9 md:h-10 md:w-10 rounded-lg", viewMode === 'grid' ? 'bg-primary text-white shadow-lg' : 'opacity-40 hover:opacity-100')}
               title={t('filemanager.gridView')}
             >
               <Grid size={18} />
@@ -379,7 +380,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               onClick={() => setViewMode('list')}
               aria-label={t('filemanager.listView')}
               data-testid="fm-list-view"
-              className={cn("p-2 h-10 w-10 rounded-lg", viewMode === 'list' ? 'bg-primary text-white shadow-lg' : 'opacity-40 hover:opacity-100')}
+              className={cn("p-2 h-9 w-9 md:h-10 md:w-10 rounded-lg", viewMode === 'list' ? 'bg-primary text-white shadow-lg' : 'opacity-40 hover:opacity-100')}
               title={t('filemanager.listView')}
             >
               <List size={18} />
@@ -387,11 +388,11 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
           </div>
 
           {fmMode !== 'recent' && (
-            <div className="relative">
+            <div className="relative hidden md:block">
               <div className="flex items-center bg-white/5 rounded-xl border border-white/5 overflow-hidden shrink-0">
                 <Button
                   variant="ghost"
-                  className="p-2 h-10 w-10 rounded-none border-r border-white/5"
+                  className="p-2 h-9 w-9 md:h-10 md:w-10 rounded-none border-r border-white/5"
                   onClick={handleRefresh}
                   aria-label={t('filemanager.refresh')}
                   data-testid="fm-refresh"
@@ -401,7 +402,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                 </Button>
                 <Button
                   variant="ghost"
-                  className="p-1 h-10 w-10 rounded-none opacity-30 hover:opacity-100"
+                  className="p-1 h-9 w-9 md:h-10 md:w-10 rounded-none opacity-30 hover:opacity-100"
                   onClick={() => setShowRefreshMenu(!showRefreshMenu)}
                   aria-label={t('filemanager.refresh')}
                   data-testid="fm-open-refresh-menu"
@@ -468,6 +469,65 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               )}
             </div>
           )}
+
+          <div className="relative md:hidden">
+            <Button
+              variant="ghost"
+              onClick={() => setShowMoreMenu(!showMoreMenu)}
+              aria-label={t('common.menu') || 'Menu'}
+              data-testid="fm-open-more-menu"
+              className="p-2 h-9 w-9 rounded-xl border border-white/5 transition-all shrink-0"
+            >
+              <MoreVertical size={18} />
+            </Button>
+            {showMoreMenu && (
+              <>
+                <button type="button" className="fixed inset-0 z-40" onClick={() => setShowMoreMenu(false)} />
+                <div className={cn(dropdownClasses, "right-0 top-11 w-52")}>
+                  {canModify && (
+                    <button type="button" className={menuItemClasses} onClick={() => { setShowMountModal(true); setShowMoreMenu(false); }}>
+                      <Globe size={16} className="text-primary" />
+                      <span>{t('filemanager.mounts.button') || 'Mounts'}</span>
+                    </button>
+                  )}
+                  {fmMode === 'files' && (
+                    <button type="button" className={menuItemClasses} onClick={() => { setShowProtectedStorage(true); setShowMoreMenu(false); }}>
+                      <Shield size={16} className="text-primary" />
+                      <span>{t('filemanager.protectedStorage.title')}</span>
+                    </button>
+                  )}
+                  {fmMode === 'files' && (
+                    <button type="button" className={menuItemClasses} onClick={() => { toggleShareStatus(); setShowMoreMenu(false); }}>
+                      <Share2 size={16} className="text-primary" />
+                      <span>{t('filemanager.showShareStatus')}</span>
+                    </button>
+                  )}
+                  {fmMode === 'files' && (
+                    <button type="button" className={menuItemClasses} onClick={() => { setShowFileManagerSettings(true); setShowMoreMenu(false); }}>
+                      <Settings size={16} className="text-primary" />
+                      <span>{t('filemanager.thumbnail.settingsTitle')}</span>
+                    </button>
+                  )}
+                  {fmMode !== 'recent' && (
+                    <button type="button" className={menuItemClasses} onClick={() => { handleRefresh(); setShowMoreMenu(false); }}>
+                      <RefreshCw size={16} className="text-primary" />
+                      <span>{t('filemanager.refresh')}</span>
+                    </button>
+                  )}
+                  {fmMode !== 'recent' && (
+                    <button type="button" className={menuItemClasses} onClick={() => { handleForceRefresh(); setShowMoreMenu(false); }}>
+                      <RefreshCcw size={16} className="text-primary" />
+                      <span>{t('filemanager.forceRefresh')}</span>
+                    </button>
+                  )}
+                  <button type="button" className={menuItemClasses} onClick={() => { setShowHelpModal(true); setShowMoreMenu(false); }}>
+                    <HelpCircle size={16} className="text-primary" />
+                    <span>{t('filemanager.actions.help') || 'Shortcuts Help'}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
         </div>
       </div>

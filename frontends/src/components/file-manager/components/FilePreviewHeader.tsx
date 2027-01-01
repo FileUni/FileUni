@@ -68,13 +68,13 @@ export const FilePreviewHeader = ({
 
   return (
     <header className={cn(
-      "shrink-0 border-b flex flex-col gap-3 px-3 py-3 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-0 z-50 transition-all duration-300",
+      "shrink-0 border-b flex h-12 flex-row items-center justify-between gap-2 px-2 py-0 sm:h-16 sm:gap-3 sm:px-6 z-50 transition-all duration-300",
       isDark ? "bg-zinc-950 text-white border-white/5" : "bg-white text-zinc-900 border-gray-200 shadow-sm"
     )}>
       {}
-      <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-none">
         <div className={cn(
-          "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-transform hover:rotate-6",
+          "hidden w-10 h-10 rounded-2xl sm:flex items-center justify-center shrink-0 transition-transform hover:rotate-6",
           isDark ? "bg-white/5 text-primary" : "bg-primary/10 text-primary shadow-inner"
         )}>
           {icon || <FileText size={20} />}
@@ -82,7 +82,7 @@ export const FilePreviewHeader = ({
         <div className="min-w-0">
           <h3 className="font-black truncate text-sm tracking-tight">{fileName}</h3>
           <p className={cn(
-            "text-sm font-black tracking-[0.2em]",
+            "hidden text-sm font-black tracking-[0.2em] sm:block",
             isDark ? "text-white/30" : "text-gray-400"
           )}>
             {subtitle || "File Preview"}
@@ -91,15 +91,15 @@ export const FilePreviewHeader = ({
       </div>
 
       {}
-      <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2 sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-3">
+      <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3">
         {}
-        <div className="flex min-w-0 items-center gap-2 overflow-x-auto sm:flex-initial sm:overflow-visible">
+        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-2 sm:flex-initial sm:overflow-visible">
           {extra}
         </div>
 
         {extra && <div className={cn("hidden sm:block w-px h-6", isDark ? "bg-white/10" : "bg-gray-200")} />}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!hideDownload && (
             <button
               type="button"
@@ -107,7 +107,7 @@ export const FilePreviewHeader = ({
               disabled={loading}
               title={t('common.download')}
               className={cn(
-                "p-2.5 rounded-xl transition-all border",
+                "p-2 sm:p-2.5 rounded-xl transition-all border",
                 isDark
                   ? "bg-white/5 border-white/10 text-primary hover:bg-white/10 shadow-lg shadow-black/20"
                   : "bg-gray-100 border-gray-200 text-primary hover:bg-gray-200 shadow-sm"
@@ -122,7 +122,7 @@ export const FilePreviewHeader = ({
             onClick={defaultOnClose}
             title={t('common.close')}
             className={cn(
-              "p-2.5 rounded-xl transition-all border",
+              "p-2 sm:p-2.5 rounded-xl transition-all border",
               isDark
                 ? "bg-red-500/10 border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white"
                 : "bg-red-50 border-red-100 text-red-600 hover:bg-red-500 hover:text-white",

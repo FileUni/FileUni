@@ -544,13 +544,13 @@ export const DashboardLayout: React.FC<{
     <div className={cn("h-screen min-h-0 bg-background flex flex-col", isDark ? "" : "bg-gray-50")}>
       {}
       <div
-        className={cn("md:hidden fixed top-16 left-0 right-0 h-12 backdrop-blur-md border-b z-40 flex items-center px-4", isDark ? "bg-white/[0.03] border-white/5" : "bg-white border-gray-200")}
+        className={cn("md:hidden fixed top-12 left-0 right-0 h-10 backdrop-blur-md border-b z-40 flex items-center px-2", isDark ? "bg-white/[0.03] border-white/5" : "bg-white border-gray-200")}
         data-toast-top-anchor="true"
       >
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className={cn("p-2 -ml-2 rounded-lg text-primary", isDark ? "hover:bg-white/5" : "hover:bg-gray-100")}
+          className={cn("p-1.5 -ml-1 rounded-lg text-primary", isDark ? "hover:bg-white/5" : "hover:bg-gray-100")}
         >
           {isMobileMenuOpen ? <IconRenderer name="X" size={20} /> : <IconRenderer name="Menu" size={20} />}
         </button>
@@ -559,7 +559,7 @@ export const DashboardLayout: React.FC<{
         </span>
       </div>
 
-      <div className="flex-1 flex pt-16 md:pt-16 h-full overflow-hidden">
+      <div className="flex-1 flex pt-12 md:pt-16 h-full overflow-hidden">
         {}
         <aside className={cn("hidden md:flex w-64 border-r flex-col p-4 shrink-0", isDark ? "border-white/5 bg-white/[0.02]" : "border-gray-200 bg-white")}>
           {renderSidebar(false)}
@@ -591,7 +591,7 @@ export const DashboardLayout: React.FC<{
         </aside>
 
         {}
-        <main className={cn("mt-12 flex-1 md:mt-0", fullWidth ? "overflow-hidden p-0" : "overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar p-6 md:p-10")}>
+        <main className={cn("mt-10 flex-1 min-w-0 md:mt-0", fullWidth ? "overflow-hidden p-0" : "overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar p-3 md:p-10")}>
           <div className={cn("w-full animate-in fade-in slide-in-from-bottom-2 duration-500", fullWidth ? "max-w-none h-full min-h-0" : "max-w-none")}>
             {title && <h1 className="text-4xl font-black tracking-tight mb-8 hidden md:block">{title}</h1>}
             {children}

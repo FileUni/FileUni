@@ -243,7 +243,7 @@ export const XlsxLiteEditor: React.FC<Props> = ({ path, onClose }) => {
         subtitle={t('filemanager.officeLite.xlsxEditorTitle')}
         onClose={onClose}
         extra={
-          <Button type="button" variant="primary" className="h-9 px-4 rounded-xl font-bold tracking-widest text-sm" onClick={() => { void saveWorkbook('manual'); }} disabled={saving || loading}>
+          <Button type="button" variant="primary" className="h-9 px-3 sm:px-4 rounded-xl font-bold tracking-normal sm:tracking-widest text-sm" onClick={() => { void saveWorkbook('manual'); }} disabled={saving || loading}>
             {saving ? t('filemanager.officeLite.saving') : t('filemanager.officeLite.save')}
             <Save size={18} className="ml-2" />
           </Button>

@@ -87,7 +87,7 @@ export const Pagination: React.FC<PaginationProps> = ({
     return (
       <div
         className={cn(
-          'h-14 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-white/[0.01] backdrop-blur-xl shrink-0 flex items-center justify-center text-gray-600 dark:text-gray-300',
+          'h-11 md:h-14 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-white/[0.01] backdrop-blur-xl shrink-0 flex items-center justify-center text-gray-600 dark:text-gray-300',
           className,
         )}
       >
@@ -101,7 +101,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        'h-16 md:h-20 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-black/40 backdrop-blur-2xl px-4 md:px-8 flex items-center justify-between relative z-50 text-gray-700 dark:text-gray-200',
+        'h-11 md:h-20 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-black/40 backdrop-blur-2xl px-2 md:px-8 flex items-center justify-between relative z-50 text-gray-700 dark:text-gray-200',
         className,
       )}
     >

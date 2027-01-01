@@ -5,7 +5,6 @@ import { GlassModalShell } from "@fileuni/ts-shared/modal-shell";
 import { Server, Trash2, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button.tsx";
 import { Input } from "@/components/ui/Input.tsx";
-import { FormField } from "@/components/common/FormField.tsx";
 import { useAuthStore, type AuthData } from "@/stores/auth.ts";
 import { useToastStore } from "@/stores/toast";
 import { isClientScene } from "@/platform/runtime.ts";
@@ -123,7 +122,7 @@ export const BackendSwitcher: React.FC<BackendSwitcherProps> = ({ variant = "lin
             refresh();
             setOpen(true);
           }}
-          className="p-2 rounded-xl text-primary border transition-all bg-white/5 border-white/10 hover:bg-white/10"
+          className="p-1.5 md:p-2 rounded-xl text-primary border transition-all bg-white/5 border-white/10 hover:bg-white/10"
           title={t("auth.backendSettings")}
         >
           <Server size={20} />
@@ -153,8 +152,8 @@ export const BackendSwitcher: React.FC<BackendSwitcherProps> = ({ variant = "lin
           maxWidthClassName="max-w-lg"
           panelClassName=""
         >
-          <div className="space-y-5 max-h-[70dvh] overflow-y-auto pr-1" data-testid="backend-modal">
-            <FormField label={t("auth.backendAddress")}>
+          <div className="max-h-[70dvh] overflow-y-auto" data-testid="backend-modal">
+            <div className="flex items-center gap-2">
               <Input
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -162,20 +161,13 @@ export const BackendSwitcher: React.FC<BackendSwitcherProps> = ({ variant = "lin
                 data-testid="backend-address-input"
                 autoComplete="off"
                 spellCheck={false}
+                className="h-9 min-w-0 flex-1 rounded-lg px-3 text-sm"
               />
-            </FormField>
-
-            {probeText && (
-              <p className="text-sm font-bold" data-testid="backend-probe-result">
-                {probeText}
-              </p>
-            )}
-
-            <div className="flex gap-3">
               <Button
                 type="button"
                 variant="outline"
-                className="flex-1"
+                size="sm"
+                className="shrink-0 rounded-lg px-2.5"
                 disabled={probing}
                 data-testid="backend-probe"
                 onClick={() => void handleProbe()}
@@ -184,7 +176,8 @@ export const BackendSwitcher: React.FC<BackendSwitcherProps> = ({ variant = "lin
               </Button>
               <Button
                 type="button"
-                className="flex-1"
+                size="sm"
+                className="shrink-0 rounded-lg px-2.5"
                 disabled={probing}
                 data-testid="backend-save"
                 onClick={() => void handleSave()}
@@ -193,59 +186,74 @@ export const BackendSwitcher: React.FC<BackendSwitcherProps> = ({ variant = "lin
               </Button>
             </div>
 
+            {probeText && (
+              <p className="mt-1.5 text-xs font-bold" data-testid="backend-probe-result">
+                {probeText}
+              </p>
+            )}
+
             {servers.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-black opacity-50">{t("auth.backendSavedServers")}</p>
-                {servers.map((server) => (
-                  <div
-                    key={server}
-                    className={cn(
-                      "rounded-2xl border p-3",
-                      server === current ? "border-primary/40 bg-primary/5" : "border-white/10",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        data-testid="backend-server-item"
-                        className="min-w-0 flex-1 text-left"
-                        onClick={() => switchToServer(server)}
-                      >
-                        <span className="flex items-center gap-2 font-black break-all">
-                          {server === current && <Check size={16} className="shrink-0 text-primary" />}
-                          {server}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="shrink-0 rounded-xl p-2 text-red-500 hover:bg-red-500/10"
-                        title={t("auth.backendRemoveServer")}
-                        onClick={() => {
-                          removeSavedBackendServer(server);
-                          refresh();
-                        }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                    {accountsFor(server).map(([accountKey, auth]) => (
-                      <button
-                        key={accountKey}
-                        type="button"
-                        data-testid="backend-account-item"
-                        className="mt-2 flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-left"
-                        onClick={() => switchToAccount(accountKey, server)}
-                      >
-                        <span className="font-bold">{auth.user.username}</span>
-                        {accountKey === currentUserId && (
-                          <span className="text-xs font-black text-primary">
-                            {t("auth.activeAccount")}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                ))}
+              <div className="mt-3">
+                <p className="pb-1 text-xs font-black opacity-50">{t("auth.backendSavedServers")}</p>
+                <ul className="divide-y divide-white/10 border-y border-white/10">
+                  {servers.flatMap((server) => {
+                    const accounts = accountsFor(server);
+                    const rows: Array<{ key: string; accountKey?: string; username?: string }> =
+                      accounts.length > 0
+                        ? accounts.map(([accountKey, auth]) => ({
+                            key: accountKey,
+                            accountKey,
+                            username: auth.user.username,
+                          }))
+                        : [{ key: server }];
+                    return rows.map((row) => {
+                      const isCurrent = row.accountKey
+                        ? row.accountKey === currentUserId && server === current
+                        : server === current;
+                      return (
+                        <li key={row.key} className="flex items-center">
+                          <button
+                            type="button"
+                            data-testid="backend-server-item"
+                            className={cn(
+                              "flex min-w-0 flex-1 items-center gap-2 px-1 py-2 text-left text-sm hover:bg-white/5",
+                              isCurrent && "text-primary",
+                            )}
+                            onClick={() =>
+                              row.accountKey
+                                ? switchToAccount(row.accountKey, server)
+                                : switchToServer(server)
+                            }
+                          >
+                            <span className="w-4 shrink-0">
+                              {isCurrent && <Check size={14} className="text-primary" />}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate font-bold">{server}</span>
+                            {row.username && (
+                              <span className="shrink-0 text-xs opacity-60">{row.username}</span>
+                            )}
+                            {isCurrent && (
+                              <span className="shrink-0 text-xs font-black text-primary">
+                                {t("auth.activeAccount")}
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="shrink-0 p-1.5 text-red-500 opacity-60 hover:opacity-100"
+                            title={t("auth.backendRemoveServer")}
+                            onClick={() => {
+                              removeSavedBackendServer(server);
+                              refresh();
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </li>
+                      );
+                    });
+                  })}
+                </ul>
               </div>
             )}
           </div>

@@ -83,7 +83,7 @@ export const MarkdownEditorSwitcher: React.FC<Props> = (props) => {
       {props.headerExtra}
       {isCompactLayout ? (
         <label className={cn(
-          'flex h-10 min-w-0 items-center rounded-2xl border px-3 text-xs font-black tracking-[0.1em]',
+          'flex h-8 min-w-0 items-center rounded-xl border px-2 text-xs font-black',
           props.isDark ? 'border-white/10 bg-white/5 text-white/70' : 'border-zinc-200 bg-white/85 text-zinc-600',
         )}>
           <select

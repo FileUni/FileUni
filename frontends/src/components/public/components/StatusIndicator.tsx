@@ -461,7 +461,7 @@ export const StatusIndicator = ({ isDark }: { isDark: boolean }) => {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "p-2 rounded-xl transition-all relative flex items-center justify-center border",
+          "p-1.5 md:p-2 rounded-xl transition-all relative flex items-center justify-center border",
           isDark
             ? "bg-white/5 border-white/10 hover:bg-white/10 text-primary"
             : "bg-gray-100 border-gray-200 hover:bg-gray-200 text-primary",
@@ -553,7 +553,7 @@ export const StatusIndicator = ({ isDark }: { isDark: boolean }) => {
             </BellPanelContent>
           </div>
 
-          <div className="fixed inset-x-0 top-16 z-[130] overflow-hidden px-2 pt-2 md:hidden">
+          <div className="fixed inset-x-0 top-12 z-[130] overflow-hidden px-2 pt-2 md:hidden">
             <button
               type="button"
               aria-label={t('common.close', { defaultValue: 'Close' })}

@@ -168,7 +168,7 @@ export const Navbar = () => {
   return (
     <>
       <nav className={cn(
-        "fixed top-0 left-0 right-0 h-16 border-b backdrop-blur-md z-[100] flex items-center justify-between px-4 md:px-8",
+        "fixed top-0 left-0 right-0 h-12 md:h-16 border-b backdrop-blur-md z-[100] flex items-center justify-between px-2 md:px-8",
         isDark ? "border-white/5 bg-zinc-950/80" : "border-gray-200 bg-white/80"
       )} data-toast-top-anchor="true">
         {}
@@ -179,7 +179,7 @@ export const Navbar = () => {
             alt={t('common.logoAlt')}
             width={36}
             height={36}
-            className="shadow-lg rounded-xl"
+            className="shadow-lg rounded-xl w-7 h-7 md:w-9 md:h-9"
           />
           <span className={cn("font-black text-lg tracking-tight hidden sm:block", isDark ? "text-white" : "text-gray-900")}>
             {capabilities?.branding?.logo_name || t('common.brandName')}
@@ -187,7 +187,7 @@ export const Navbar = () => {
         </a>
 
         {}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 md:gap-3">
           {isLoggedIn && (
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5">
               <div className="w-6 h-6 rounded-lg bg-primary/20 text-primary flex items-center justify-center font-black text-sm">
@@ -201,14 +201,14 @@ export const Navbar = () => {
 
           {}
           <BackendSwitcher variant="nav" />
-          <LanguageMenuButton />
+          <span className="md:hidden [&_button>span]:hidden"><LanguageMenuButton compact /></span><span className="hidden md:block"><LanguageMenuButton /></span>
           <ThemeToggleButton />
 
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             className={cn(
-              "p-2 rounded-xl text-primary border transition-all",
+              "p-1.5 md:p-2 rounded-xl text-primary border transition-all",
               isDark ? "bg-white/5 border-white/10 hover:bg-white/10" : "bg-gray-100 border-gray-200 hover:bg-gray-200"
             )}
           >

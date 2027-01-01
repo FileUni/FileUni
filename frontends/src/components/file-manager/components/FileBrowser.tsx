@@ -146,7 +146,7 @@ export const FileBrowser = ({ onContextMenu, onBlankContextMenu, onAction, dragD
   return (
       <div
         ref={containerRef}
-        className="relative flex-1 flex flex-col overflow-y-auto custom-scrollbar px-2 md:px-4 pb-4"
+        className="relative flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar px-1.5 md:px-4 pb-2 md:pb-4"
         role="listbox"
         aria-label="File list"
         data-testid="file-list"
@@ -169,8 +169,8 @@ export const FileBrowser = ({ onContextMenu, onBlankContextMenu, onAction, dragD
         )}
         {viewMode === 'grid' ? (
           <div data-marquee-surface="true" className={cn(
-            "grid gap-3 md:gap-4 py-4 transition-all duration-500",
-            "grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8"
+            "grid gap-2 md:gap-4 py-2 md:py-4 transition-all duration-500",
+            "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8"
           )}>
             {files.map((file) => (
               <FileItem

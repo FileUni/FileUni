@@ -88,21 +88,21 @@ export const SortMenu = ({ className }: SortMenuProps) => {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3 py-2 transition-colors",
+          "flex h-9 md:h-10 shrink-0 items-center gap-1 md:gap-2 rounded-xl border px-2 md:px-3 py-2 transition-colors",
           isOpen
             ? "border-primary/20 bg-primary/10 text-primary"
             : "border-border bg-background/70 text-foreground/60 hover:bg-accent hover:text-accent-foreground"
         )}
       >
         <ArrowUpDown size={18} />
-        <span className="whitespace-nowrap text-sm font-black tracking-wider">
+        <span className="hidden whitespace-nowrap text-sm font-black tracking-wider sm:inline">
           {currentLabel}
         </span>
-        <ChevronDown size={18} className={cn("transition-transform", isOpen && "rotate-180")} />
+        <ChevronDown size={18} className={cn("hidden transition-transform sm:block", isOpen && "rotate-180")} />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-12 z-50 w-48 overflow-hidden rounded-2xl border border-border bg-popover py-1 text-popover-foreground shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute right-0 top-11 md:top-12 z-50 w-48 overflow-hidden rounded-2xl border border-border bg-popover py-1 text-popover-foreground shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
           {sortOptions.map((option) => (
             <button
               key={option.field}

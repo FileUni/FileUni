@@ -349,7 +349,7 @@ export const DocxLiteEditor: React.FC<Props> = ({ path, onClose }) => {
           subtitle={t('filemanager.officeLite.docxEditorTitle')}
           onClose={onClose}
           extra={
-          <Button variant="primary" className="h-9 px-4 rounded-xl font-bold tracking-widest text-sm" onClick={() => { void saveDocx('manual'); }} disabled={saving || loading}>
+          <Button variant="primary" className="h-9 px-3 sm:px-4 rounded-xl font-bold tracking-normal sm:tracking-widest text-sm" onClick={() => { void saveDocx('manual'); }} disabled={saving || loading}>
               {saving ? t('filemanager.officeLite.saving') : t('filemanager.officeLite.save')}
               <Save size={18} className="ml-2" />
             </Button>
@@ -365,8 +365,8 @@ export const DocxLiteEditor: React.FC<Props> = ({ path, onClose }) => {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2">
-        <div className={cn("min-h-0 overflow-auto border-r", isDark ? "border-white/5" : "border-gray-200")}>
+      <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-2">
+        <div className={cn("max-h-[36dvh] shrink-0 min-h-0 overflow-auto border-b lg:max-h-none lg:border-b-0 lg:border-r", isDark ? "border-white/5" : "border-gray-200")}>
           {loading && (
             <div className="h-full flex items-center justify-center">
               <Loader2 className="animate-spin" size={28} />
@@ -378,10 +378,10 @@ export const DocxLiteEditor: React.FC<Props> = ({ path, onClose }) => {
               <div>{error}</div>
             </div>
           )}
-          {!loading && !error && <div ref={previewRef} className="docx-preview p-6" />}
+          {!loading && !error && <div ref={previewRef} className="docx-preview p-2 sm:p-6" />}
         </div>
-        <div className="min-h-0 flex flex-col">
-          <div className={cn("px-4 py-3 text-sm font-bold tracking-[0.2em] border-b", isDark ? "border-white/10 text-white/60" : "border-gray-200 text-gray-500")}>
+        <div className="min-h-0 flex-1 flex flex-col">
+          <div className={cn("px-3 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm font-bold tracking-normal sm:tracking-[0.2em] border-b", isDark ? "border-white/10 text-white/60" : "border-gray-200 text-gray-500")}>
             {t('filemanager.officeLite.docxHint')}
           </div>
           <textarea
@@ -399,6 +399,10 @@ export const DocxLiteEditor: React.FC<Props> = ({ path, onClose }) => {
           />
         </div>
       </div>
+      <style>{`
+        .docx-preview .docx-wrapper { background: transparent; padding: 0; }
+        .docx-preview section.docx { width: 100% !important; min-height: auto !important; padding: 16px !important; margin-bottom: 8px; box-shadow: none; }
+      `}</style>
     </div>
   );
 };

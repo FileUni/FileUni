@@ -372,12 +372,12 @@ export const CodeMirrorMarkdownEditor: React.FC<Props> = ({
         hideDownload={hideDownload}
         closeButtonClassName={closeButtonClassName}
         extra={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {headerExtra}
 
             {!loading && (
               <div className={cn(
-                'flex items-center p-1 rounded-2xl border overflow-x-auto',
+                'flex items-center p-0.5 sm:p-1 rounded-xl sm:rounded-2xl border overflow-x-auto',
                 isDark ? 'bg-white/5 border-white/10' : 'bg-zinc-100 border-zinc-200',
               )}>
                 <button
@@ -387,7 +387,7 @@ export const CodeMirrorMarkdownEditor: React.FC<Props> = ({
                     setLayoutMode('preview');
                   }}
                   className={cn(
-                    'px-3 h-9 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0',
+                    'px-2 h-8 sm:px-3 sm:h-9 rounded-lg sm:rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0',
                     !isEditing && activeLayout === 'preview'
                       ? (isDark ? 'bg-white/10 text-white' : 'bg-white text-zinc-900 shadow')
                       : 'opacity-50 hover:opacity-100',
@@ -403,7 +403,7 @@ export const CodeMirrorMarkdownEditor: React.FC<Props> = ({
                     setLayoutMode('edit');
                   }}
                   className={cn(
-                    'px-3 h-9 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0',
+                    'px-2 h-8 sm:px-3 sm:h-9 rounded-lg sm:rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0',
                     isEditing && activeLayout === 'edit'
                       ? 'bg-amber-500 text-zinc-950 shadow'
                       : 'opacity-50 hover:opacity-100',
@@ -420,7 +420,7 @@ export const CodeMirrorMarkdownEditor: React.FC<Props> = ({
                       setLayoutMode('split');
                     }}
                     className={cn(
-                      'px-3 h-9 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0',
+                      'px-2 h-8 sm:px-3 sm:h-9 rounded-lg sm:rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 shrink-0',
                       activeLayout === 'split'
                         ? (isDark ? 'bg-white/10 text-white' : 'bg-white text-zinc-900 shadow')
                         : 'opacity-50 hover:opacity-100',
@@ -436,8 +436,8 @@ export const CodeMirrorMarkdownEditor: React.FC<Props> = ({
               <Button
                 variant="primary"
                 className={cn(
-                  'h-10 rounded-xl text-sm font-black shrink-0',
-                  isCompactLayout ? 'w-10 px-0 justify-center' : 'px-6',
+                  'h-9 sm:h-10 rounded-xl text-sm font-black shrink-0',
+                  isCompactLayout ? 'w-9 px-0 justify-center' : 'px-6',
                 )}
                 onClick={() => { void saveContent('manual'); }}
                 disabled={saving || loading}
@@ -453,17 +453,17 @@ export const CodeMirrorMarkdownEditor: React.FC<Props> = ({
 
       {contentMode === 'markdown' && (
         <div className={cn(
-          'shrink-0 border-b px-3 py-2',
+          'shrink-0 border-b px-2 py-1.5 sm:px-3 sm:py-2',
           isDark ? 'border-white/10 bg-white/5' : 'border-zinc-200 bg-[#fcfbf7]',
         )}>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar sm:gap-2 sm:pb-1">
             {toolbarButtons.map((item) => (
               <button
                 key={item.label}
                 type="button"
                 onClick={item.action}
                 className={cn(
-                  'shrink-0 rounded-xl border px-2.5 py-2 text-[11px] sm:text-xs font-black transition-all',
+                  'shrink-0 rounded-lg border px-2 py-1.5 text-[11px] sm:rounded-xl sm:px-2.5 sm:py-2 sm:text-xs font-black transition-all',
                   isDark ? 'border-white/10 bg-white/5 hover:bg-white/10' : 'border-zinc-200 bg-white hover:bg-zinc-50',
                 )}
               >

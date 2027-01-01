@@ -502,9 +502,10 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
         throw new Error(t('filemanager.errors.loadFailed') || 'Load failed');
       }
 
+      const playbackUrl = playback.url.startsWith('/') ? `${getBackendBaseUrl()}${playback.url}` : playback.url;
       const resolvedSource = playback.mode === 'direct'
-        ? await resolveSeekableMediaSource(playback.url)
-        : { url: playback.url };
+        ? await resolveSeekableMediaSource(playbackUrl)
+        : { url: playbackUrl };
       if (!mounted) {
         resolvedSource.cleanup?.();
         return;
@@ -877,15 +878,15 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
         extra={
           <div className="flex items-center gap-2">
             {headerExtra}
-            <Button variant="ghost" size="sm" className="rounded-full h-10 w-10 p-0" onClick={() => setShowSubtitlePanel(!showSubtitlePanel)} title={t('filemanager.player.subtitle')}><Subtitles size={18} /></Button>
-            <Button variant="ghost" size="sm" className={cn('rounded-full h-10 px-3', isPipActive && 'bg-primary/10 text-primary')} onClick={() => { void togglePictureInPicture(); }} title="PiP">PiP</Button>
-            <Button variant="ghost" size="sm" className="rounded-full h-10 w-10 p-0" onClick={() => playerContainerRef.current?.requestFullscreen()} title={t('filemanager.player.fullscreen')}><Maximize2 size={18} /></Button>
+            <Button variant="ghost" size="sm" className="rounded-full h-9 w-9 sm:h-10 sm:w-10 p-0" onClick={() => setShowSubtitlePanel(!showSubtitlePanel)} title={t('filemanager.player.subtitle')}><Subtitles size={18} /></Button>
+            <Button variant="ghost" size="sm" className={cn('rounded-full h-9 sm:h-10 px-2.5 sm:px-3', isPipActive && 'bg-primary/10 text-primary')} onClick={() => { void togglePictureInPicture(); }} title="PiP">PiP</Button>
+            <Button variant="ghost" size="sm" className="rounded-full h-9 w-9 sm:h-10 sm:w-10 p-0" onClick={() => playerContainerRef.current?.requestFullscreen()} title={t('filemanager.player.fullscreen')}><Maximize2 size={18} /></Button>
           </div>
         }
       />
 
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
-        <div ref={playerContainerRef} className="flex-1 relative bg-black group min-h-[14rem] lg:min-h-0">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        <div ref={playerContainerRef} className="flex-1 relative bg-black group min-h-0">
           {playbackPreparing && (
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/55 text-white backdrop-blur-sm">
               <Loader2 className="animate-spin" size={32} />
@@ -901,7 +902,7 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
 
           {!playbackPreparing && !playbackError && !isPlaying && (
             <button type="button" onClick={togglePlay} className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[2px] z-10">
-              <div className="w-20 h-20 rounded-full bg-primary/20 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-2xl"><Play size={32} className="text-white fill-white ml-1" /></div>
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-primary/20 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-2xl"><Play size={32} className="text-white fill-white ml-1" /></div>
             </button>
           )}
 
@@ -932,43 +933,43 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
             </div>
           )}
 
-          <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 bg-gradient-to-t from-black/90 to-transparent opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity z-20">
-            <div className="relative mb-4 h-3 overflow-hidden rounded-full bg-white/20">
+          <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-6 bg-gradient-to-t from-black/90 to-transparent opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity z-20">
+            <div className="relative mb-2 sm:mb-4 h-2.5 sm:h-3 overflow-hidden rounded-full bg-white/20">
               <div className="absolute inset-y-0 left-0 rounded-full bg-white/25" style={{ width: `${playedPercent}%` }} />
               <div className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${playedPercent}%` }} />
               <input type="range" min={0} max={duration || 0} step={0.1} value={duration > 0 ? currentTime : 0} onChange={(event) => seekTo(Number(event.target.value))} className="music-range absolute inset-0 h-full w-full cursor-pointer" aria-label={t('filemanager.player.play')} />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-4 text-white">
-              <div className="flex items-center gap-3 sm:gap-4">
+            <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-4 text-white">
+              <div className="flex items-center gap-2.5 sm:gap-4">
                 <button type="button" onClick={playPrev} className="hover:text-primary" title={t('filemanager.player.previous')}><SkipBack size={20} /></button>
                 <button type="button" onClick={togglePlay} title={isPlaying ? t('filemanager.player.pause') : t('filemanager.player.play')}>{isPlaying ? <Pause size={24} /> : <Play size={24} className="fill-white" />}</button>
                 <button type="button" onClick={playNext} className="hover:text-primary" title={t('filemanager.player.next')}><SkipForward size={20} /></button>
-                <span className="text-sm font-mono opacity-70">{formatTime(currentTime)} / {formatTime(duration)}</span>
+                <span className="text-xs sm:text-sm font-mono opacity-70 whitespace-nowrap">{formatTime(currentTime)} / {formatTime(duration)}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-3 rounded-full bg-white/10 px-3 py-1.5">
+              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-3">
+                <div className="hidden items-center gap-3 rounded-full bg-white/10 px-3 py-1.5 sm:flex">
                   <button type="button" onClick={toggleMute} title={t('filemanager.audio.volume')}>
                     {volume <= 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
                   </button>
                   <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(event) => changeVolume(Number(event.target.value))} className="music-range h-2.5 w-24 cursor-pointer" aria-label={t('filemanager.audio.volume')} />
                 </div>
-                <label className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-black">
-                  <span>{t('filemanager.audio.speed')}</span>
+                <label className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-1 text-xs sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm font-black">
+                  <span className="hidden sm:inline">{t('filemanager.audio.speed')}</span>
                   <select value={playbackRate} onChange={(event) => changePlaybackRate(Number(event.target.value))} className="bg-transparent text-white outline-none">
                     {PLAYBACK_SPEEDS.map((speed) => (
                       <option key={speed} value={speed} className="text-slate-900">{speed}x</option>
                     ))}
                   </select>
                 </label>
-                <button type="button" onClick={() => setPlayMode(PLAY_MODE_CONFIG[playMode].next)} className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full text-sm font-black">
-                  <PlayModeIcon size={18} /> {getPlayModeLabel(t, playMode)}
+                <button type="button" onClick={() => setPlayMode(PLAY_MODE_CONFIG[playMode].next)} className="flex items-center gap-1 bg-white/10 px-2 py-1 rounded-full text-xs sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm font-black">
+                  <PlayModeIcon size={18} /> <span className="hidden sm:inline">{getPlayModeLabel(t, playMode)}</span>
                 </button>
               </div>
             </div>
           </div>
 
           {showSubtitlePanel && (
-            <div className="absolute top-20 right-6 w-72 bg-zinc-900/95 border border-white/10 rounded-2xl shadow-2xl p-2 z-30">
+            <div className="absolute top-14 right-2 w-[calc(100vw-1rem)] max-w-72 sm:top-20 sm:right-6 bg-zinc-900/95 border border-white/10 rounded-2xl shadow-2xl p-2 z-30">
               <div className="px-2 pt-2 pb-1">
                 <p className="text-xs font-black tracking-[0.24em] text-white/40">{t('filemanager.player.subtitle')}</p>
               </div>
@@ -1043,17 +1044,17 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
           )}
         </div>
 
-        <div className="w-full shrink-0 border-t border-border bg-accent/5 lg:w-80 lg:border-l lg:border-t-0 flex flex-col">
-          <div className="grid grid-cols-2 gap-2 p-3 border-b border-border">
-            <button type="button" onClick={() => setSidebarTab('playlist')} className={cn('h-10 rounded-xl text-sm font-black tracking-[0.22em] transition-all', sidebarTab === 'playlist' ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground')}>
+        <div className="w-full max-h-[30dvh] shrink-0 border-t border-border bg-accent/5 lg:max-h-none lg:w-80 lg:border-l lg:border-t-0 flex flex-col">
+          <div className="grid grid-cols-2 gap-1.5 p-2 border-b border-border lg:gap-2 lg:p-3">
+            <button type="button" onClick={() => setSidebarTab('playlist')} className={cn('h-8 lg:h-10 rounded-lg lg:rounded-xl text-xs lg:text-sm font-black tracking-normal lg:tracking-[0.22em] transition-all', sidebarTab === 'playlist' ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground')}>
               {t('filemanager.player.playlist')}
             </button>
-            <button type="button" onClick={() => setSidebarTab('recent')} className={cn('h-10 rounded-xl text-sm font-black tracking-[0.22em] transition-all', sidebarTab === 'recent' ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground')}>
+            <button type="button" onClick={() => setSidebarTab('recent')} className={cn('h-8 lg:h-10 rounded-lg lg:rounded-xl text-xs lg:text-sm font-black tracking-normal lg:tracking-[0.22em] transition-all', sidebarTab === 'recent' ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground')}>
               {t('filemanager.player.recentlyPlayed')}
             </button>
           </div>
 
-          <div className="p-4 border-b border-border flex items-center justify-between gap-3">
+          <div className="hidden p-4 border-b border-border lg:flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-black tracking-widest text-muted-foreground">{sidebarTab === 'playlist' ? t('filemanager.player.playlist') : t('filemanager.player.recentlyPlayed')}</h3>
               <p className="text-xs text-muted-foreground mt-1">{sidebarTab === 'playlist' ? `${currentIndex + 1} / ${playlist.length}` : filteredRecentRecords.length > 0 ? t('filemanager.player.queue', { count: filteredRecentRecords.length }) : t('filemanager.player.historyEmpty')}</p>
@@ -1067,9 +1068,9 @@ export const VideoPlayer = ({ playlist, initialIndex = 0, headerExtra, onClose }
             ) : null}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-0">
+          <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar min-h-0 lg:p-3 lg:space-y-2">
             {sidebarTab === 'playlist' ? playlist.map((file, index) => (
-              <button type="button" key={file.path} onClick={() => setCurrentIndex(index)} className={cn('w-full flex items-center gap-3 p-3 rounded-xl transition-all border', index === currentIndex ? 'bg-primary/10 border-primary/20' : 'hover:bg-accent border-transparent')}>
+              <button type="button" key={file.path} onClick={() => setCurrentIndex(index)} className={cn('w-full flex items-center gap-2.5 p-2 rounded-lg transition-all border lg:gap-3 lg:p-3 lg:rounded-xl', index === currentIndex ? 'bg-primary/10 border-primary/20' : 'hover:bg-accent border-transparent')}>
                 <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm font-black', index === currentIndex ? 'bg-primary text-primary-foreground' : 'bg-accent text-muted-foreground')}>{index + 1}</div>
                 <div className="flex-1 min-w-0 text-left">
                   <p className={cn('text-sm font-bold truncate', index === currentIndex ? 'text-primary' : 'text-muted-foreground')}>{file.name}</p>

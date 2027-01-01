@@ -238,14 +238,14 @@ export const FileItem = ({ file, onContextMenu, onAction, dragDisabled = false }
         data-select-id={selectId}
         tabIndex={0}
         className={cn(
-          "flex flex-col items-center p-3 rounded-3xl min-h-[140px] justify-start text-center",
+          "flex flex-col items-center p-2 md:p-3 rounded-2xl md:rounded-3xl min-h-[104px] md:min-h-[140px] justify-start text-center",
           commonClasses,
           !selected && !isOver && "bg-white/[0.03] hover:border-white/10 hover:bg-white/[0.05]"
         )}
       >
         <StatusIcons file={file} mode="grid" className="absolute top-2 right-2 z-10" onAction={onAction} shareLabel={t('filemanager.actions.share')} />
 
-        <div className="mb-3 mt-2 transform group-hover:scale-110 transition-transform duration-300">
+        <div className="mb-1.5 mt-1 md:mb-3 md:mt-2 transform group-hover:scale-110 transition-transform duration-300">
           {file.is_dir ? (
             <FileIcon name={displayName || file.name} isDir={file.is_dir} size={48} />
           ) : (
@@ -270,7 +270,7 @@ export const FileItem = ({ file, onContextMenu, onAction, dragDisabled = false }
               {secondaryInfo}
             </span>
           )}
-          <div className="mt-auto pt-2 opacity-30 text-sm font-mono">
+          <div className="mt-auto pt-1 md:pt-2 opacity-30 text-xs md:text-sm font-mono">
             {file.is_dir ? '-' : (file.size / 1024 / 1024).toFixed(1) + ' MB'}
           </div>
         </div>
@@ -304,9 +304,9 @@ export const FileItem = ({ file, onContextMenu, onAction, dragDisabled = false }
         {...attributes}
         {...listeners}
         data-file-content="true"
-        className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3"
+        className="flex items-center gap-2 md:gap-4 px-2 md:px-4 py-2 md:py-3"
       >
-        <div className="shrink-0 flex items-center gap-3 min-w-[72px] justify-end">
+        <div className="shrink-0 flex items-center gap-2 md:gap-3 md:min-w-[72px] justify-end">
           <StatusIcons file={file} mode="list" onAction={onAction} shareLabel={t('filemanager.actions.share')} />
           {file.is_dir ? (
             <FileIcon name={displayName || file.name} isDir={file.is_dir} size={24} />
@@ -333,7 +333,7 @@ export const FileItem = ({ file, onContextMenu, onAction, dragDisabled = false }
           </div>
         </div>
 
-        <div className="w-20 md:w-24 flex flex-col items-end shrink-0">
+        <div className="w-16 md:w-24 flex flex-col items-end shrink-0">
           <div className="text-sm font-mono opacity-60">
             {file.is_dir ? '-' : (file.size / 1024 / 1024).toFixed(2) + ' MB'}
           </div>

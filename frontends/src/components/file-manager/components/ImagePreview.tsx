@@ -103,10 +103,10 @@ export const ImagePreview = ({ playlist, initialIndex, isDark, headerExtra, onCl
             {headerExtra}
             {playlist.length > 1 && (
               <div className="flex items-center mr-2 border-r border-border pr-2 gap-1">
-                <Button variant="ghost" className="h-10 w-10 rounded-xl bg-accent/30 hover:bg-accent" onClick={() => handleNavigate(currentIndex - 1)} disabled={currentIndex <= 0}>
+                <Button variant="ghost" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-accent/30 hover:bg-accent" onClick={() => handleNavigate(currentIndex - 1)} disabled={currentIndex <= 0}>
                     <ChevronLeft size={16} />
                 </Button>
-                <Button variant="ghost" className="h-10 w-10 rounded-xl bg-accent/30 hover:bg-accent" onClick={() => handleNavigate(currentIndex + 1)} disabled={currentIndex >= playlist.length - 1}>
+                <Button variant="ghost" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-accent/30 hover:bg-accent" onClick={() => handleNavigate(currentIndex + 1)} disabled={currentIndex >= playlist.length - 1}>
                     <ChevronRight size={16} />
                 </Button>
               </div>
@@ -118,7 +118,7 @@ export const ImagePreview = ({ playlist, initialIndex, isDark, headerExtra, onCl
       <div className="flex-1 flex overflow-hidden relative">
         {}
         {playlist.length > 1 && showList && (
-          <div className="w-64 border-r border-border bg-accent/5 flex flex-col shrink-0 z-40 animate-in slide-in-from-left duration-300">
+          <div className="absolute inset-y-0 left-0 w-56 max-w-[75vw] sm:static sm:w-64 border-r border-border bg-accent/5 flex flex-col shrink-0 z-40 animate-in slide-in-from-left duration-300">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <span className="text-sm font-black tracking-widest text-muted-foreground/40">{t('filemanager.previewModal.playlist')}</span>
               <Layers size={18} className="text-primary opacity-40" />
@@ -149,21 +149,21 @@ export const ImagePreview = ({ playlist, initialIndex, isDark, headerExtra, onCl
         {}
         <div className="flex-1 relative flex flex-col group min-w-0 bg-checkerboard">
           {}
-          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-background/80 backdrop-blur-2xl px-4 py-2 rounded-2xl border border-border shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setShowList(!showList)}><List size={18} className={showList ? "text-primary" : ""} /></Button>
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-background/80 backdrop-blur-2xl px-2 py-1.5 rounded-2xl border border-border shadow-2xl opacity-100 sm:bottom-auto sm:top-6 sm:gap-1.5 sm:px-4 sm:py-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-xl" onClick={() => setShowList(!showList)}><List size={18} className={showList ? "text-primary" : ""} /></Button>
             <div className="w-px h-4 bg-border mx-1" />
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, scale: t.scale + 0.2 }))}><ZoomIn size={18} /></Button>
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, scale: Math.max(0.1, t.scale - 0.2) }))}><ZoomOut size={18} /></Button>
+            <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, scale: t.scale + 0.2 }))}><ZoomIn size={18} /></Button>
+            <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, scale: Math.max(0.1, t.scale - 0.2) }))}><ZoomOut size={18} /></Button>
             <div className="w-px h-4 bg-border mx-1" />
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, rotate: t.rotate + 90 }))}><RotateCw size={18} /></Button>
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, flipH: !t.flipH }))}><FlipHorizontal size={18} /></Button>
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setTransform({ scale: 1, rotate: 0, flipH: false })}><RotateCcw size={18} /></Button>
+            <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, rotate: t.rotate + 90 }))}><RotateCw size={18} /></Button>
+            <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-xl" onClick={() => setTransform(t => ({ ...t, flipH: !t.flipH }))}><FlipHorizontal size={18} /></Button>
+            <Button variant="ghost" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-xl" onClick={() => setTransform({ scale: 1, rotate: 0, flipH: false })}><RotateCcw size={18} /></Button>
             <div className="w-px h-4 bg-border mx-1" />
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl text-primary" onClick={() => imgRef.current?.requestFullscreen()}><Maximize2 size={18} /></Button>
           </div>
 
           {}
-          <div className="flex-1 flex items-center justify-center overflow-hidden relative p-4 select-none">
+          <div className="flex-1 flex items-center justify-center overflow-hidden relative p-1 sm:p-4 select-none">
             {}
             {playlist.length > 1 && currentIndex > 0 && (
               <button
@@ -196,7 +196,7 @@ export const ImagePreview = ({ playlist, initialIndex, isDark, headerExtra, onCl
                 ref={imgRef}
                 src={imgSrc}
                 alt={activeFile.name}
-                className="max-w-[95%] max-h-[95%] shadow-2xl object-contain"
+                className="max-w-full max-h-full sm:max-w-[95%] sm:max-h-[95%] shadow-2xl object-contain"
                 style={{
                   transform: `scale(${transform.scale}) rotate(${transform.rotate}deg) scaleX(${transform.flipH ? -1 : 1})`,
                 }}

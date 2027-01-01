@@ -165,7 +165,7 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
           <div className="flex items-center gap-2">
             {headerExtra}
             {pdfUrl && (
-              <div className="flex items-center bg-accent/20 p-1 rounded-xl mx-2">
+              <div className="flex items-center bg-accent/20 p-0.5 rounded-xl sm:mx-2 sm:p-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -175,7 +175,7 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
                 >
                   <ChevronLeft size={16} />
                 </Button>
-                <span className="px-3 text-sm font-black font-mono">
+                <span className="px-1.5 text-xs sm:px-3 sm:text-sm font-black font-mono whitespace-nowrap">
                   {pageNumber} / {numPages}
                 </span>
                 <Button
@@ -189,7 +189,7 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
                 >
                   <ChevronRight size={16} />
                 </Button>
-                <div className="w-px h-4 bg-border mx-2" />
+                <div className="hidden w-px h-4 bg-border mx-2 sm:block" />
                 <Button
                   variant="ghost"
                   size="sm"
@@ -198,7 +198,7 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
                 >
                   <ZoomOut size={16} />
                 </Button>
-                <span className="px-2 text-sm font-mono opacity-50">
+                <span className="px-1 text-xs sm:px-2 sm:text-sm font-mono opacity-50">
                   {Math.round(scale * 100)}%
                 </span>
                 <Button
@@ -216,7 +216,7 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
       />
 
       <main
-        className="flex-1 bg-zinc-900 overflow-auto flex justify-center p-4 sm:p-8 custom-scrollbar"
+        className="flex-1 min-h-0 bg-zinc-900 overflow-auto p-2 sm:p-8 custom-scrollbar"
         ref={containerRef}
       >
         {fallbackPreviewUrl ? (
@@ -232,7 +232,7 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
             </p>
           </div>
         ) : pdfUrl ? (
-          <div className="shadow-2xl h-fit">
+          <div className="shadow-2xl h-fit w-fit mx-auto">
             <Document
               file={documentFile}
               onLoadSuccess={onDocumentLoadSuccess}
@@ -266,10 +266,9 @@ export const PdfPreview = ({ path, isDark, headerExtra, onClose }: Props) => {
             >
               <Page
                 pageNumber={pageNumber}
-                scale={scale}
                 width={
                   containerWidth
-                    ? Math.min(containerWidth - 64, 1200)
+                    ? Math.min(containerWidth - 16, 1200) * scale
                     : undefined
                 }
                 renderTextLayer={true}

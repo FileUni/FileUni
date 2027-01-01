@@ -76,7 +76,7 @@ const SortableTab = ({ tab, isActive, onRemove, onActivate, onContextMenu }: Sor
       <div className={cn("relative z-10 transition-colors", isActive ? "text-primary" : "text-muted-foreground group-hover:text-primary")}>
         {tab.path === "/" || !tab.path.includes(".") ? <Folder size={18} /> : <FileIconLucide size={18} />}
       </div>
-      <span className={cn("relative z-10 text-sm font-black tracking-widest truncate flex-1 pointer-events-none", isActive ? "text-foreground" : "text-inherit")}>{tab.title}</span>
+      <span className={cn("relative z-10 text-xs md:text-sm font-black tracking-normal md:tracking-widest truncate flex-1 pointer-events-none", isActive ? "text-foreground" : "text-inherit")}>{tab.title}</span>
       <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(tab.id); }} className={cn("relative z-10 p-1 rounded-md transition-all shrink-0 hover:bg-destructive/10 hover:text-destructive", isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
         <X size={10} />
       </button>
@@ -140,7 +140,7 @@ export const FileManagerTabs = () => {
   );
 
   return (
-    <div className="relative h-11 flex items-center shrink-0 overflow-hidden bg-muted/10 px-2 transition-colors border-b border-border/30">
+    <div className="relative h-9 md:h-11 flex items-center shrink-0 overflow-hidden bg-muted/10 px-2 transition-colors border-b border-border/30">
       {showScrollLeft && (
         <div className="absolute left-0 inset-y-0 w-12 bg-gradient-to-r from-background to-transparent z-30 flex items-center justify-start pl-1 pointer-events-none">
           <button type="button" onClick={() => handleScroll("left")} className="pointer-events-auto w-8 h-8 rounded-full bg-background shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-primary transition-all">

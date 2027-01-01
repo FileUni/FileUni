@@ -228,7 +228,7 @@ export const PptxLitePreview: React.FC<Props> = ({ path, onClose }) => {
             <div>{error}</div>
           </div>
         )}
-        {!loading && !error && <div ref={containerRef} className="pptx-preview-container px-6 py-4" />}
+        {!loading && !error && <div ref={containerRef} className="pptx-preview-container px-2 py-2 sm:px-6 sm:py-4" />}
       </div>
 
     </div>

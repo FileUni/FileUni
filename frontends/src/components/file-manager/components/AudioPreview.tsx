@@ -80,13 +80,13 @@ export const AudioPreview = ({ playlist, initialIndex = 0, isDark, headerExtra, 
         extra={
           <div className="flex items-center gap-2">
             {headerExtra}
-            <span className={cn('inline-flex h-10 items-center rounded-full border px-4 text-xs font-black tracking-[0.28em]', isDark ? 'border-white/10 bg-white/5 text-white/70' : 'border-slate-200 bg-slate-100 text-slate-500')}>
+            <span className={cn('inline-flex h-8 sm:h-10 items-center rounded-full border px-2.5 sm:px-4 text-xs font-black tracking-normal sm:tracking-[0.28em]', isDark ? 'border-white/10 bg-white/5 text-white/70' : 'border-slate-200 bg-slate-100 text-slate-500')}>
               {controller.currentIndex + 1} / {playlist.length}
             </span>
             <Button
               variant="ghost"
               size="sm"
-              className={cn('h-10 rounded-full border px-3', isDark ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200')}
+              className={cn('h-8 sm:h-10 rounded-full border px-2.5 sm:px-3', isDark ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200')}
               onClick={() => controller.setPlayMode((mode) => (mode === 'list' ? 'loop' : mode === 'loop' ? 'shuffle' : mode === 'shuffle' ? 'single' : 'list'))}
               title={playModeLabel}
             >
@@ -97,7 +97,7 @@ export const AudioPreview = ({ playlist, initialIndex = 0, isDark, headerExtra, 
       />
 
       <main className={cn('flex-1 overflow-y-auto lg:overflow-hidden', isDark ? 'bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.16),_transparent_34%),radial-gradient(circle_at_bottom_right,_rgba(59,130,246,0.18),_transparent_36%),linear-gradient(180deg,_#020617_0%,_#0f172a_100%)]' : 'bg-[radial-gradient(circle_at_top,_rgba(14,165,233,0.15),_transparent_34%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.16),_transparent_34%),linear-gradient(180deg,_#f8fafc_0%,_#e2e8f0_100%)]')}>
-        <div className="grid min-h-full gap-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:gap-6 md:p-6 lg:h-full lg:grid-cols-[minmax(0,1.65fr)_360px] lg:overflow-hidden">
+        <div className="grid min-h-full gap-2 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:gap-6 md:p-6 lg:h-full lg:grid-cols-[minmax(0,1.65fr)_360px] lg:overflow-hidden">
           <AudioPreviewMainPanel
             bufferedPercent={controller.bufferedPercent}
             coverUrl={controller.display.coverUrl}

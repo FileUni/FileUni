@@ -150,31 +150,31 @@ export const OfficeOpenModal: React.FC<Props> = ({ path, onClose }) => {
       ) : (
         <div className="grid gap-3">
           {apps.some(app => app.id === 'office-lite') && (
-            <Button variant="primary" className="h-12 rounded-2xl justify-between px-4" onClick={openOfficeLite}>
-              <span className="text-sm font-black tracking-[0.2em]">{t('filemanager.officeLite.openLite')}</span>
+            <Button variant="primary" className="h-11 sm:h-12 rounded-xl sm:rounded-2xl justify-between px-3 sm:px-4" onClick={openOfficeLite}>
+              <span className="text-sm font-black tracking-normal sm:tracking-[0.2em]">{t('filemanager.officeLite.openLite')}</span>
               <FileText size={16} />
             </Button>
           )}
           {apps.some(app => app.id === 'wopi-office') && enableWopi && (
-            <Button variant="outline" className="h-12 rounded-2xl justify-between px-4" onClick={openWopi}>
-              <span className="text-sm font-black tracking-[0.2em]">{t('filemanager.officeLite.openWopi')}</span>
+            <Button variant="outline" className="h-11 sm:h-12 rounded-xl sm:rounded-2xl justify-between px-3 sm:px-4" onClick={openWopi}>
+              <span className="text-sm font-black tracking-normal sm:tracking-[0.2em]">{t('filemanager.officeLite.openWopi')}</span>
               <ExternalLink size={16} />
             </Button>
           )}
           {enableMicrosoftViewer && (
-            <Button variant="outline" className="h-12 rounded-2xl justify-between px-4" onClick={() => openExternalViewer('microsoft')}>
-              <span className="text-sm font-black tracking-[0.2em]">{t('filemanager.officeLite.openMicrosoftViewer')}</span>
+            <Button variant="outline" className="h-11 sm:h-12 rounded-xl sm:rounded-2xl justify-between px-3 sm:px-4" onClick={() => openExternalViewer('microsoft')}>
+              <span className="text-sm font-black tracking-normal sm:tracking-[0.2em]">{t('filemanager.officeLite.openMicrosoftViewer')}</span>
               <ExternalLink size={16} />
             </Button>
           )}
           {enableGoogleViewer && (
-            <Button variant="outline" className="h-12 rounded-2xl justify-between px-4" onClick={() => openExternalViewer('google')}>
-              <span className="text-sm font-black tracking-[0.2em]">{t('filemanager.officeLite.openGoogleViewer')}</span>
+            <Button variant="outline" className="h-11 sm:h-12 rounded-xl sm:rounded-2xl justify-between px-3 sm:px-4" onClick={() => openExternalViewer('google')}>
+              <span className="text-sm font-black tracking-normal sm:tracking-[0.2em]">{t('filemanager.officeLite.openGoogleViewer')}</span>
               <ExternalLink size={16} />
             </Button>
           )}
-          <Button variant="ghost" className="h-12 rounded-2xl justify-between px-4" onClick={downloadFile}>
-            <span className="text-sm font-black tracking-[0.2em]">{t('filemanager.officeLite.openDownload')}</span>
+          <Button variant="ghost" className="h-11 sm:h-12 rounded-xl sm:rounded-2xl justify-between px-3 sm:px-4" onClick={downloadFile}>
+            <span className="text-sm font-black tracking-normal sm:tracking-[0.2em]">{t('filemanager.officeLite.openDownload')}</span>
             <Download size={16} />
           </Button>
         </div>
