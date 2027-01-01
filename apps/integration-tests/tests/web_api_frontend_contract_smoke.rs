@@ -32,10 +32,10 @@ async fn web_api_frontend_contract_smoke_covers_capabilities_upload_share_and_ta
     assert_bool_field_exists(thumbnail, "tex")?;
     assert_bool_field_exists(thumbnail, "model3d")?;
 
-    let suite_dir = "/frontend-contract-suite";
-    let uploaded_file = "/frontend-contract-suite/uploaded.txt";
-    let copied_dir = "/frontend-contract-suite/copied";
-    let copied_file = "/frontend-contract-suite/copied/uploaded.txt";
+    let suite_dir = "/disk/frontend-contract-suite";
+    let uploaded_file = "/disk/frontend-contract-suite/uploaded.txt";
+    let copied_dir = "/disk/frontend-contract-suite/copied";
+    let copied_file = "/disk/frontend-contract-suite/copied/uploaded.txt";
     let uploaded_body = b"frontend contract upload payload".to_vec();
 
     client
@@ -171,10 +171,10 @@ async fn web_api_frontend_contract_smoke_supports_batch_decompress_retry() -> Re
     .await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
-    let suite_dir = "/frontend-decompress-suite";
-    let archive_path = "/frontend-decompress-suite/valid.txt.gz";
-    let invalid_archive_path = "/frontend-decompress-suite/invalid.txt.gz";
-    let output_dir = "/frontend-decompress-suite/output";
+    let suite_dir = "/disk/frontend-decompress-suite";
+    let archive_path = "/disk/frontend-decompress-suite/valid.txt.gz";
+    let invalid_archive_path = "/disk/frontend-decompress-suite/invalid.txt.gz";
+    let output_dir = "/disk/frontend-decompress-suite/output";
 
     client
         .post_json("/api/v1/file/create-dir", json!({ "path": suite_dir }))
@@ -258,12 +258,12 @@ async fn web_api_frontend_contract_smoke_supports_batch_decompress_retry() -> Re
     let restored = client
         .get_json_with_query(
             "/api/v1/file/stat",
-            &[("path", "/frontend-decompress-suite/output/valid.txt")],
+            &[("path", "/disk/frontend-decompress-suite/output/valid.txt")],
         )
         .await?;
     assert_eq!(
         restored["path"].as_str(),
-        Some("/frontend-decompress-suite/output/valid.txt")
+        Some("/disk/frontend-decompress-suite/output/valid.txt")
     );
 
     Ok(())
@@ -281,31 +281,31 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-suite" }),
+            json!({ "path": "/disk/batch-compress-suite" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-suite/alpha" }),
+            json!({ "path": "/disk/batch-compress-suite/alpha" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-suite/beta" }),
+            json!({ "path": "/disk/batch-compress-suite/beta" }),
         )
         .await?;
 
     client
         .upload_raw(
-            "/batch-compress-suite/alpha/shared.txt",
+            "/disk/batch-compress-suite/alpha/shared.txt",
             b"alpha-shared-payload".to_vec(),
         )
         .await?;
     client
         .upload_raw(
-            "/batch-compress-suite/beta/shared.txt",
+            "/disk/batch-compress-suite/beta/shared.txt",
             b"beta-shared-payload".to_vec(),
         )
         .await?;
@@ -315,8 +315,8 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
             "/api/v1/file/batch-compress",
             json!({
                 "paths": [
-                    "/batch-compress-suite/alpha/shared.txt",
-                    "/batch-compress-suite/beta/shared.txt"
+                    "/disk/batch-compress-suite/alpha/shared.txt",
+                    "/disk/batch-compress-suite/beta/shared.txt"
                 ],
                 "format": "zip",
                 "delete_source": false,
@@ -343,12 +343,12 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-suite/extracted" }),
+            json!({ "path": "/disk/batch-compress-suite/extracted" }),
         )
         .await?;
     client
         .upload_raw(
-            "/batch-compress-suite/extracted/shared.txt",
+            "/disk/batch-compress-suite/extracted/shared.txt",
             b"existing-target-content".to_vec(),
         )
         .await?;
@@ -358,7 +358,7 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
             "/api/v1/file/batch-decompress",
             json!({
                 "paths": [archive_path],
-                "target_path": "/batch-compress-suite/extracted",
+                "target_path": "/disk/batch-compress-suite/extracted",
                 "overwrite": false,
                 "delete_archive": false,
             }),
@@ -379,7 +379,7 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
     let extracted_list = client
         .get_json_with_query(
             "/api/v1/file/list",
-            &[("path", "/batch-compress-suite/extracted")],
+            &[("path", "/disk/batch-compress-suite/extracted")],
         )
         .await?;
     let extracted_items = extracted_list
@@ -403,7 +403,7 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
     }
 
     let original_target = client
-        .download_file("/batch-compress-suite/extracted/shared.txt")
+        .download_file("/disk/batch-compress-suite/extracted/shared.txt")
         .await?;
     if original_target != b"existing-target-content".to_vec() {
         return Err(format!(
@@ -413,7 +413,7 @@ async fn web_api_frontend_contract_smoke_preserves_duplicate_names_in_batch_comp
     }
 
     let duplicate_payload = client
-        .download_file("/batch-compress-suite/extracted/shared (2).txt")
+        .download_file("/disk/batch-compress-suite/extracted/shared (2).txt")
         .await?;
     if duplicate_payload != b"beta-shared-payload".to_vec() {
         return Err(format!(
@@ -434,20 +434,20 @@ async fn web_api_frontend_contract_smoke_searches_paginated_results_case_insensi
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/search-contract-suite" }),
+            json!({ "path": "/disk/search-contract-suite" }),
         )
         .await?;
 
     for (path, body) in [
         (
-            "/search-contract-suite/Alpha-Report.txt",
+            "/disk/search-contract-suite/Alpha-Report.txt",
             b"search-alpha".to_vec(),
         ),
         (
-            "/search-contract-suite/alpha-notes.md",
+            "/disk/search-contract-suite/alpha-notes.md",
             b"search-beta".to_vec(),
         ),
-        ("/search-contract-suite/misc.txt", b"search-gamma".to_vec()),
+        ("/disk/search-contract-suite/misc.txt", b"search-gamma".to_vec()),
     ] {
         client.upload_raw(path, body).await?;
     }
@@ -457,7 +457,7 @@ async fn web_api_frontend_contract_smoke_searches_paginated_results_case_insensi
             "/api/v1/file/search",
             &[
                 ("keyword", "ALPHA"),
-                ("path", "/search-contract-suite"),
+                ("path", "/disk/search-contract-suite"),
                 ("page", "1"),
                 ("page_size", "1"),
                 ("sort_by", "name"),
@@ -492,7 +492,7 @@ async fn web_api_frontend_contract_smoke_searches_paginated_results_case_insensi
             "/api/v1/file/search",
             &[
                 ("keyword", "ALPHA"),
-                ("path", "/search-contract-suite"),
+                ("path", "/disk/search-contract-suite"),
                 ("page", "2"),
                 ("page_size", "1"),
                 ("sort_by", "name"),
@@ -525,30 +525,30 @@ async fn web_api_frontend_contract_smoke_batch_compress_all_queues_real_batch_ar
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-all-suite" }),
+            json!({ "path": "/disk/batch-compress-all-suite" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-all-suite/a" }),
+            json!({ "path": "/disk/batch-compress-all-suite/a" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/batch-compress-all-suite/b" }),
+            json!({ "path": "/disk/batch-compress-all-suite/b" }),
         )
         .await?;
     client
         .upload_raw(
-            "/batch-compress-all-suite/a/shared.txt",
+            "/disk/batch-compress-all-suite/a/shared.txt",
             b"batch-all-alpha".to_vec(),
         )
         .await?;
     client
         .upload_raw(
-            "/batch-compress-all-suite/b/shared.txt",
+            "/disk/batch-compress-all-suite/b/shared.txt",
             b"batch-all-beta".to_vec(),
         )
         .await?;
@@ -558,14 +558,14 @@ async fn web_api_frontend_contract_smoke_batch_compress_all_queues_real_batch_ar
             "/api/v1/file/batch-compress-all",
             json!({
                 "paths": [
-                    "/batch-compress-all-suite/a/shared.txt",
-                    "/batch-compress-all-suite/b/shared.txt"
+                    "/disk/batch-compress-all-suite/a/shared.txt",
+                    "/disk/batch-compress-all-suite/b/shared.txt"
                 ],
                 "format": "zip",
             }),
         )
         .await?;
-    if payload.get("target_path").and_then(Value::as_str) != Some("/archive.zip") {
+    if payload.get("target_path").and_then(Value::as_str) != Some("/disk/archive.zip") {
         return Err(format!(
             "expected batch_compress_all target to be /archive.zip, got: {payload}"
         ));
@@ -583,7 +583,7 @@ async fn web_api_frontend_contract_smoke_batch_compress_all_queues_real_batch_ar
     }
 
     let archive_entries = client
-        .get_json_with_query("/api/v1/file/archive/list", &[("path", "/archive.zip")])
+        .get_json_with_query("/api/v1/file/archive/list", &[("path", "/disk/archive.zip")])
         .await?;
     let archive_items = archive_entries
         .as_array()

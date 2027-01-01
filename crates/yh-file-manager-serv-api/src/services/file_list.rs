@@ -68,7 +68,7 @@ impl FileManagerService {
         params: PaginationParams,
     ) -> Result<PaginatedFileResult, Box<dyn std::error::Error>> {
         let logical_path_str = crate::utils::normalize_logical_path(path);
-        if logical_path_str.starts_with("/.recycle_bin") {
+        if logical_path_str.contains("/.recycle_bin/") || logical_path_str.ends_with("/.recycle_bin") {
             return Err("Access denied: Cannot browse recycle bin directly".into());
         }
         let storage = self.get_storage_for_user(context).await?;
@@ -122,7 +122,7 @@ impl FileManagerService {
         path: &str,
     ) -> Result<Vec<FileInfo>, Box<dyn std::error::Error>> {
         let logical_path_str = crate::utils::normalize_logical_path(path);
-        if logical_path_str.starts_with("/.recycle_bin") {
+        if logical_path_str.contains("/.recycle_bin/") || logical_path_str.ends_with("/.recycle_bin") {
             return Err("Access denied: Cannot browse recycle bin directly".into());
         }
         let storage = self.get_storage_for_user(context).await?;

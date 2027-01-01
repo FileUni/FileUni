@@ -163,7 +163,7 @@ impl FileManagerService {
         } else {
             format!("/{}", file_path)
         };
-        if logical_path_str.starts_with("/.recycle_bin") {
+        if logical_path_str.contains("/.recycle_bin/") || logical_path_str.ends_with("/.recycle_bin") {
             return Err("Access denied: Cannot edit files in recycle bin".into());
         }
         let storage = self.get_storage_for_user(context).await?;

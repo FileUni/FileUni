@@ -25,7 +25,7 @@ pub use media_transcode_runtime::{
     MediaTranscodingVideoRuntimeConfig,
 };
 pub use remote_mounts::{
-    NewRemoteMount, RemoteMountService, RemoteMountSnapshot, RemoteMountSyncMode,
+    NewRemoteMount, RemoteMountService, RemoteMountSnapshot,
     RemoteMountUpdatePatch,
 };
 pub use search::{

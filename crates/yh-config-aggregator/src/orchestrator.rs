@@ -1333,10 +1333,10 @@ mod tests {
                 },
             },
             vfs_storage_hub: yh_filemanager_vfs_storage_hub::config::VfsStorageHubConfig {
-                connectors: Some(vec![]),
-                pools: Some(vec![]),
-                policies: Some(vec![]),
-                default_pool: Some("default".into()),
+                storage_backends: Some(vec![]),
+                local_mount_whitelist: Some(vec![]),
+                user_local_mount_bases: Some(vec![]),
+                group_storage_backends: Some(vec![]),
                 temp_file: Some(yh_filemanager_vfs_storage_hub::config::VfsTempFileConfig {
                     dir: Some("/tmp".into()),
                     max_age: Some(3600),

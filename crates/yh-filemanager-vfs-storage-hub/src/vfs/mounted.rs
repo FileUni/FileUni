@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{Mutex as AsyncMutex, OwnedSemaphorePermit, Semaphore};
 
-use crate::business::{RemoteMountService, RemoteMountSnapshot, RemoteMountSyncMode};
+use crate::business::{RemoteMountService, RemoteMountSnapshot};
 use crate::config::{VfsConnectorConfig, VfsPoolConfig};
 use crate::vfs::connector::build_operator;
 use crate::vfs::{
@@ -29,7 +29,6 @@ pub struct MountRuntime {
 
 #[derive(Clone)]
 pub struct MountedUserStorage {
-    base: Arc<dyn VfsStorage>,
     mounts: Vec<MountRuntime>,
     user_id: Arc<str>,
     task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
@@ -159,7 +158,6 @@ fn delete_path_recursive(
 
 impl MountedUserStorage {
     pub fn new(
-        base: Arc<dyn VfsStorage>,
         mounts: Vec<MountRuntime>,
         user_id: Arc<str>,
         task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
@@ -174,7 +172,6 @@ impl MountedUserStorage {
                 .cmp(&left.snapshot.model.mount_dir.len())
         });
         Self {
-            base,
             mounts,
             user_id,
             task_handler,
@@ -260,7 +257,9 @@ impl MountedUserStorage {
 
     fn map_runtime_path(runtime: &MountRuntime, remote_path: &str) -> String {
         let mount_dir = runtime.snapshot.model.mount_dir.as_str();
-        if remote_path == "/" || remote_path.is_empty() {
+        if remote_path == mount_dir || remote_path.starts_with(&format!("{}/", mount_dir)) {
+            remote_path.to_string()
+        } else if remote_path == "/" || remote_path.is_empty() {
             mount_dir.to_string()
         } else {
             join_logical_path(mount_dir, remote_path.trim_start_matches('/'))
@@ -292,17 +291,38 @@ impl MountedUserStorage {
         let normalized = normalize_dir_path(path);
         self.mounts.iter().find_map(|runtime| {
             let mount_dir = runtime.snapshot.model.mount_dir.as_str();
-            if mount_dir == "/" {
-                Some((runtime, normalized.clone()))
-            } else if normalized == mount_dir {
-                Some((runtime, "/".to_string()))
-            } else {
-                normalized
+            if normalized == mount_dir
+                || normalized
                     .strip_prefix(mount_dir)
-                    .filter(|rest| rest.starts_with('/'))
-                    .map(|rest| (runtime, normalize_logical_path(rest)))
+                    .is_some_and(|rest| rest.starts_with('/'))
+            {
+                Some((runtime, normalized.clone()))
+            } else {
+                None
             }
         })
+    }
+
+    fn root_info() -> VfsFileInfo {
+        VfsFileInfo {
+            name: "/".into(),
+            path: "/".into(),
+            is_dir: true,
+            size: 0,
+            modified: None,
+            favorite_color: 0,
+            has_active_share: None,
+            has_active_direct: None,
+            trashed_at: None,
+            original_path: None,
+        }
+    }
+
+    fn virtual_root_error(path: &str) -> VfsError {
+        VfsError::PermissionDenied(format!(
+            "The root directory is virtual and only contains mount points; '{}' is not inside a mount. Create the file or folder inside a mount, for example /<mount-name>/Notes",
+            path
+        ))
     }
 
     fn direct_mount_children(&self, parent_path: &str) -> Vec<&MountRuntime> {
@@ -335,29 +355,26 @@ impl MountedUserStorage {
 
     fn resolve_endpoint(&self, path: &str) -> VfsResult<StorageEndpoint> {
         let normalized = Self::validate_path(path)?;
-        if let Some((runtime, remote_path)) = self.resolve_runtime(&normalized) {
+        if let Some((runtime, full_path)) = self.resolve_runtime(&normalized) {
             return Ok(StorageEndpoint {
                 storage: Arc::clone(&runtime.storage),
-                path: remote_path.clone(),
+                path: full_path.clone(),
                 mount_id: Some(runtime.snapshot.model.id.clone()),
-                is_mount_root: remote_path == "/",
+                is_mount_root: normalize_dir_path(&full_path) == runtime.snapshot.model.mount_dir,
             });
         }
-        Ok(StorageEndpoint {
-            storage: Arc::clone(&self.base),
-            path: normalized,
-            mount_id: None,
-            is_mount_root: false,
-        })
+        Err(Self::virtual_root_error(&normalized))
     }
 
     async fn merge_local_listing(&self, path: &str) -> VfsResult<Vec<VfsFileInfo>> {
-        let mut entries = self.base.list(path).await.unwrap_or_default();
-        let mount_entries = self
-            .direct_mount_children(path)
-            .into_iter()
-            .map(Self::mount_root_info);
-        entries.extend(mount_entries);
+        if normalize_dir_path(path) != "/" {
+            return Err(Self::virtual_root_error(path));
+        }
+        let mut entries: Vec<VfsFileInfo> = self
+            .mounts
+            .iter()
+            .map(Self::mount_root_info)
+            .collect();
         entries.sort_by(|left, right| left.name.cmp(&right.name));
         Ok(entries)
     }
@@ -549,14 +566,16 @@ impl VfsStorage for MountedUserStorage {
                 .map(|info| Self::map_remote_info(runtime, info))
                 .collect());
         }
-        let mut entries = self
-            .base
-            .list_recursive(&normalized)
-            .await
-            .unwrap_or_default();
+        if normalized != "/" {
+            return Err(Self::virtual_root_error(&normalized));
+        }
+        let mut entries = Vec::new();
         for runtime in self.descendant_mounts(&normalized) {
             entries.push(Self::mount_root_info(runtime));
-            let remote_entries = runtime.storage.list_recursive("/").await?;
+            let remote_entries = runtime
+                .storage
+                .list_recursive(&runtime.snapshot.model.mount_dir)
+                .await?;
             entries.extend(
                 remote_entries
                     .into_iter()
@@ -567,6 +586,9 @@ impl VfsStorage for MountedUserStorage {
     }
 
     async fn exists(&self, path: &str) -> VfsResult<bool> {
+        if normalize_dir_path(path) == "/" {
+            return Ok(true);
+        }
         let endpoint = self.resolve_endpoint(path)?;
         if endpoint.is_mount_root {
             return Ok(true);
@@ -575,6 +597,9 @@ impl VfsStorage for MountedUserStorage {
     }
 
     async fn stat(&self, path: &str) -> VfsResult<VfsFileInfo> {
+        if normalize_dir_path(path) == "/" {
+            return Ok(Self::root_info());
+        }
         let endpoint = self.resolve_endpoint(path)?;
         if endpoint.is_mount_root
             && let Some(mount_id) = endpoint.mount_id.as_deref()
@@ -678,6 +703,16 @@ impl VfsStorage for MountedUserStorage {
     }
 
     async fn metadata(&self, path: &str) -> VfsResult<VfsMetadata> {
+        if normalize_dir_path(path) == "/" {
+            return Ok(VfsMetadata {
+                path: "/".into(),
+                is_dir: true,
+                size: 0,
+                modified: None,
+                content_type: None,
+                etag: None,
+            });
+        }
         let endpoint = self.resolve_endpoint(path)?;
         if endpoint.is_mount_root {
             return Ok(VfsMetadata {
@@ -732,18 +767,16 @@ impl VfsStorage for MountedUserStorage {
 
     async fn write_at(&self, path: &str, offset: u64, data: Bytes) -> VfsResult<VfsFileInfo> {
         let endpoint = self.resolve_endpoint(path)?;
-        if endpoint.mount_id.is_none() {
-            return endpoint
-                .storage
-                .write_at(&endpoint.path, offset, data)
-                .await;
-        }
         if endpoint.is_mount_root {
             return Err(VfsError::PermissionDenied(
                 "Cannot write a mount root".to_string(),
             ));
         }
-        let (existing, _) = endpoint.storage.read(&endpoint.path).await?;
+        let existing = match endpoint.storage.read(&endpoint.path).await {
+            Ok((data, _)) => data,
+            Err(VfsError::NotFound(_)) => Bytes::new(),
+            Err(err) => return Err(err),
+        };
         let mut content = existing.to_vec();
         let start = offset as usize;
         let end = start.saturating_add(data.len());
@@ -764,21 +797,29 @@ impl VfsStorage for MountedUserStorage {
         mtime: Option<u64>,
     ) -> VfsResult<VfsFileInfo> {
         let endpoint = self.resolve_endpoint(path)?;
-        if endpoint.mount_id.is_none() {
-            return endpoint
-                .storage
-                .set_times(&endpoint.path, atime, mtime)
-                .await;
-        }
-        self.stat(path).await
+        endpoint
+            .storage
+            .set_times(&endpoint.path, atime, mtime)
+            .await
     }
 
-    async fn check_quota(&self, additional_size: i64) -> VfsResult<()> {
-        self.base.check_quota(additional_size).await
+    async fn check_quota(&self, _additional_size: i64) -> VfsResult<()> {
+        Ok(())
     }
 
     async fn get_quota(&self) -> VfsResult<(u64, Option<u64>)> {
-        self.base.get_quota().await
+        let mut used = 0_u64;
+        let mut quota = 0_u64;
+        let mut unlimited = false;
+        for runtime in &self.mounts {
+            let (mount_used, mount_quota) = runtime.storage.get_quota().await?;
+            used = used.saturating_add(mount_used);
+            match mount_quota {
+                Some(value) => quota = quota.saturating_add(value),
+                None => unlimited = true,
+            }
+        }
+        Ok((used, if unlimited { None } else { Some(quota) }))
     }
 
     async fn create_dir(&self, path: &str) -> VfsResult<VfsFileInfo> {
@@ -801,6 +842,9 @@ impl VfsStorage for MountedUserStorage {
     }
 
     async fn create_dir_all(&self, path: &str) -> VfsResult<VfsFileInfo> {
+        if normalize_dir_path(path) == "/" {
+            return Ok(Self::root_info());
+        }
         let endpoint = self.resolve_endpoint(path)?;
         if endpoint.is_mount_root {
             return self.stat(path).await;
@@ -820,9 +864,6 @@ impl VfsStorage for MountedUserStorage {
     async fn move_file(&self, src: &str, dst: &str) -> VfsResult<VfsFileInfo> {
         let src_endpoint = self.resolve_endpoint(src)?;
         let dst_endpoint = self.resolve_endpoint(dst)?;
-        if src_endpoint.mount_id.is_none() && dst_endpoint.mount_id.is_none() {
-            return self.base.move_file(src, dst).await;
-        }
         if src_endpoint.mount_id == dst_endpoint.mount_id
             && src_endpoint.mount_id.is_some()
             && !src_endpoint.is_mount_root
@@ -848,9 +889,6 @@ impl VfsStorage for MountedUserStorage {
     async fn copy_file(&self, src: &str, dst: &str) -> VfsResult<VfsFileInfo> {
         let src_endpoint = self.resolve_endpoint(src)?;
         let dst_endpoint = self.resolve_endpoint(dst)?;
-        if src_endpoint.mount_id.is_none() && dst_endpoint.mount_id.is_none() {
-            return self.base.copy_file(src, dst).await;
-        }
         if src_endpoint.mount_id == dst_endpoint.mount_id
             && src_endpoint.mount_id.is_some()
             && !src_endpoint.is_mount_root
@@ -946,7 +984,13 @@ impl VfsStorage for MountedUserStorage {
     async fn create_temp_file_for_upload(
         &self,
     ) -> VfsResult<(std::path::PathBuf, crate::utils::VfsTempFileGuard)> {
-        self.base.create_temp_file_for_upload().await
+        let manager = crate::utils::temp_file::get_global_temp_manager_sync().ok_or_else(|| {
+            VfsError::Internal("Temp manager is not initialized".to_string())
+        })?;
+        manager
+            .create_user_temp_file(&self.user_id, "upload")
+            .await
+            .map_err(|e| VfsError::Internal(e.to_string()))
     }
 
     fn get_backend_type(&self) -> String {
@@ -967,20 +1011,19 @@ impl VfsStorage for MountedUserStorage {
 
     async fn set_favorite(&self, path: &str, color: i32) -> VfsResult<VfsFileInfo> {
         let endpoint = self.resolve_endpoint(path)?;
-        if endpoint.mount_id.is_some() {
-            return if color == 0 {
-                self.stat(path).await
-            } else {
-                Err(VfsError::Internal(
-                    "Favorites for mounted remote files are not supported yet".to_string(),
-                ))
-            };
-        }
-        self.base.set_favorite(path, color).await
+        endpoint.storage.set_favorite(&endpoint.path, color).await
     }
 
     async fn list_favorites(&self, color_filter: Option<i32>) -> VfsResult<Vec<VfsFileInfo>> {
-        self.base.list_favorites(color_filter).await
+        let mut all = Vec::new();
+        for runtime in &self.mounts {
+            if let Ok(entries) = runtime.storage.list_favorites(color_filter).await {
+                all.extend(entries);
+            }
+        }
+        all.sort_by(|a, b| a.path.cmp(&b.path));
+        all.dedup_by(|a, b| a.path == b.path);
+        Ok(all)
     }
 
     async fn list_favorites_paginated(
@@ -988,36 +1031,61 @@ impl VfsStorage for MountedUserStorage {
         params: VfsPaginationParams<'_>,
         color_filter: Option<i32>,
     ) -> VfsResult<(Vec<VfsFileInfo>, i64)> {
-        self.base
-            .list_favorites_paginated(params, color_filter)
-            .await
+        let entries = self.list_favorites(color_filter).await?;
+        Ok(Self::paginate_with_sort_in_memory(entries, params))
     }
 
     async fn move_to_trash(&self, path: &str) -> VfsResult<VfsFileInfo> {
         let endpoint = self.resolve_endpoint(path)?;
-        if endpoint.mount_id.is_some() {
-            return self.delete(path).await;
+        if endpoint.is_mount_root {
+            return Err(VfsError::PermissionDenied(
+                "Use mount management to remove a mounted directory".to_string(),
+            ));
         }
-        self.base.move_to_trash(path).await
+        endpoint.storage.move_to_trash(&endpoint.path).await
     }
 
     async fn restore_from_trash(&self, path: &str) -> VfsResult<VfsFileInfo> {
-        self.base.restore_from_trash(path).await
+        let endpoint = self.resolve_endpoint(path)?;
+        endpoint.storage.restore_from_trash(&endpoint.path).await
     }
 
     async fn list_trash(&self) -> VfsResult<Vec<VfsFileInfo>> {
-        self.base.list_trash().await
+        let mut all = Vec::new();
+        for runtime in &self.mounts {
+            if let Ok(entries) = runtime.storage.list_trash().await {
+                all.extend(entries);
+            }
+        }
+        all.sort_by(|a, b| a.path.cmp(&b.path));
+        all.dedup_by(|a, b| a.path == b.path);
+        Ok(all)
     }
 
     async fn sync_index(&self, path: &str) -> VfsResult<Vec<VfsFileInfo>> {
-        if self.resolve_runtime(path).is_some() {
-            return self.list(path).await;
+        if normalize_dir_path(path) == "/" {
+            let mut all = Vec::new();
+            for runtime in &self.mounts {
+                if let Ok(entries) = runtime
+                    .storage
+                    .sync_index(&runtime.snapshot.model.mount_dir)
+                    .await
+                {
+                    all.extend(entries);
+                }
+            }
+            return Ok(all);
         }
-        self.base.sync_index(path).await
+        let endpoint = self.resolve_endpoint(path)?;
+        endpoint.storage.sync_index(&endpoint.path).await
     }
 
     async fn migrate_storage(&self, path: &str, target_storage_id: &str) -> VfsResult<VfsFileInfo> {
-        self.base.migrate_storage(path, target_storage_id).await
+        let endpoint = self.resolve_endpoint(path)?;
+        endpoint
+            .storage
+            .migrate_storage(&endpoint.path, target_storage_id)
+            .await
     }
 
     async fn submit_batch_move(
@@ -1025,13 +1093,6 @@ impl VfsStorage for MountedUserStorage {
         src_paths: Vec<String>,
         dst_dir: String,
     ) -> VfsResult<String> {
-        if !src_paths
-            .iter()
-            .any(|path| self.contains_mounted_path(path))
-            && !self.contains_mounted_path(&dst_dir)
-        {
-            return self.base.submit_batch_move(src_paths, dst_dir).await;
-        }
         let task_handler = self
             .task_handler
             .as_ref()
@@ -1078,13 +1139,6 @@ impl VfsStorage for MountedUserStorage {
         src_paths: Vec<String>,
         dst_dir: String,
     ) -> VfsResult<String> {
-        if !src_paths
-            .iter()
-            .any(|path| self.contains_mounted_path(path))
-            && !self.contains_mounted_path(&dst_dir)
-        {
-            return self.base.submit_batch_copy(src_paths, dst_dir).await;
-        }
         let task_handler = self
             .task_handler
             .as_ref()
@@ -1127,9 +1181,6 @@ impl VfsStorage for MountedUserStorage {
     }
 
     async fn submit_batch_delete(&self, paths: Vec<String>) -> VfsResult<String> {
-        if !paths.iter().any(|path| self.contains_mounted_path(path)) {
-            return self.base.submit_batch_delete(paths).await;
-        }
         let task_handler = self
             .task_handler
             .as_ref()
@@ -1177,14 +1228,6 @@ impl VfsStorage for MountedUserStorage {
         options: crate::utils::CompressionOptions,
         delete_source: bool,
     ) -> VfsResult<String> {
-        if !paths.iter().any(|path| self.contains_mounted_path(path))
-            && !self.contains_mounted_path(&archive_name)
-        {
-            return self
-                .base
-                .submit_batch_compress(paths, archive_name, options, delete_source)
-                .await;
-        }
         let task_handler = self
             .task_handler
             .as_ref()
@@ -1359,14 +1402,6 @@ impl VfsStorage for MountedUserStorage {
         options: crate::utils::DecompressionOptions,
         delete_archive: bool,
     ) -> VfsResult<String> {
-        if !paths.iter().any(|path| self.contains_mounted_path(path))
-            && !self.contains_mounted_path(&output_dir)
-        {
-            return self
-                .base
-                .submit_batch_decompress(paths, output_dir, options, delete_archive)
-                .await;
-        }
         let task_handler = self
             .task_handler
             .as_ref()
@@ -1498,9 +1533,6 @@ impl VfsStorage for MountedUserStorage {
         paths: Vec<String>,
         options: crate::utils::VideoCompressionOptions,
     ) -> VfsResult<String> {
-        if !paths.iter().any(|path| self.contains_mounted_path(path)) {
-            return self.base.submit_batch_video_compress(paths, options).await;
-        }
         crate::utils::video_compression::ensure_video_compression_ready()
             .await
             .map_err(|error| VfsError::Internal(error.to_string()))?;
@@ -1562,68 +1594,41 @@ impl VfsStorage for MountedUserStorage {
     }
 }
 
-pub async fn build_remote_storage(
-    snapshot: &RemoteMountSnapshot,
-) -> VfsResult<Arc<dyn VfsStorage>> {
-    let connector = VfsConnectorConfig {
-        name: Some(format!("remote-mount-{}", snapshot.model.id).into()),
-        driver: Some(snapshot.model.driver.clone().into()),
-        root: Some(snapshot.model.root.clone().into()),
-        enable: Some(true),
-        options: Some(snapshot.options.clone()),
-    };
-    let operator = build_operator(&connector).await?;
-    let pool = VfsPool::new(
-        operator,
-        None,
-        VfsPoolConfig {
-            name: Some(format!("remote-mount-pool-{}", snapshot.model.id).into()),
-            primary_connector: Some("runtime".into()),
-            backup_connector: None,
-            enable_write_cache: Some(false),
-            enable: Some(true),
-            options: Some(HashMap::new()),
-        },
-        None,
-        None,
-    );
-    Ok(Arc::new(pool) as Arc<dyn VfsStorage>)
-}
-
 pub async fn build_user_storage_with_mounts(
     db: Arc<DatabaseConnection>,
     storage_hub: Arc<VfsStorageHub>,
     user_id: &str,
-    role_id: &str,
+    _role_id: &str,
     journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
 ) -> VfsResult<Arc<dyn VfsStorage>> {
-    let base_engine = storage_hub
-        .create_scoped_engine(Arc::clone(&db), user_id, role_id, journal_recorder)
-        .await?;
-    let base_storage: Arc<dyn VfsStorage> = base_engine;
     let mounts = RemoteMountService::list_user_mounts(db.as_ref(), user_id)
         .await
         .map_err(|err| VfsError::Internal(err.to_string()))?;
     let mut runtimes = Vec::new();
     for snapshot in mounts.into_iter().filter(|item| item.model.enable) {
-        match build_remote_storage(&snapshot).await {
+        match storage_hub
+            .create_mount_engine(
+                Arc::clone(&db),
+                user_id,
+                &snapshot.model,
+                journal_recorder.clone(),
+            )
+            .await
+        {
             Ok(storage) => runtimes.push(MountRuntime { snapshot, storage }),
             Err(error) => {
                 yh_console_log::yhlog(
-                    "warn",
+                    "error",
                     &format!(
-                        "Skip remote mount '{}' for user '{}': {}",
+                        "Mount '{}' for user '{}' is unavailable: {}",
                         snapshot.model.id, user_id, error
                     ),
                 );
+                return Err(error);
             }
         }
     }
-    if runtimes.is_empty() {
-        return Ok(base_storage);
-    }
     Ok(Arc::new(MountedUserStorage::new(
-        base_storage,
         runtimes,
         Arc::from(user_id.to_string()),
         storage_hub.task_handler.as_ref().map(Arc::clone),
@@ -1714,6 +1719,11 @@ async fn collect_tree(
     Ok(entries
         .into_iter()
         .map(|entry| (relative_path(root, entry.path.as_ref()), entry))
+        .filter(|(relative, _)| {
+            !relative.starts_with(".recycle_bin")
+                && !relative.starts_with(".protected")
+                && !relative.starts_with(".fileuni-thumbnail")
+        })
         .collect())
 }
 
@@ -1951,122 +1961,78 @@ async fn sync_bidirectional_keep(
     Ok(())
 }
 
-async fn execute_mount_sync(
-    mount: &RemoteMountSnapshot,
-    local_storage: Arc<dyn VfsStorage>,
-    remote_storage: Arc<dyn VfsStorage>,
-    effective_interval_minutes: i64,
-    effective_timeout_secs: i64,
-) -> VfsResult<Option<chrono::DateTime<chrono::Utc>>> {
-    let peer_dir =
-        mount.model.sync_peer_dir.as_deref().ok_or_else(|| {
-            VfsError::Internal("Mount sync peer directory is missing".to_string())
-        })?;
-    let sync_mode = RemoteMountSyncMode::from_i16(mount.model.sync_mode).ok_or_else(|| {
-        VfsError::Internal(format!("Unsupported sync mode: {}", mount.model.sync_mode))
-    })?;
-
-    let sync_future = async {
-        match sync_mode {
-            RemoteMountSyncMode::PeerToMountKeep => {
-                sync_unidirectional(&local_storage, peer_dir, &remote_storage, "/", false).await
-            }
-            RemoteMountSyncMode::PeerToMountMirror => {
-                sync_unidirectional(&local_storage, peer_dir, &remote_storage, "/", true).await
-            }
-            RemoteMountSyncMode::MountToPeerKeep => {
-                sync_unidirectional(&remote_storage, "/", &local_storage, peer_dir, false).await
-            }
-            RemoteMountSyncMode::MountToPeerMirror => {
-                sync_unidirectional(&remote_storage, "/", &local_storage, peer_dir, true).await
-            }
-            RemoteMountSyncMode::BidirectionalKeep => {
-                sync_bidirectional_keep(&remote_storage, "/", &local_storage, peer_dir).await
-            }
-        }
-    };
-
-    tokio::time::timeout(
-        std::time::Duration::from_secs(effective_timeout_secs.max(1) as u64),
-        sync_future,
-    )
-    .await
-    .map_err(|_| {
-        VfsError::Internal(format!(
-            "Mount sync timed out after {} seconds",
-            effective_timeout_secs
-        ))
-    })??;
-
-    Ok(Some(
-        Utc::now() + ChronoDuration::minutes(effective_interval_minutes.max(1)),
-    ))
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManualSyncMode {
+    SourceToTarget,
+    TargetToSource,
+    MergeLatest,
 }
 
-pub async fn sync_remote_mount_once(
+pub async fn sync_between_mounts(
     db: Arc<DatabaseConnection>,
     storage_hub: Arc<VfsStorageHub>,
     user_id: &str,
-    role_id: &str,
-    mount_id: &str,
-) -> VfsResult<RemoteMountSnapshot> {
-    let lock = mount_lock(mount_id);
-    let _guard = lock.lock().await;
-
-    let mount = RemoteMountService::get_user_mount(db.as_ref(), user_id, mount_id)
+    source_mount_id: &str,
+    target_mount_id: &str,
+    mode: ManualSyncMode,
+) -> VfsResult<()> {
+    if source_mount_id == target_mount_id {
+        return Err(VfsError::Internal(
+            "Source and target mounts must be different".to_string(),
+        ));
+    }
+    let source = RemoteMountService::get_user_mount(db.as_ref(), user_id, source_mount_id)
         .await
         .map_err(|err| VfsError::Internal(err.to_string()))?
-        .ok_or_else(|| VfsError::NotFound(format!("Mount not found: {}", mount_id)))?;
-
-    RemoteMountService::mark_sync_running(db.as_ref(), mount_id)
+        .ok_or_else(|| VfsError::NotFound(format!("Mount not found: {}", source_mount_id)))?;
+    let target = RemoteMountService::get_user_mount(db.as_ref(), user_id, target_mount_id)
+        .await
+        .map_err(|err| VfsError::Internal(err.to_string()))?
+        .ok_or_else(|| VfsError::NotFound(format!("Mount not found: {}", target_mount_id)))?;
+    if !source.model.enable || !target.model.enable {
+        return Err(VfsError::Internal(
+            "Both mounts must be enabled for manual sync".to_string(),
+        ));
+    }
+    let lock = mount_lock(&format!("{}:{}", source_mount_id, target_mount_id));
+    let _guard = lock.lock().await;
+    RemoteMountService::mark_sync_running(db.as_ref(), source_mount_id)
         .await
         .map_err(|err| VfsError::Internal(err.to_string()))?;
-
-    let local_engine = storage_hub
-        .create_scoped_engine(Arc::clone(&db), user_id, role_id, None)
-        .await?;
-    let local_storage: Arc<dyn VfsStorage> = local_engine;
-    let remote_storage = build_remote_storage(&mount).await?;
-
-    let result = execute_mount_sync(
-        &mount,
-        local_storage,
-        remote_storage,
-        mount.model.sync_interval_minutes,
-        mount.model.sync_timeout_secs,
-    )
-    .await;
-
-    match result {
-        Ok(next_sync_at) => {
-            RemoteMountService::mark_sync_finished(
-                db.as_ref(),
-                mount_id,
-                "success",
-                None,
-                next_sync_at,
-            )
-            .await
-            .map_err(|err| VfsError::Internal(err.to_string()))?;
-        }
-        Err(error) => {
-            RemoteMountService::mark_sync_finished(
-                db.as_ref(),
-                mount_id,
-                "failed",
-                Some(error.to_string()),
-                Some(
-                    Utc::now() + ChronoDuration::minutes(mount.model.sync_interval_minutes.max(1)),
-                ),
-            )
-            .await
-            .map_err(|err| VfsError::Internal(err.to_string()))?;
-            return Err(error);
+    RemoteMountService::mark_sync_running(db.as_ref(), target_mount_id)
+        .await
+        .map_err(|err| VfsError::Internal(err.to_string()))?;
+    let result = async {
+        let source_storage = storage_hub
+            .create_mount_engine(Arc::clone(&db), user_id, &source.model, None)
+            .await?;
+        let target_storage = storage_hub
+            .create_mount_engine(Arc::clone(&db), user_id, &target.model, None)
+            .await?;
+        let source_root = source.model.mount_dir.clone();
+        let target_root = target.model.mount_dir.clone();
+        match mode {
+            ManualSyncMode::SourceToTarget => {
+                sync_unidirectional(&source_storage, &source_root, &target_storage, &target_root, false).await
+            }
+            ManualSyncMode::TargetToSource => {
+                sync_unidirectional(&target_storage, &target_root, &source_storage, &source_root, false).await
+            }
+            ManualSyncMode::MergeLatest => {
+                sync_bidirectional_keep(&source_storage, &source_root, &target_storage, &target_root).await
+            }
         }
     }
-
-    RemoteMountService::get_user_mount(db.as_ref(), user_id, mount_id)
-        .await
-        .map_err(|err| VfsError::Internal(err.to_string()))?
-        .ok_or_else(|| VfsError::NotFound(format!("Mount not found after sync: {}", mount_id)))
+    .await;
+    match &result {
+        Ok(()) => {
+            let _ = RemoteMountService::mark_sync_finished(db.as_ref(), source_mount_id, "success", None).await;
+            let _ = RemoteMountService::mark_sync_finished(db.as_ref(), target_mount_id, "success", None).await;
+        }
+        Err(error) => {
+            let _ = RemoteMountService::mark_sync_finished(db.as_ref(), source_mount_id, "failed", Some(error.to_string())).await;
+            let _ = RemoteMountService::mark_sync_finished(db.as_ref(), target_mount_id, "failed", Some(error.to_string())).await;
+        }
+    }
+    result
 }

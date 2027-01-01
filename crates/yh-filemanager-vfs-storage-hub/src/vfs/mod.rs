@@ -34,8 +34,8 @@ pub mod android_saf;
 pub mod ios_scoped_fs;
 pub use hub::VfsStorageHub;
 pub use mounted::{
-    MountRuntime, MountedUserStorage, build_remote_storage, build_user_storage_with_mounts,
-    sync_remote_mount_once,
+    ManualSyncMode, MountRuntime, MountedUserStorage, build_user_storage_with_mounts,
+    sync_between_mounts,
 };
 pub use pool::VfsPool;
 pub use scoped::ScopedVfsStorageEngine;

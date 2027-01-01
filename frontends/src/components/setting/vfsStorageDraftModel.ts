@@ -1,11 +1,10 @@
 import type { TFunction } from 'i18next';
-import { deepClone, ensureRecord, isRecord, type ConfigObject } from '@/lib/configObject';
+import { deepClone, ensureRecord, isRecord } from '@/lib/configObject';
 import {
   type ArchiveSectionDraft,
   type CacheSectionDraft,
   type ConnectorDraft,
   type PolicyDraft,
-  type PoolDraft,
   type ConfigAdapter,
   type VfsDriver,
   driverUsesSlashRoot,
@@ -17,9 +16,9 @@ type Translate = TFunction;
 
 export interface VfsDraftCollections {
   connectors: ConnectorDraft[];
-  pools: PoolDraft[];
-  defaultPool: string;
   policies: PolicyDraft[];
+  localMountWhitelist: string;
+  userLocalMountBases: string;
 }
 
 export interface ParsedVfsStorageDraft extends VfsDraftCollections {
@@ -145,32 +144,36 @@ export const canPickRootForDriver = (driver: VfsDriver, hasPicker: boolean): boo
 };
 
 export const buildLocalDefaults = (): VfsDraftCollections => {
-  const connectorName = 'local-fs';
-  const poolName = 'default-pool';
   return {
     connectors: [
       {
         id: makeId('connector'),
-        name: connectorName,
+        name: 'local-fs',
         driver: 'fs',
         root: '{RUNTIMEDIR}/vfs',
         enable: true,
+        enable_recycle_bin: true,
         options: [],
       },
     ],
-    pools: [
+    policies: [
       {
-        id: makeId('pool'),
-        name: poolName,
-        primary_connector: connectorName,
-        backup_connector: connectorName,
-        enable_write_cache: false,
-        enable: true,
-        options: [],
+        id: makeId('policy'),
+        role_id: '100',
+        backend_names: 'local-fs',
+        max_mounts: '8',
+        default_quota_bytes: '0',
+      },
+      {
+        id: makeId('policy'),
+        role_id: '0',
+        backend_names: 'local-fs',
+        max_mounts: '8',
+        default_quota_bytes: '0',
       },
     ],
-    defaultPool: poolName,
-    policies: [],
+    localMountWhitelist: '{RUNTIMEDIR}',
+    userLocalMountBases: '{RUNTIMEDIR}/user-mounts',
   };
 };
 
@@ -187,28 +190,25 @@ export const createConnectorDraft = (name: string): ConnectorDraft => ({
   driver: 'fs',
   root: '{RUNTIMEDIR}/vfs',
   enable: true,
+  enable_recycle_bin: true,
   options: [],
 });
 
-export const createPoolDraft = (name: string, defaultConnector: string): PoolDraft => ({
-  id: makeId('pool'),
-  name,
-  primary_connector: defaultConnector,
-  backup_connector: '',
-  enable_write_cache: false,
-  enable: true,
-  options: [],
-});
-
-export const createPolicyDraft = (poolName: string): PolicyDraft => ({
+export const createPolicyDraft = (backendName: string): PolicyDraft => ({
   id: makeId('policy'),
   role_id: '0',
-  pool_name: poolName,
-  default_quota: '0',
-  max_private_mounts: '0',
-  min_mount_sync_interval_minutes: '5',
-  max_mount_sync_timeout_secs: '900',
+  backend_names: backendName,
+  max_mounts: '8',
+  default_quota_bytes: '0',
 });
+
+export const splitBackendNames = (value: string): string[] => {
+  return value.split(/[\n,]/).map((item) => item.trim()).filter((item) => item.length > 0);
+};
+
+export const splitPathList = (value: string): string[] => {
+  return value.split(/\n/).map((item) => item.trim()).filter((item) => item.length > 0);
+};
 
 export const parseVfsStorageDraftFromContent = (
   content: string,
@@ -221,10 +221,8 @@ export const parseVfsStorageDraftFromContent = (
     }
 
     const vfsHub = isRecord(parsed["vfs_storage_hub"]) ? parsed["vfs_storage_hub"] : {};
-    const connectorsRaw = vfsHub["connectors"];
-    const poolsRaw = vfsHub["pools"];
-    const policiesRaw = vfsHub["policies"];
-    const defaultPoolRaw = vfsHub["default_pool"];
+    const connectorsRaw = vfsHub["storage_backends"];
+    const policiesRaw = vfsHub["group_storage_backends"];
     const defaults = buildLocalDefaults();
 
     const connectors: ConnectorDraft[] = Array.isArray(connectorsRaw)
@@ -241,23 +239,10 @@ export const parseVfsStorageDraftFromContent = (
             driver,
             root: driverUsesSlashRoot(driver) && rawRoot.trim().length === 0 ? '/' : rawRoot,
             enable: typeof connector["enable"] === 'boolean' ? connector["enable"] : true,
+            enable_recycle_bin: typeof connector["enable_recycle_bin"] === 'boolean' ? connector["enable_recycle_bin"] : true,
             options: normalizeOptionsForDriver(driver, kvFromOptions(connector["options"])),
           };
         })
-      : [];
-
-    const pools: PoolDraft[] = Array.isArray(poolsRaw)
-      ? poolsRaw
-        .filter(isRecord)
-        .map((pool) => ({
-          id: makeId('pool'),
-          name: typeof pool["name"] === 'string' ? pool["name"] : '',
-          primary_connector: typeof pool["primary_connector"] === 'string' ? pool["primary_connector"] : '',
-          backup_connector: typeof pool["backup_connector"] === 'string' ? pool["backup_connector"] : '',
-          enable_write_cache: typeof pool["enable_write_cache"] === 'boolean' ? pool["enable_write_cache"] : false,
-          enable: typeof pool["enable"] === 'boolean' ? pool["enable"] : true,
-          options: kvFromOptions(pool["options"]),
-        }))
       : [];
 
     const policies: PolicyDraft[] = Array.isArray(policiesRaw)
@@ -265,27 +250,24 @@ export const parseVfsStorageDraftFromContent = (
         .filter(isRecord)
         .map((policy) => ({
           id: makeId('policy'),
-          role_id: typeof policy["role_id"] === 'string' ? policy["role_id"] : '',
-          pool_name: typeof policy["pool_name"] === 'string' ? policy["pool_name"] : '',
-          default_quota: typeof policy["default_quota"] === 'number' ? String(policy["default_quota"]) : '',
-          max_private_mounts: typeof policy["max_private_mounts"] === 'number' ? String(policy["max_private_mounts"]) : '',
-          min_mount_sync_interval_minutes: typeof policy["min_mount_sync_interval_minutes"] === 'number' ? String(policy["min_mount_sync_interval_minutes"]) : '',
-          max_mount_sync_timeout_secs: typeof policy["max_mount_sync_timeout_secs"] === 'number' ? String(policy["max_mount_sync_timeout_secs"]) : '',
+          role_id: typeof policy["role_id"] === 'string' ? policy["role_id"] : String(policy["role_id"] ?? ''),
+          backend_names: Array.isArray(policy["backend_names"])
+            ? policy["backend_names"].filter((item): item is string => typeof item === 'string').join(', ')
+            : '',
+          max_mounts: typeof policy["max_mounts"] === 'number' ? String(policy["max_mounts"]) : '',
+          default_quota_bytes: typeof policy["default_quota_bytes"] === 'number' ? String(policy["default_quota_bytes"]) : '',
         }))
       : [];
 
     const effectiveConnectors = connectors.length > 0 ? connectors : defaults.connectors;
-    const effectivePools = pools.length > 0 ? pools : defaults.pools;
-    const poolNames = new Set(effectivePools.map((pool) => pool.name).filter((value) => value.trim().length > 0));
-    const resolvedDefaultPool = typeof defaultPoolRaw === 'string' && defaultPoolRaw.trim().length > 0
-      ? defaultPoolRaw
-      : defaults.defaultPool;
+    const localMountWhitelist = stringArrayOrEmpty(vfsHub["local_mount_whitelist"]).join('\n');
+    const userLocalMountBases = stringArrayOrEmpty(vfsHub["user_local_mount_bases"]).join('\n');
 
     return {
       connectors: effectiveConnectors,
-      pools: effectivePools,
-      defaultPool: poolNames.has(resolvedDefaultPool) ? resolvedDefaultPool : (effectivePools[0]?.name || defaults.defaultPool),
       policies,
+      localMountWhitelist,
+      userLocalMountBases,
       cacheSection: readCacheSection(vfsHub),
       archiveSection: readArchiveSection(vfsHub),
       error: null,
@@ -302,7 +284,7 @@ export const validateVfsDraft = (
   t: Translate,
   draft: VfsDraftCollections,
 ): string[] => {
-  const { connectors, pools, defaultPool, policies } = draft;
+  const { connectors, policies, localMountWhitelist, userLocalMountBases } = draft;
   const errors: string[] = [];
 
   if (connectors.length === 0) {
@@ -321,58 +303,27 @@ export const validateVfsDraft = (
     if (!connector.root.trim()) errors.push(t('admin.config.storage.validation.errors.connectorRootRequired', { index }));
   });
 
-  if (pools.length === 0) {
-    errors.push(t('admin.config.storage.validation.errors.atLeastOnePool'));
+  if (splitPathList(localMountWhitelist).length === 0) {
+    errors.push(t('admin.config.storage.validation.errors.localWhitelistRequired'));
   }
-
-  const poolNames = pools.map((pool) => pool.name.trim()).filter((value) => value.length > 0);
-  const poolNameSet = new Set(poolNames);
-  if (poolNames.length !== poolNameSet.size) {
-    errors.push(t('admin.config.storage.validation.errors.poolNamesUnique'));
-  }
-
-  pools.forEach((pool, index) => {
-    if (!pool.name.trim()) errors.push(t('admin.config.storage.validation.errors.poolNameRequired', { index }));
-    if (!pool.primary_connector.trim()) errors.push(t('admin.config.storage.validation.errors.poolPrimaryRequired', { index }));
-    if (pool.primary_connector.trim() && !connectorNameSet.has(pool.primary_connector.trim())) {
-      errors.push(t('admin.config.storage.validation.errors.poolPrimaryUnknown', { index, name: pool.primary_connector }));
-    }
-    if (pool.backup_connector.trim() && !connectorNameSet.has(pool.backup_connector.trim())) {
-      errors.push(t('admin.config.storage.validation.errors.poolBackupUnknown', { index, name: pool.backup_connector }));
-    }
-  });
-
-  if (!defaultPool.trim()) {
-    errors.push(t('admin.config.storage.validation.errors.defaultPoolRequired'));
-  } else if (!poolNameSet.has(defaultPool.trim())) {
-    errors.push(t('admin.config.storage.validation.errors.defaultPoolNotFound', { name: defaultPool }));
+  if (splitPathList(userLocalMountBases).length === 0) {
+    errors.push(t('admin.config.storage.validation.errors.userLocalBasesRequired'));
   }
 
   policies.forEach((policy, index) => {
     if (!policy.role_id.trim()) errors.push(t('admin.config.storage.validation.errors.policyRoleRequired', { index }));
-    if (!policy.pool_name.trim()) errors.push(t('admin.config.storage.validation.errors.policyPoolRequired', { index }));
-    if (policy.pool_name.trim() && !poolNameSet.has(policy.pool_name.trim())) {
-      errors.push(t('admin.config.storage.validation.errors.policyPoolUnknown', { index, name: policy.pool_name }));
+    for (const backendName of splitBackendNames(policy.backend_names)) {
+      if (!connectorNameSet.has(backendName)) {
+        errors.push(t('admin.config.storage.validation.errors.policyBackendUnknown', { index, name: backendName }));
+      }
     }
-
-    const quota = Number.parseInt(policy.default_quota.trim(), 10);
+    const maxMounts = Number.parseInt(policy.max_mounts.trim(), 10);
+    if (!Number.isFinite(maxMounts) || maxMounts < 0) {
+      errors.push(t('admin.config.storage.validation.errors.policyMaxMountsInvalid', { index }));
+    }
+    const quota = Number.parseInt(policy.default_quota_bytes.trim(), 10);
     if (!Number.isFinite(quota) || quota < 0) {
       errors.push(t('admin.config.storage.validation.errors.policyQuotaInvalid', { index }));
-    }
-
-    const maxPrivateMounts = Number.parseInt(policy.max_private_mounts.trim(), 10);
-    if (!Number.isFinite(maxPrivateMounts) || maxPrivateMounts < 0) {
-      errors.push(t('admin.config.storage.validation.errors.policyMaxPrivateMountsInvalid', { index }));
-    }
-
-    const minSyncInterval = Number.parseInt(policy.min_mount_sync_interval_minutes.trim(), 10);
-    if (!Number.isFinite(minSyncInterval) || minSyncInterval <= 0) {
-      errors.push(t('admin.config.storage.validation.errors.policyMinMountSyncIntervalInvalid', { index }));
-    }
-
-    const maxSyncTimeout = Number.parseInt(policy.max_mount_sync_timeout_secs.trim(), 10);
-    if (!Number.isFinite(maxSyncTimeout) || maxSyncTimeout <= 0) {
-      errors.push(t('admin.config.storage.validation.errors.policyMaxMountSyncTimeoutInvalid', { index }));
     }
   });
 
@@ -383,9 +334,9 @@ export const applyVfsDraftToContent = ({
   content,
   configAdapter,
   connectors,
-  pools,
-  defaultPool,
   policies,
+  localMountWhitelist,
+  userLocalMountBases,
   cacheSection,
   archiveSection,
 }: ApplyVfsDraftParams): ApplyVfsDraftResult => {
@@ -398,17 +349,18 @@ export const applyVfsDraftToContent = ({
     const nextConfig = deepClone(parsed);
     const vfsHub = ensureRecord(nextConfig, 'vfs_storage_hub');
     const originalVfsHub = isRecord(parsed["vfs_storage_hub"]) ? parsed["vfs_storage_hub"] : {};
-    const originalConnectors = Array.isArray(originalVfsHub["connectors"])
-      ? originalVfsHub["connectors"].filter(isRecord)
+    const originalConnectors = Array.isArray(originalVfsHub["storage_backends"])
+      ? originalVfsHub["storage_backends"].filter(isRecord)
       : [];
-    const originalPools = Array.isArray(originalVfsHub["pools"])
-      ? originalVfsHub["pools"].filter(isRecord)
-      : [];
-    const originalPolicies = Array.isArray(originalVfsHub["policies"])
-      ? originalVfsHub["policies"].filter(isRecord)
+    const originalPolicies = Array.isArray(originalVfsHub["group_storage_backends"])
+      ? originalVfsHub["group_storage_backends"].filter(isRecord)
       : [];
 
-    vfsHub["connectors"] = connectors.map((connector) => {
+    delete vfsHub["connectors"];
+    delete vfsHub["pools"];
+    delete vfsHub["default_pool"];
+    delete vfsHub["policies"];
+    vfsHub["storage_backends"] = connectors.map((connector) => {
       const connectorName = connector.name.trim();
       const originalConnector = originalConnectors.find(
         (item) => typeof item["name"] === 'string' && item["name"] === connectorName,
@@ -419,48 +371,23 @@ export const applyVfsDraftToContent = ({
         driver: connector.driver,
         root: connector.root.trim(),
         enable: connector.enable,
+        enable_recycle_bin: connector.enable_recycle_bin,
         options: kvToOptions(connector.options),
       };
     });
-
-    vfsHub["pools"] = pools.map((pool) => {
-      const poolName = pool.name.trim();
-      const originalPool = originalPools.find(
-        (item) => typeof item["name"] === 'string' && item["name"] === poolName,
-      );
-      const nextPool: ConfigObject = {
-        ...(originalPool ?? {}),
-        name: poolName,
-        primary_connector: pool.primary_connector.trim(),
-        enable_write_cache: pool.enable_write_cache,
-        enable: pool.enable,
-        options: kvToOptions(pool.options),
-      };
-      if (pool.backup_connector.trim().length > 0) {
-        nextPool["backup_connector"] = pool.backup_connector.trim();
-      }
-      return nextPool;
-    });
-
-    vfsHub["default_pool"] = defaultPool.trim();
-    vfsHub["policies"] = policies.map((policy) => {
+    vfsHub["local_mount_whitelist"] = splitPathList(localMountWhitelist);
+    vfsHub["user_local_mount_bases"] = splitPathList(userLocalMountBases);
+    vfsHub["group_storage_backends"] = policies.map((policy) => {
       const roleId = policy.role_id.trim();
-      const poolName = policy.pool_name.trim();
       const originalPolicy = originalPolicies.find(
-        (item) =>
-          typeof item["role_id"] === 'string' &&
-          item["role_id"] === roleId &&
-          typeof item["pool_name"] === 'string' &&
-          item["pool_name"] === poolName,
+        (item) => String(item["role_id"] ?? '') === roleId,
       );
       return {
         ...(originalPolicy ?? {}),
         role_id: roleId,
-        pool_name: poolName,
-        default_quota: Number.parseInt(policy.default_quota.trim(), 10),
-        max_private_mounts: Number.parseInt(policy.max_private_mounts.trim(), 10),
-        min_mount_sync_interval_minutes: Number.parseInt(policy.min_mount_sync_interval_minutes.trim(), 10),
-        max_mount_sync_timeout_secs: Number.parseInt(policy.max_mount_sync_timeout_secs.trim(), 10),
+        backend_names: splitBackendNames(policy.backend_names),
+        max_mounts: Number.parseInt(policy.max_mounts.trim(), 10),
+        default_quota_bytes: Number.parseInt(policy.default_quota_bytes.trim(), 10),
       };
     });
 

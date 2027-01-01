@@ -16,102 +16,50 @@ pub struct VfsStorageHub {
     db: Arc<DatabaseConnection>,
     _operators: HashMap<String, Operator>,
     pools: HashMap<String, Arc<VfsPool>>,
-    telegram_pools: HashMap<String, Arc<crate::vfs::telegram::TelegramBackend>>,
+    telegram_backends: HashMap<String, Arc<crate::vfs::telegram::TelegramBackend>>,
     pub task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
     pub wal_manager: Option<Arc<crate::vfs::wal::VfsWalManager>>,
-
     settings_cache: dashmap::DashMap<String, Arc<crate::business::entities::user_settings::Model>>,
 }
 impl VfsStorageHub {
     pub async fn new(config: VfsHubConfigGuard, db: Arc<DatabaseConnection>) -> VfsResult<Self> {
         yh_console_log::yhlog("info", "VFS Storage Hub: Starting initialization...");
-        let connectors = config.get_connectors();
-        if connectors.is_empty() {
+        let backends = config.get_storage_backends();
+        if backends.is_empty() {
             return Err(crate::vfs::error::VfsError::Internal(
-                "No connectors configured (vfs_storage_hub.connectors is empty)".to_string(),
+                "No storage backends configured (vfs_storage_hub.storage_backends is empty)".to_string(),
             ));
         }
-        let mut operators = HashMap::with_capacity(connectors.len());
-        let mut telegram_connectors: HashMap<
-            String,
-            Arc<crate::vfs::telegram::TelegramBackend>,
-        > = HashMap::new();
-
-        for connector in connectors {
-            if connector.get_driver() == crate::vfs::telegram::TELEGRAM_DRIVER {
+        let mut operators = HashMap::with_capacity(backends.len());
+        let mut telegram_backends: HashMap<String, Arc<crate::vfs::telegram::TelegramBackend>> =
+            HashMap::new();
+        let read_cache_cfg = config.get_read_cache().clone();
+        let write_cache_cfg = config.get_write_cache().clone();
+        let mut pools = HashMap::with_capacity(backends.len());
+        for backend in backends {
+            if backend.enable != Some(true) {
+                continue;
+            }
+            if backend.get_driver() == crate::vfs::telegram::TELEGRAM_DRIVER {
                 let telegram_config =
-                    crate::vfs::telegram::TelegramConnectorConfig::from_connector(connector)?;
-                telegram_connectors.insert(
-                    connector.get_name().to_string(),
+                    crate::vfs::telegram::TelegramConnectorConfig::from_connector(backend)?;
+                telegram_backends.insert(
+                    backend.get_name().to_string(),
                     Arc::new(crate::vfs::telegram::TelegramBackend::new(telegram_config)),
                 );
                 continue;
             }
-            let op = crate::vfs::connector::build_operator(connector).await?;
-            operators.insert(connector.get_name().to_string(), op);
-        }
-        let pools_cfg = config.get_pools();
-        if pools_cfg.is_empty() {
-            return Err(crate::vfs::error::VfsError::Internal(
-                "No pools configured (vfs_storage_hub.pools is empty)".to_string(),
-            ));
-        }
-        let mut pools = HashMap::with_capacity(pools_cfg.len());
-        let mut telegram_pools: HashMap<
-            String,
-            Arc<crate::vfs::telegram::TelegramBackend>,
-        > = HashMap::new();
-        let read_cache_cfg = config.get_read_cache().clone();
-        let write_cache_cfg = config.get_write_cache().clone();
-        for pool_cfg in pools_cfg {
-            if pool_cfg.enable_write_cache == Some(true) {
-                return Err(crate::vfs::error::VfsError::Internal(format!(
-                    "Pool '{}' has enable_write_cache=true, but independent write cache is no longer supported",
-                    pool_cfg.get_name()
-                )));
-            }
-            let primary_connector_name = yh_config_infra::config_require_str!(
-                pool_cfg.primary_connector,
-                "vfs_storage_hub",
-                "pool.primary_connector"
-            );
-            if let Some(backend) = telegram_connectors.get(primary_connector_name) {
-                telegram_pools.insert(pool_cfg.get_name().to_string(), Arc::clone(backend));
-                continue;
-            }
-            let primary = operators
-                .get(primary_connector_name)
-                .cloned()
-                .ok_or_else(|| {
-                    crate::vfs::error::VfsError::Internal(format!(
-                        "Primary connector {} not found",
-                        primary_connector_name
-                    ))
-                })?;
-            let backup = if let Some(backup_name) = &pool_cfg.backup_connector {
-                let backup_name_str: &str = backup_name.as_ref();
-                if backup_name_str.trim().is_empty() || backup_name_str == primary_connector_name {
-                    None
-                } else {
-                    Some(operators.get(backup_name_str).cloned().ok_or_else(|| {
-                        crate::vfs::error::VfsError::Internal(format!(
-                            "Backup connector {} not found",
-                            backup_name_str
-                        ))
-                    })?)
-                }
-            } else {
-                None
-            };
-            let pool_name = pool_cfg.get_name();
+            let op = crate::vfs::connector::build_operator(backend).await?;
+            operators.insert(backend.get_name().to_string(), op.clone());
             let read_cache = if read_cache_cfg.is_enabled() {
                 Some(
-                    ReadCacheManager::new(pool_name, &read_cache_cfg)
+                    ReadCacheManager::new(backend.get_name(), &read_cache_cfg)
                         .await
                         .map_err(|err| {
                             crate::vfs::error::VfsError::Internal(format!(
-                                "Init read cache for pool '{}' failed: {}",
-                                pool_name, err
+                                "Init read cache for storage backend '{}' failed: {}",
+                                backend.get_name(),
+                                err
                             ))
                         })?,
                 )
@@ -121,18 +69,19 @@ impl VfsStorageHub {
             let write_cache = if write_cache_cfg.is_enabled() {
                 Some(
                     WriteCacheManager::new(
-                        pool_name,
-                        Arc::new(primary.clone()),
+                        backend.get_name(),
+                        Arc::new(op.clone()),
                         Arc::clone(&db),
-                        primary.info().scheme().to_string(),
+                        op.info().scheme().to_string(),
                         read_cache.as_ref().map(Arc::clone),
                         &write_cache_cfg,
                     )
                     .await
                     .map_err(|err| {
                         crate::vfs::error::VfsError::Internal(format!(
-                            "Init write cache for pool '{}' failed: {}",
-                            pool_name, err
+                            "Init write cache for storage backend '{}' failed: {}",
+                            backend.get_name(),
+                            err
                         ))
                     })?,
                 )
@@ -140,11 +89,18 @@ impl VfsStorageHub {
                 None
             };
             pools.insert(
-                pool_name.to_string(),
+                backend.get_name().to_string(),
                 Arc::new(VfsPool::new(
-                    primary,
-                    backup,
-                    pool_cfg.to_owned(),
+                    op,
+                    None,
+                    crate::config::VfsPoolConfig {
+                        name: Some(backend.get_name().into()),
+                        primary_connector: Some(backend.get_name().into()),
+                        backup_connector: None,
+                        enable_write_cache: Some(false),
+                        enable: Some(true),
+                        options: Some(HashMap::new()),
+                    },
                     read_cache,
                     write_cache,
                 )),
@@ -155,7 +111,7 @@ impl VfsStorageHub {
             db,
             _operators: operators,
             pools,
-            telegram_pools,
+            telegram_backends,
             task_handler: None,
             wal_manager: None,
             settings_cache: dashmap::DashMap::new(),
@@ -175,112 +131,29 @@ impl VfsStorageHub {
     pub fn set_wal_manager(&mut self, manager: Arc<crate::vfs::wal::VfsWalManager>) {
         self.wal_manager = Some(manager);
     }
-
     pub fn get_db(&self) -> Arc<DatabaseConnection> {
         Arc::clone(&self.db)
     }
     pub fn set_global_instance(hub: Arc<Self>) {
         let _ = VFS_STORAGE_HUB.set(hub);
     }
-    pub fn get_pool(&self, pool_name: &str) -> Option<Arc<VfsPool>> {
-        self.pools.get(pool_name).map(Arc::clone)
+    pub fn get_pool(&self, backend_name: &str) -> Option<Arc<VfsPool>> {
+        self.pools.get(backend_name).map(Arc::clone)
     }
-    pub fn route_by_role(&self, role_id: &str) -> VfsResult<Arc<VfsPool>> {
-        for policy in self.config.get_policies() {
-            if policy.role_id.as_deref() == Some(role_id)
-                && let Some(pool_name) = &policy.pool_name
-                && let Some(pool) = self.pools.get(pool_name.as_ref())
-            {
-                return Ok(Arc::clone(pool));
-            }
-        }
-        let default_pool_name = self.config.default_pool.as_ref().and_then(|s| {
-            if s.trim().is_empty() {
-                None
-            } else {
-                Some(s.as_ref())
-            }
-        });
-        if let Some(pool_name) = default_pool_name
-            && let Some(pool) = self.pools.get(pool_name)
-        {
-            return Ok(Arc::clone(pool));
-        }
-        self.pools.values().next().map(Arc::clone).ok_or_else(|| {
-            crate::vfs::error::VfsError::Internal("No pools configured or initialized".to_string())
-        })
+    pub fn telegram_backend(&self, backend_name: &str) -> Option<Arc<crate::vfs::telegram::TelegramBackend>> {
+        self.telegram_backends.get(backend_name).map(Arc::clone)
     }
-    pub async fn route_for_user(
-        &self,
-        db: &sea_orm::DatabaseConnection,
-        user_id: &str,
-        role_id: &str,
-    ) -> VfsResult<Arc<VfsPool>> {
-        use crate::business::entities::user_settings;
-        if let Ok(Some(settings)) = user_settings::Entity::find_by_id(user_id).one(db).await
-            && let Some(pool) = self.pools.get(&settings.pool_name)
-        {
-            return Ok(Arc::clone(pool));
-        }
-        self.route_by_role(role_id)
-    }
-    pub fn telegram_backend_for_pool(
-        &self,
-        pool_name: &str,
-    ) -> Option<Arc<crate::vfs::telegram::TelegramBackend>> {
-        self.telegram_pools.get(pool_name).map(Arc::clone)
-    }
-
-    pub fn telegram_backends(
-        &self,
-    ) -> Vec<(String, Arc<crate::vfs::telegram::TelegramBackend>)> {
+    pub fn telegram_backends(&self) -> Vec<(String, Arc<crate::vfs::telegram::TelegramBackend>)> {
         let mut backends: Vec<_> = self
-            .telegram_pools
+            .telegram_backends
             .iter()
             .map(|(name, backend)| (name.clone(), Arc::clone(backend)))
             .collect();
         backends.sort_by(|a, b| a.0.cmp(&b.0));
         backends
     }
-
-    pub fn resolve_pool_name_by_role(&self, role_id: &str) -> Option<String> {
-        for policy in self.config.get_policies() {
-            if policy.role_id.as_deref() == Some(role_id)
-                && let Some(pool_name) = &policy.pool_name
-                && (self.pools.contains_key(pool_name.as_ref())
-                    || self.telegram_pools.contains_key(pool_name.as_ref()))
-            {
-                return Some(pool_name.to_string());
-            }
-        }
-        if let Some(default_pool) = self.config.default_pool.as_deref()
-            && !default_pool.trim().is_empty()
-            && (self.pools.contains_key(default_pool)
-                || self.telegram_pools.contains_key(default_pool))
-        {
-            return Some(default_pool.to_string());
-        }
-        self.pools
-            .keys()
-            .next()
-            .cloned()
-            .or_else(|| self.telegram_pools.keys().next().cloned())
-    }
-
-    pub async fn resolve_pool_name_for_user(
-        &self,
-        db: &sea_orm::DatabaseConnection,
-        user_id: &str,
-        role_id: &str,
-    ) -> Option<String> {
-        use crate::business::entities::user_settings;
-        if let Ok(Some(settings)) = user_settings::Entity::find_by_id(user_id).one(db).await
-            && (self.pools.contains_key(&settings.pool_name)
-                || self.telegram_pools.contains_key(&settings.pool_name))
-        {
-            return Some(settings.pool_name);
-        }
-        self.resolve_pool_name_by_role(role_id)
+    pub fn config(&self) -> &VfsHubConfigGuard {
+        &self.config
     }
 
     pub async fn ensure_user_settings(
@@ -289,110 +162,265 @@ impl VfsStorageHub {
         user_id: &str,
         role_id: &str,
     ) -> VfsResult<Arc<crate::business::entities::user_settings::Model>> {
-
         if let Some(s) = self.settings_cache.get(user_id) {
             return Ok(Arc::clone(s.value()));
         }
         use crate::business::entities::user_settings;
         use crate::business::services::user_settings::UserSettingsService;
-        let settings = if let Some(s) = user_settings::Entity::find_by_id(user_id).one(db).await? {
+        let existing = user_settings::Entity::find_by_id(user_id).one(db).await?;
+        let is_new_user = existing.is_none();
+        let settings = if let Some(s) = existing {
             s
         } else {
-            let mut default_quota = 0;
-            let mut has_role_quota = false;
-            if let Ok(parsed_role_id) = role_id.parse::<i16>() {
-                use sea_orm::ConnectionTrait;
-                use sea_orm::sea_query::{Alias, Expr, Query};
-                let backend = db.get_database_backend();
-                let mut select = Query::select();
-                select
-                    .column((Alias::new("yh_roles"), Alias::new("default_storage_quota")))
-                    .from(Alias::new("yh_roles"))
-                    .and_where(
-                        Expr::col((Alias::new("yh_roles"), Alias::new("role_id")))
-                            .eq(parsed_role_id),
-                    );
-                if let Some(row) = db.query_one(backend.build(&select)).await?
-                    && let Ok(quota) = row.try_get::<i64>("", "default_storage_quota")
-                {
-                    default_quota = quota;
-                    has_role_quota = true;
-                }
-            }
-            if !has_role_quota {
-                for policy in self.config.get_policies() {
-                    if policy.role_id.as_deref() == Some(role_id) {
-                        default_quota = yh_config_infra::config_require_clone!(
-                            policy.default_quota,
-                            "vfs_storage_hub",
-                            "policies.default_quota"
-                        );
-                        break;
-                    }
-                }
-            }
-            let pool_name_owned;
-            let pool_holder;
-            let pool_name = match self.route_by_role(role_id) {
-                Ok(pool) => {
-                    pool_holder = pool;
-                    pool_holder.config.get_name()
-                }
-                Err(_) => {
-                    pool_name_owned = self
-                        .resolve_pool_name_by_role(role_id)
-                        .ok_or_else(|| {
-                            crate::vfs::error::VfsError::Internal(
-                                "No pools configured or initialized".to_string(),
-                            )
-                        })?;
-                    &pool_name_owned
-                }
-            };
-            let base_dir = format!("/users/{}", user_id);
-            UserSettingsService::upsert_user_settings(
-                db,
-                user_id,
-                pool_name,
-                &base_dir,
-                default_quota,
-            )
-            .await
-            .map_err(|e| {
-                crate::vfs::error::VfsError::Internal(format!(
-                    "Failed to create default user settings: {}",
-                    e
-                ))
-            })?
+            UserSettingsService::upsert_user_settings(db, user_id, 0)
+                .await
+                .map_err(|e| {
+                    crate::vfs::error::VfsError::Internal(format!(
+                        "Failed to create default user settings: {}",
+                        e
+                    ))
+                })?
         };
-
+        if is_new_user {
+            self.ensure_default_mount(db, user_id, role_id).await?;
+        }
         let settings = Arc::new(settings);
         self.settings_cache
             .insert(user_id.to_string(), Arc::clone(&settings));
         Ok(settings)
     }
+    async fn ensure_default_mount(
+        &self,
+        db: &sea_orm::DatabaseConnection,
+        user_id: &str,
+        role_id: &str,
+    ) -> VfsResult<()> {
+        use crate::business::services::{NewRemoteMount, RemoteMountService};
+        let existing = RemoteMountService::list_user_mounts(db, user_id)
+            .await
+            .map_err(|e| crate::vfs::error::VfsError::Internal(e.to_string()))?;
+        if !existing.is_empty() {
+            return Ok(());
+        }
+        let Some(group) = self.config.group_storage_backend(role_id) else {
+            return Ok(());
+        };
+        let Some(backend_name) = group
+            .backend_names
+            .as_ref()
+            .and_then(|names| names.first())
+            .map(|name| name.to_string())
+        else {
+            return Ok(());
+        };
+        let Some(backend) = self.config.storage_backend_by_name(&backend_name) else {
+            return Ok(());
+        };
+        if backend.enable != Some(true) {
+            return Ok(());
+        }
+        RemoteMountService::create_mount(
+            db,
+            NewRemoteMount {
+                id: uuid::Uuid::now_v7().to_string(),
+                user_id: user_id.to_string(),
+                name: "disk".to_string(),
+                kind: "backend".to_string(),
+                backend_name: Some(backend_name),
+                local_path: None,
+                mount_dir: "/disk".to_string(),
+                quota_bytes: group.default_quota_bytes.unwrap_or(0),
+                enable: true,
+            },
+        )
+        .await
+        .map_err(|e| crate::vfs::error::VfsError::Internal(e.to_string()))?;
+        Ok(())
+    }
     pub fn invalidate_user_settings_cache(&self, user_id: &str) {
         self.settings_cache.remove(user_id);
     }
-    pub async fn create_scoped_engine(
+
+    pub async fn username_for_user(
+        &self,
+        db: &sea_orm::DatabaseConnection,
+        user_id: &str,
+    ) -> VfsResult<String> {
+        use sea_orm::ConnectionTrait;
+        use sea_orm::sea_query::{Alias, Expr, Query};
+        let backend = db.get_database_backend();
+        let mut select = Query::select();
+        select
+            .column((Alias::new("yh_users"), Alias::new("username")))
+            .from(Alias::new("yh_users"))
+            .and_where(
+                Expr::col((Alias::new("yh_users"), Alias::new("id")))
+                    .eq(user_id.parse::<i64>().unwrap_or_default()),
+            );
+        if let Ok(Some(row)) = db.query_one(backend.build(&select)).await
+            && let Ok(username) = row.try_get::<String>("", "username")
+            && !username.trim().is_empty()
+        {
+            return Ok(username);
+        }
+        Ok(user_id.to_string())
+    }
+
+    pub async fn create_mount_engine(
         self: &Arc<Self>,
         db: Arc<sea_orm::DatabaseConnection>,
         user_id: &str,
-        role_id: &str,
+        mount: &crate::business::entities::remote_mount::Model,
+        journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
+    ) -> VfsResult<Arc<dyn crate::vfs::VfsStorage>> {
+        if mount.kind != "local"
+            && let Some(backend_name) = mount.backend_name.as_deref()
+            && let Some(telegram) = self.telegram_backend(backend_name)
+        {
+            let storage = telegram.storage_for_user(db, user_id).await?;
+            return Ok(Arc::new(storage));
+        }
+        let engine = self
+            .create_scoped_mount_engine(db, user_id, mount, journal_recorder)
+            .await?;
+        Ok(engine as Arc<dyn crate::vfs::VfsStorage>)
+    }
+
+    pub async fn create_scoped_mount_engine(
+        self: &Arc<Self>,
+        db: Arc<sea_orm::DatabaseConnection>,
+        user_id: &str,
+        mount: &crate::business::entities::remote_mount::Model,
         journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
     ) -> VfsResult<Arc<crate::vfs::scoped::ScopedVfsStorageEngine>> {
-        let settings = self
-            .ensure_user_settings(db.as_ref(), user_id, role_id)
-            .await?;
-        self.create_scoped_engine_with_pool(
+        if mount.kind == "local" {
+            let local_path = mount.local_path.clone().ok_or_else(|| {
+                crate::vfs::error::VfsError::Internal(format!(
+                    "Local mount '{}' has no local_path",
+                    mount.id
+                ))
+            })?;
+            if !self.config.is_local_path_whitelisted(&local_path) {
+                return Err(crate::vfs::error::VfsError::PermissionDenied(format!(
+                    "Local mount path '{}' is not in the whitelist",
+                    local_path
+                )));
+            }
+            let expanded = crate::config::VfsStorageHubConfig::expand_runtime_dir(&local_path);
+            let connector = crate::config::VfsConnectorConfig {
+                name: Some(format!("local-mount-{}", mount.id).into()),
+                driver: Some("fs".into()),
+                root: Some(expanded.into()),
+                enable: Some(true),
+                enable_recycle_bin: Some(true),
+                options: Some(HashMap::new()),
+            };
+            let operator = crate::vfs::connector::build_operator(&connector).await?;
+            let pool = Arc::new(VfsPool::new(
+                operator,
+                None,
+                crate::config::VfsPoolConfig {
+                    name: Some(format!("local-mount-{}", mount.id).into()),
+                    primary_connector: Some("runtime".into()),
+                    backup_connector: None,
+                    enable_write_cache: Some(false),
+                    enable: Some(true),
+                    options: Some(HashMap::new()),
+                },
+                None,
+                None,
+            ));
+            let recycle = mount
+                .backend_name
+                .as_deref()
+                .and_then(|name| self.config.storage_backend_by_name(name))
+                .and_then(|backend| backend.enable_recycle_bin)
+                .unwrap_or(true);
+            let engine = crate::vfs::scoped::ScopedVfsStorageEngine::new_for_mount(
+                db,
+                user_id.to_string(),
+                pool,
+                journal_recorder,
+                self.task_handler.as_ref().map(Arc::clone),
+                self.wal_manager.as_ref().map(Arc::clone),
+                mount.id.clone(),
+                mount.mount_dir.clone(),
+                String::new(),
+                mount.quota_bytes,
+                recycle,
+            )?;
+            return Ok(Arc::new(engine));
+        }
+        let backend_name = mount.backend_name.clone().ok_or_else(|| {
+            crate::vfs::error::VfsError::Internal(format!(
+                "Mount '{}' has no storage backend",
+                mount.id
+            ))
+        })?;
+        let backend_cfg = self
+            .config
+            .storage_backend_by_name(&backend_name)
+            .ok_or_else(|| {
+                crate::vfs::error::VfsError::Internal(format!(
+                    "Storage backend '{}' not found for mount '{}'",
+                    backend_name, mount.id
+                ))
+            })?;
+        if backend_cfg.enable != Some(true) {
+            return Err(crate::vfs::error::VfsError::PermissionDenied(format!(
+                "Storage backend '{}' is disabled",
+                backend_name
+            )));
+        }
+        let pool = self.get_pool(&backend_name).ok_or_else(|| {
+            crate::vfs::error::VfsError::Internal(format!(
+                "Storage backend '{}' is not initialized",
+                backend_name
+            ))
+        })?;
+        let username = self.username_for_user(db.as_ref(), user_id).await?;
+        let engine = crate::vfs::scoped::ScopedVfsStorageEngine::new_for_mount(
             db,
-            user_id,
-            role_id,
-            &settings.pool_name,
+            user_id.to_string(),
+            pool,
             journal_recorder,
-        )
-        .await
+            self.task_handler.as_ref().map(Arc::clone),
+            self.wal_manager.as_ref().map(Arc::clone),
+            mount.id.clone(),
+            mount.mount_dir.clone(),
+            username,
+            mount.quota_bytes,
+            backend_cfg.enable_recycle_bin.unwrap_or(true),
+        )?;
+        Ok(Arc::new(engine))
     }
+
+    pub async fn create_engine_for_path(
+        self: &Arc<Self>,
+        db: Arc<sea_orm::DatabaseConnection>,
+        user_id: &str,
+        path: &str,
+    ) -> VfsResult<Arc<crate::vfs::scoped::ScopedVfsStorageEngine>> {
+        let mounts = crate::business::services::RemoteMountService::list_user_mounts(db.as_ref(), user_id)
+            .await
+            .map_err(|e| crate::vfs::error::VfsError::Internal(e.to_string()))?;
+        let mount = mounts
+            .into_iter()
+            .filter(|item| item.model.enable)
+            .find(|item| {
+                path == item.model.mount_dir
+                    || path.starts_with(&format!("{}/", item.model.mount_dir))
+            })
+            .ok_or_else(|| {
+                crate::vfs::error::VfsError::NotFound(format!(
+                    "Path '{}' is not inside a mount",
+                    path
+                ))
+            })?;
+        self.create_scoped_mount_engine(db, user_id, &mount.model, None)
+            .await
+    }
+
     pub async fn create_user_storage(
         self: &Arc<Self>,
         db: Arc<sea_orm::DatabaseConnection>,
@@ -400,14 +428,7 @@ impl VfsStorageHub {
         role_id: &str,
         journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
     ) -> VfsResult<Arc<dyn crate::vfs::VfsStorage>> {
-        if let Some(pool_name) = self
-            .resolve_pool_name_for_user(db.as_ref(), user_id, role_id)
-            .await
-            && let Some(backend) = self.telegram_backend_for_pool(&pool_name)
-        {
-            let storage = backend.storage_for_user(db, user_id).await?;
-            return Ok(Arc::new(storage));
-        }
+        let _ = self.ensure_user_settings(db.as_ref(), user_id, role_id).await?;
         crate::vfs::mounted::build_user_storage_with_mounts(
             db,
             Arc::clone(self),
@@ -418,40 +439,8 @@ impl VfsStorageHub {
         .await
     }
 
-    pub async fn create_scoped_engine_with_pool(
-        self: &Arc<Self>,
-        db: Arc<sea_orm::DatabaseConnection>,
-        user_id: &str,
-        role_id: &str,
-        pool_name: &str,
-        journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
-    ) -> VfsResult<Arc<crate::vfs::scoped::ScopedVfsStorageEngine>> {
-        if self.telegram_pools.contains_key(pool_name) {
-            return Err(crate::vfs::error::VfsError::Internal(
-                "telegram storage pool does not use the scoped engine; use create_user_storage"
-                    .to_string(),
-            ));
-        }
-        let pool = if let Some(pool) = self.pools.get(pool_name) {
-            Arc::clone(pool)
-        } else {
-            self.route_by_role(role_id)?
-        };
-        let task_handler = self.task_handler.as_ref().map(Arc::clone);
-        let wal_manager = self.wal_manager.as_ref().map(Arc::clone);
-        let engine = crate::vfs::scoped::ScopedVfsStorageEngine::new(
-            db,
-            user_id.to_string(),
-            pool,
-            journal_recorder,
-            task_handler,
-            wal_manager,
-        )?;
-        Ok(Arc::new(engine))
-    }
     pub async fn cleanup_all_s3_multiparts(&self, max_age_secs: u64) -> usize {
         let mut total_cleaned = 0;
-
         if let Ok(keys) = yh_fast_kv_storage_hub::api::helpers::scan_keys("s3:multipart:").await {
             for key in keys {
                 if let Ok(Some(state_val)) =
@@ -469,7 +458,6 @@ impl VfsStorageHub {
                         false
                     };
                     if is_expired {
-
                         let _ = yh_fast_kv_storage_hub::api::helpers::del(&key).await;
                         total_cleaned += 1;
                     }

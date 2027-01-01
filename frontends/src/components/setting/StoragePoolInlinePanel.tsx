@@ -34,6 +34,7 @@ type PoolItem = {
   driver: Driver;
   root: string;
   enabled: boolean;
+  enableRecycleBin: boolean;
   options: Record<string, string>;
 };
 
@@ -224,31 +225,29 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
       const parsed = configAdapter.parse(source);
       const root = asRecord(parsed);
       const hub = asRecord(root["vfs_storage_hub"]);
-      const connectors = Array.isArray(hub["connectors"])
-        ? hub["connectors"].filter(isRecord)
+      const backends = Array.isArray(hub["storage_backends"])
+        ? hub["storage_backends"].filter(isRecord)
         : [];
-      const pools = Array.isArray(hub["pools"]) ? hub["pools"].filter(isRecord) : [];
-      const nextItems: PoolItem[] = pools.map((pool, index) => {
-        const connector =
-          connectors.find((item) => item["name"] === pool["primary_connector"]) ?? {};
-        const optionsRaw = asRecord(connector["options"]);
+      const nextItems: PoolItem[] = backends.map((backend, index) => {
+        const optionsRaw = asRecord(backend["options"]);
         return {
           id:
-            typeof pool["name"] === "string" && pool["name"].length > 0
-              ? pool["name"]
+            typeof backend["name"] === "string" && backend["name"].length > 0
+              ? backend["name"]
               : `${index}`,
           name:
-            typeof pool["name"] === "string" && pool["name"].length > 0
-              ? pool["name"]
-              : `pool-${index + 1}`,
-          driver: isSupportedDriver(connector["driver"])
-            ? connector["driver"]
+            typeof backend["name"] === "string" && backend["name"].length > 0
+              ? backend["name"]
+              : `local-fs-${index + 1}`,
+          driver: isSupportedDriver(backend["driver"])
+            ? backend["driver"]
             : defaultDriver,
           root:
-            typeof connector["root"] === "string"
-              ? connector["root"]
+            typeof backend["root"] === "string"
+              ? backend["root"]
               : "{RUNTIMEDIR}/vfs",
-          enabled: typeof pool["enable"] === "boolean" ? pool["enable"] : true,
+          enabled: typeof backend["enable"] === "boolean" ? backend["enable"] : true,
+          enableRecycleBin: typeof backend["enable_recycle_bin"] === "boolean" ? backend["enable_recycle_bin"] : true,
           options: Object.fromEntries(
             Object.entries(optionsRaw).map(([key, value]) => [
               key,
@@ -262,10 +261,11 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
         : [
             {
               id: makeId(),
-              name: "default-pool",
+              name: "local-fs",
               driver: defaultDriver,
               root: driverDefaults[defaultDriver].root,
               enabled: true,
+              enableRecycleBin: true,
               options: {},
             },
           ];
@@ -278,24 +278,30 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
       const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const hub = ensureRecord(root, "vfs_storage_hub");
-      hub["connectors"] = nextItems.map((item) => ({
-        name: `${item.name}-connector`,
+      delete hub["connectors"];
+      delete hub["pools"];
+      delete hub["default_pool"];
+      delete hub["policies"];
+      hub["storage_backends"] = nextItems.map((item) => ({
+        name: item.name,
         driver: item.driver,
         root: item.root,
         enable: item.enabled,
+        enable_recycle_bin: item.enableRecycleBin,
         options: item.options,
       }));
-      hub["pools"] = nextItems.map((item) => ({
-        name: item.name,
-        primary_connector: `${item.name}-connector`,
-        backup_connector: `${item.name}-connector`,
-        enable_write_cache: false,
-        enable: item.enabled,
-        options: {},
-      }));
-      hub["default_pool"] = nextItems[0]?.name ?? "default-pool";
-      if (!Array.isArray(hub["policies"])) {
-        hub["policies"] = [];
+      if (!Array.isArray(hub["local_mount_whitelist"]) || hub["local_mount_whitelist"].length === 0) {
+        hub["local_mount_whitelist"] = ["{RUNTIMEDIR}"];
+      }
+      if (!Array.isArray(hub["user_local_mount_bases"]) || hub["user_local_mount_bases"].length === 0) {
+        hub["user_local_mount_bases"] = ["{RUNTIMEDIR}/user-mounts"];
+      }
+      if (!Array.isArray(hub["group_storage_backends"]) || hub["group_storage_backends"].length === 0) {
+        const backendNames = nextItems.map((item) => item.name).filter((name) => name.trim().length > 0);
+        hub["group_storage_backends"] = [
+          { role_id: "100", backend_names: backendNames, max_mounts: 8, default_quota_bytes: 0 },
+          { role_id: "0", backend_names: backendNames, max_mounts: 8, default_quota_bytes: 0 },
+        ];
       }
       return configAdapter.stringify(root);
     },
@@ -438,10 +444,11 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
                 ...prev,
                 {
                   id: makeId(),
-                  name: `pool-${prev.length + 1}`,
+                  name: `backend-${prev.length + 1}`,
                   driver: defaultDriver,
                   root: driverDefaults[defaultDriver].root,
                   enabled: true,
+                  enableRecycleBin: true,
                   options: {},
                 },
               ])
@@ -449,7 +456,7 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
             className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-black"
           >
             <Plus size={16} />
-            {t("admin.config.storage.actions.addPool")}
+            {t("admin.config.storage.actions.addConnector")}
           </button>
         </div>
       </div>
@@ -473,7 +480,7 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
                 )}
               >
                 {item.name ||
-                  `${t("admin.config.storage.pools.pool")} #${index + 1}`}
+                  `${t("admin.config.storage.connectors.connector")} #${index + 1}`}
               </div>
               <button
                 type="button"
@@ -598,11 +605,39 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
                   }
                 />
               </div>
+              <div
+                className={cn(
+                  "flex flex-col gap-3 rounded-xl border px-3 py-3 md:col-span-2",
+                  isDark
+                    ? "border-white/10 bg-black/20"
+                    : "border-slate-200 bg-slate-50",
+                )}
+              >
+                <div className={cn("text-sm font-black", isDark ? "text-slate-100" : "text-slate-900")}>
+                  {t("admin.config.storage.fields.enableRecycleBin")}
+                </div>
+                <SettingSegmentedControl
+                  value={item.enableRecycleBin ? "enabled" : "disabled"}
+                  options={[
+                    { value: "enabled", label: t("common.enabled") },
+                    { value: "disabled", label: t("common.disabled") },
+                  ]}
+                  onChange={(value) =>
+                    patch((prev) =>
+                      prev.map((entry) =>
+                        entry.id === item.id
+                          ? { ...entry, enableRecycleBin: value === "enabled" }
+                          : entry,
+                      ),
+                    )
+                  }
+                />
+              </div>
             </div>
 
             {renderRemoteDriverFields(item)}
             {item.driver === "telegram" ? (
-              <TelegramLoginPanel poolName={item.name} />
+              <TelegramLoginPanel backendName={item.name} />
             ) : null}
           </div>
         ))}

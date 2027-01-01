@@ -19,8 +19,8 @@ async fn webdav_smoke_covers_list_upload_download_delete() -> Result<(), String>
         .build()
         .map_err(|e| format!("failed to build WebDAV client: {e}"))?;
 
-    let suite_dir_url = dav_url(&server, "/webdav-suite/");
-    let file_url = dav_url(&server, "/webdav-suite/hello.txt");
+    let suite_dir_url = dav_url(&server, "/disk/webdav-suite/");
+    let file_url = dav_url(&server, "/disk/webdav-suite/hello.txt");
     let root_url = dav_url(&server, "/");
     let file_body = b"hello from webdav smoke test".to_vec();
 
@@ -99,7 +99,7 @@ async fn webdav_smoke_covers_list_upload_download_delete() -> Result<(), String>
             "PROPFIND listing missing uploaded file: {propfind_before_delete_body}"
         ));
     }
-    if !propfind_before_delete_body.contains("/webdav-suite/") {
+    if !propfind_before_delete_body.contains("/disk/webdav-suite/") {
         return Err(format!(
             "PROPFIND listing missing collection href: {propfind_before_delete_body}"
         ));
@@ -112,7 +112,7 @@ async fn webdav_smoke_covers_list_upload_download_delete() -> Result<(), String>
             "root PROPFIND missing prefixed collection href: {root_propfind_body}"
         ));
     }
-    if !root_propfind_body.contains(&format!("{}/webdav-suite/", WEBDAV_MOUNT_PATH)) {
+    if !root_propfind_body.contains(&format!("{}/disk/", WEBDAV_MOUNT_PATH)) {
         return Err(format!(
             "root PROPFIND missing prefixed child href: {root_propfind_body}"
         ));
@@ -134,7 +134,7 @@ async fn webdav_smoke_covers_list_upload_download_delete() -> Result<(), String>
             "empty-body root PROPFIND missing prefixed collection href: {root_propfind_empty_body}"
         ));
     }
-    if !root_propfind_empty_body.contains(&format!("{}/webdav-suite/", WEBDAV_MOUNT_PATH)) {
+    if !root_propfind_empty_body.contains(&format!("{}/disk/", WEBDAV_MOUNT_PATH)) {
         return Err(format!(
             "empty-body root PROPFIND missing prefixed child href: {root_propfind_empty_body}"
         ));
@@ -245,9 +245,9 @@ async fn webdav_move_rename_returns_success_and_is_immediately_visible() -> Resu
         .build()
         .map_err(|e| format!("failed to build WebDAV move client: {e}"))?;
 
-    let suite_dir_url = dav_url(&server, "/move-suite/");
-    let source_url = dav_url(&server, "/move-suite/source.txt");
-    let target_url = dav_url(&server, "/move-suite/renamed.txt");
+    let suite_dir_url = dav_url(&server, "/disk/move-suite/");
+    let source_url = dav_url(&server, "/disk/move-suite/source.txt");
+    let target_url = dav_url(&server, "/disk/move-suite/renamed.txt");
     let file_body = b"rename me".to_vec();
 
     let mkcol_response = send_webdav_request(
@@ -485,11 +485,11 @@ async fn webdav_move_directory_with_trailing_slash_stays_immediately_visible() -
         .build()
         .map_err(|e| format!("failed to build WebDAV directory move client: {e}"))?;
 
-    let parent_url = dav_url(&server, "/dir-move-suite/");
-    let source_dir_url = dav_url(&server, "/dir-move-suite/source-dir/");
-    let target_dir_url = dav_url(&server, "/dir-move-suite/renamed-dir/");
-    let nested_file_url = dav_url(&server, "/dir-move-suite/source-dir/nested.txt");
-    let moved_nested_file_url = dav_url(&server, "/dir-move-suite/renamed-dir/nested.txt");
+    let parent_url = dav_url(&server, "/disk/dir-move-suite/");
+    let source_dir_url = dav_url(&server, "/disk/dir-move-suite/source-dir/");
+    let target_dir_url = dav_url(&server, "/disk/dir-move-suite/renamed-dir/");
+    let nested_file_url = dav_url(&server, "/disk/dir-move-suite/source-dir/nested.txt");
+    let moved_nested_file_url = dav_url(&server, "/disk/dir-move-suite/renamed-dir/nested.txt");
     let file_body = b"nested rename payload".to_vec();
 
     for dir_url in [parent_url.clone(), source_dir_url.clone()] {
@@ -670,14 +670,14 @@ async fn webdav_move_percent_encoded_path_stays_immediately_visible() -> Result<
         .build()
         .map_err(|e| format!("failed to build WebDAV percent-encoded move client: {e}"))?;
 
-    let suite_dir_url = dav_url(&server, "/encoded-move-suite/");
+    let suite_dir_url = dav_url(&server, "/disk/encoded-move-suite/");
     let source_url = dav_url(
         &server,
-        "/encoded-move-suite/report%202026%20%E4%BD%A0%E5%A5%BD.txt",
+        "/disk/encoded-move-suite/report%202026%20%E4%BD%A0%E5%A5%BD.txt",
     );
     let target_url = dav_url(
         &server,
-        "/encoded-move-suite/renamed%20report%20%E4%B8%96%E7%95%8C.txt",
+        "/disk/encoded-move-suite/renamed%20report%20%E4%B8%96%E7%95%8C.txt",
     );
     let file_body = b"encoded rename payload".to_vec();
 
@@ -838,8 +838,8 @@ async fn webdav_root_compatibility_supports_head_options_and_propfind() -> Resul
         .map_err(|e| format!("failed to build WebDAV root compatibility client: {e}"))?;
 
     let root_url = dav_url(&server, "/");
-    let suite_dir_url = dav_url(&server, "/compat-suite/");
-    let file_url = dav_url(&server, "/compat-suite/probe.txt");
+    let suite_dir_url = dav_url(&server, "/disk/compat-suite/");
+    let file_url = dav_url(&server, "/disk/compat-suite/probe.txt");
 
     let mkcol_response = send_webdav_request(
         &client,
@@ -929,7 +929,7 @@ async fn webdav_root_compatibility_supports_head_options_and_propfind() -> Resul
             "root compatibility PROPFIND missing prefixed collection href: {propfind_body}"
         ));
     }
-    if !propfind_body.contains(&format!("{}/compat-suite/", WEBDAV_MOUNT_PATH)) {
+    if !propfind_body.contains(&format!("{}/disk/", WEBDAV_MOUNT_PATH)) {
         return Err(format!(
             "root compatibility PROPFIND missing prefixed child href: {propfind_body}"
         ));

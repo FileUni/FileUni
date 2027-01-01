@@ -25,22 +25,19 @@ export interface DemoWalIssueEntry {
 }
 
 export interface DemoMountDtoShape {
+  backend_name?: string | null;
   created_at: string;
-  driver: string;
   enable: boolean;
   id: string;
+  kind: string;
   last_error?: string | null;
   last_sync_at?: string | null;
   last_sync_status?: string | null;
+  local_path?: string | null;
   mount_dir: string;
   name: string;
-  next_sync_at?: string | null;
-  options: Record<string, string>;
-  root: string;
-  sync_interval_minutes: number;
-  sync_mode: number;
-  sync_peer_dir?: string | null;
-  sync_timeout_secs: number;
+  quota_bytes: number;
+  storage_used: number;
   updated_at: string;
 }
 
@@ -125,21 +122,15 @@ export const createDefaultAdminMountRecords = (): DemoAdminMountRecord[] => {
       mount: {
         id: 'admin-mount-showcase-webdav',
         name: 'Showcase WebDAV',
-        driver: 'webdav',
-        root: '/team-share',
-        mount_dir: '/Mounted/Showcase WebDAV',
-        sync_peer_dir: '/Documents/Personal',
-        sync_mode: 1,
-        sync_interval_minutes: 20,
-        sync_timeout_secs: 300,
+        kind: 'backend',
+        backend_name: 'showcase-webdav',
+        local_path: null,
+        mount_dir: '/webdav',
+        quota_bytes: 0,
+        storage_used: 0,
         enable: true,
-        options: {
-          endpoint: 'https://showcase.demo.fileuni.local/webdav',
-          username: 'showcase',
-        },
         last_sync_status: 'success',
         last_sync_at: createdAt,
-        next_sync_at: createdAt,
         last_error: null,
         created_at: createdAt,
         updated_at: createdAt,
@@ -154,21 +145,15 @@ export const createDefaultAdminMountRecords = (): DemoAdminMountRecord[] => {
       mount: {
         id: 'admin-mount-showcase-s3',
         name: 'Showcase Archive',
-        driver: 's3',
-        root: '/archive',
-        mount_dir: '/Mounted/Showcase Archive',
-        sync_peer_dir: null,
-        sync_mode: 5,
-        sync_interval_minutes: 60,
-        sync_timeout_secs: 600,
+        kind: 'backend',
+        backend_name: 'showcase-archive',
+        local_path: null,
+        mount_dir: '/archive',
+        quota_bytes: 0,
+        storage_used: 0,
         enable: true,
-        options: {
-          bucket: 'showcase-demo-archive',
-          region: 'auto',
-        },
         last_sync_status: 'idle',
         last_sync_at: createdAt,
-        next_sync_at: createdAt,
         last_error: null,
         created_at: createdAt,
         updated_at: createdAt,
@@ -179,9 +164,14 @@ export const createDefaultAdminMountRecords = (): DemoAdminMountRecord[] => {
 
 export const buildRemoteMountPolicy = (currentMounts: number) => ({
   current_mounts: currentMounts,
-  max_private_mounts: 8,
-  min_sync_interval_minutes: 5,
-  max_sync_timeout_secs: 3600,
+  max_mounts: 8,
+  default_quota_bytes: 0,
+  available_backends: [
+    { name: 'local-fs', driver: 'fs', enable_recycle_bin: true },
+    { name: 'showcase-webdav', driver: 'webdav', enable_recycle_bin: true },
+    { name: 'showcase-archive', driver: 's3', enable_recycle_bin: false },
+  ],
+  user_local_mount_bases: ['{RUNTIMEDIR}/user-mounts'],
 });
 
 export const buildAdminStorageStats = () => ({
@@ -206,26 +196,15 @@ export const upsertMountRecord = (
     name: typeof payload.name === 'string' && payload.name.trim()
       ? payload.name.trim()
       : 'Demo Mount',
-    driver: typeof payload.driver === 'string' ? payload.driver : 'webdav',
-    root: typeof payload.root === 'string' && payload.root.trim() ? payload.root : '/',
-    mount_dir: typeof payload.mount_dir === 'string' && payload.mount_dir.trim() ? payload.mount_dir : '/Mounted/Demo',
-    sync_peer_dir: typeof payload.sync_peer_dir === 'string' && payload.sync_peer_dir.trim()
-      ? payload.sync_peer_dir
-      : null,
-    sync_mode: typeof payload.sync_mode === 'number' ? payload.sync_mode : 5,
-    sync_interval_minutes: typeof payload.sync_interval_minutes === 'number' ? payload.sync_interval_minutes : 15,
-    sync_timeout_secs: typeof payload.sync_timeout_secs === 'number' ? payload.sync_timeout_secs : 300,
+    kind: typeof payload.kind === 'string' ? payload.kind : 'backend',
+    backend_name: typeof payload.backend_name === 'string' ? payload.backend_name : null,
+    local_path: typeof payload.local_path === 'string' ? payload.local_path : null,
+    mount_dir: typeof payload.mount_dir === 'string' && payload.mount_dir.trim() ? payload.mount_dir : '/disk',
+    quota_bytes: typeof payload.quota_bytes === 'number' ? payload.quota_bytes : 0,
+    storage_used: 0,
     enable: payload.enable !== false,
-    options: typeof payload.options === 'object' && payload.options !== null
-      ? Object.fromEntries(
-          Object.entries(payload.options as Record<string, unknown>)
-            .filter(([key]) => key.trim().length > 0)
-            .map(([key, value]) => [key, String(value)]),
-        )
-      : {},
     last_sync_status: 'idle',
     last_sync_at: null,
-    next_sync_at: now,
     last_error: null,
     created_at: now,
     updated_at: now,
@@ -259,7 +238,6 @@ export const markMountSynced = (mount: DemoMountDtoShape) => {
   mount.last_sync_status = 'success';
   mount.last_sync_at = now;
   mount.updated_at = now;
-  mount.next_sync_at = new Date(Date.now() + mount.sync_interval_minutes * 60_000).toISOString();
   mount.last_error = null;
   return mount;
 };

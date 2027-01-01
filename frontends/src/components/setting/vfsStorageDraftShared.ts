@@ -24,27 +24,16 @@ export type ConnectorDraft = {
   driver: VfsDriver;
   root: string;
   enable: boolean;
-  options: KvPair[];
-};
-
-export type PoolDraft = {
-  id: string;
-  name: string;
-  primary_connector: string;
-  backup_connector: string;
-  enable_write_cache: boolean;
-  enable: boolean;
+  enable_recycle_bin: boolean;
   options: KvPair[];
 };
 
 export type PolicyDraft = {
   id: string;
   role_id: string;
-  pool_name: string;
-  default_quota: string;
-  max_private_mounts: string;
-  min_mount_sync_interval_minutes: string;
-  max_mount_sync_timeout_secs: string;
+  backend_names: string;
+  max_mounts: string;
+  default_quota_bytes: string;
 };
 
 export type CacheSectionDraft = {
@@ -73,7 +62,7 @@ export type ArchiveSectionDraft = {
   timeoutSecs: string;
 };
 
-export type ActiveTab = 'pools' | 'connectors' | 'policies';
+export type ActiveTab = 'connectors' | 'policies' | 'localPaths';
 
 export type ViewMode = 'main' | 'advanced';
 

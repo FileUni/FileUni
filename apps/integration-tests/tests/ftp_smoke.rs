@@ -26,7 +26,7 @@ fn run_ftp_smoke_step(port: u16) -> Result<(), String> {
     run_ftp_active_list_step(&mut ftp)?;
     ftp.set_mode(suppaftp::types::Mode::Passive);
 
-    let suite_dir = "ftp-suite";
+    let suite_dir = "disk/ftp-suite";
     let file_name = "hello.txt";
     let renamed_file_name = "renamed.txt";
     let payload = b"hello from ftp smoke test".to_vec();
@@ -133,7 +133,7 @@ fn run_ftp_smoke_step(port: u16) -> Result<(), String> {
     }
 
     ftp.cdup().map_err(to_string_err)?;
-    ftp.rmdir(suite_dir).map_err(to_string_err)?;
+    ftp.rmdir("ftp-suite").map_err(to_string_err)?;
     let _ = ftp.quit();
 
     Ok(())
@@ -143,18 +143,18 @@ fn run_ftp_active_list_step(ftp: &mut suppaftp::FtpStream) -> Result<(), String>
     ftp.set_mode(suppaftp::types::Mode::Active);
 
     let suite_dir = "ftp-active-suite";
-    let _ = ftp.list(None).map_err(to_string_err)?;
-    ftp.mkdir(suite_dir).map_err(to_string_err)?;
+    let _ = ftp.list(None).map_err(|e| format!("active list root: {e}"))?;
+    ftp.mkdir("disk/ftp-active-suite").map_err(|e| format!("active mkdir: {e}"))?;
 
-    let root_names = ftp.nlst(None).map_err(to_string_err)?;
-    if !root_names.iter().any(|name| name.trim() == suite_dir) {
+    let root_names = ftp.list(Some("disk")).map_err(|e| format!("active list disk: {e}"))?;
+    if !root_names.iter().any(|name| name.contains(suite_dir)) {
         return Err(format!(
             "FTP active mode NLST missing created directory: {:?}",
             root_names
         ));
     }
 
-    ftp.rmdir(suite_dir).map_err(to_string_err)?;
+    ftp.rmdir("disk/ftp-active-suite").map_err(|e| format!("active rmdir: {e}"))?;
     Ok(())
 }
 

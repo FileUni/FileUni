@@ -18,12 +18,12 @@ async fn archive_wal_amplification_smoke_tracks_sqlite_wal_growth_for_many_file_
 
     let archive_bytes = build_many_files_7z(160)?;
     client
-        .upload_raw("/wal-archive-suite-many.7z", archive_bytes)
+        .upload_raw("/disk/wal-archive-suite-many.7z", archive_bytes)
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            serde_json::json!({ "path": "/wal-archive-out" }),
+            serde_json::json!({ "path": "/disk/wal-archive-out" }),
         )
         .await?;
 
@@ -35,8 +35,8 @@ async fn archive_wal_amplification_smoke_tracks_sqlite_wal_growth_for_many_file_
         .post_json(
             "/api/v1/file/batch-decompress",
             serde_json::json!({
-                "paths": ["/wal-archive-suite-many.7z"],
-                "target_path": "/wal-archive-out",
+                "paths": ["/disk/wal-archive-suite-many.7z"],
+                "target_path": "/disk/wal-archive-out",
                 "overwrite": true,
                 "delete_archive": false,
             }),
@@ -55,7 +55,7 @@ async fn archive_wal_amplification_smoke_tracks_sqlite_wal_growth_for_many_file_
     }
 
     let list = client
-        .get_json_with_query("/api/v1/file/list", &[("path", "/wal-archive-out")])
+        .get_json_with_query("/api/v1/file/list", &[("path", "/disk/wal-archive-out")])
         .await?;
     let total = list
         .get("pagination")

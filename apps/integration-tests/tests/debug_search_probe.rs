@@ -15,37 +15,37 @@ async fn debug_search_probe() -> Result<(), String> {
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite" }),
+            json!({ "path": "/disk/pg-contract-suite" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite/alpha" }),
+            json!({ "path": "/disk/pg-contract-suite/alpha" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite/beta" }),
+            json!({ "path": "/disk/pg-contract-suite/beta" }),
         )
         .await?;
 
     for (path, body) in [
         (
-            "/pg-contract-suite/Alpha-Report.txt",
+            "/disk/pg-contract-suite/Alpha-Report.txt",
             b"pg-search-alpha".to_vec(),
         ),
         (
-            "/pg-contract-suite/alpha-notes.md",
+            "/disk/pg-contract-suite/alpha-notes.md",
             b"pg-search-beta".to_vec(),
         ),
         (
-            "/pg-contract-suite/alpha/shared.txt",
+            "/disk/pg-contract-suite/alpha/shared.txt",
             b"pg-shared-alpha".to_vec(),
         ),
         (
-            "/pg-contract-suite/beta/shared.txt",
+            "/disk/pg-contract-suite/beta/shared.txt",
             b"pg-shared-beta".to_vec(),
         ),
     ] {
@@ -57,7 +57,7 @@ async fn debug_search_probe() -> Result<(), String> {
             "/api/v1/file/search",
             &[
                 ("keyword", "ALPHA"),
-                ("path", "/pg-contract-suite"),
+                ("path", "/disk/pg-contract-suite"),
                 ("page", "1"),
                 ("page_size", "20"),
                 ("sort_by", "name"),

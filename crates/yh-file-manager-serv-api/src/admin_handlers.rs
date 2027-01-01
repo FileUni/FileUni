@@ -40,8 +40,6 @@ where
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct UserFileSettings {
     pub user_id: String,
-    pub pool_name: String,
-    pub base_dir: String,
     pub storage_type: String,
     pub sftp_enable_password: bool,
     #[schema(example = false)]
@@ -339,8 +337,6 @@ pub async fn get_user_file_settings(
         Ok(Some(info)) => {
             let settings = UserFileSettings {
                 user_id: info.user_id,
-                pool_name: info.pool_name,
-                base_dir: info.base_dir,
                 storage_type: "vfs".to_string(),
                 sftp_enable_password: info.sftp_enable_password,
                 thumbnail_disable_text: info.thumbnail_disable_text,
@@ -398,8 +394,6 @@ pub async fn get_all_user_dirs(
                 .into_iter()
                 .map(|info| UserFileSettings {
                     user_id: info.user_id,
-                    pool_name: info.pool_name,
-                    base_dir: info.base_dir,
                     storage_type: "vfs".to_string(),
                     sftp_enable_password: info.sftp_enable_password,
                     thumbnail_disable_text: info.thumbnail_disable_text,
@@ -689,7 +683,7 @@ pub struct IndexRebuildRequest {
 
 fn should_skip_index_rebuild_dir(path: &str) -> bool {
     let normalized = path.trim_end_matches('/');
-    if normalized == "/.recycle_bin" || normalized.starts_with("/.recycle_bin/") {
+    if normalized.ends_with("/.recycle_bin") || normalized.contains("/.recycle_bin/") {
         return true;
     }
     if normalized.starts_with(yh_filemanager_vfs_storage_hub::vfs::LOGICAL_TEMP_PREFIX) {
@@ -1000,8 +994,6 @@ pub async fn update_user_file_settings(
                 &service.db,
                 &user_id,
                 &UserSettingsUpdatePatch {
-                    pool_name: Some(req.pool_name),
-                    base_dir: Some(req.base_dir),
                     storage_quota: Some(req.storage_quota),
                     thumbnail_disable_text: Some(req.thumbnail_disable_text),
                     thumbnail_disable_markdown: Some(req.thumbnail_disable_markdown),

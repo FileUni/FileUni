@@ -88,6 +88,7 @@ impl ShareService {
             name,
             path,
             is_dir: share.snapshot_is_dir.unwrap_or(false),
+            mount_id: None,
             storage_id: None,
             backend_type: None,
             backend_key: None,

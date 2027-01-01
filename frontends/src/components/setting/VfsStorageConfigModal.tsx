@@ -17,7 +17,6 @@ import {
   type CacheSectionDraft,
   type ConnectorDraft,
   type PolicyDraft,
-  type PoolDraft,
   type ConfigAdapter,
   type VfsDriver,
   normalizeOptionsForDriver,
@@ -27,7 +26,6 @@ import {
   buildDefaultVfsStorageState,
   createConnectorDraft,
   createPolicyDraft,
-  createPoolDraft,
   isVfsDriver,
   parseVfsStorageDraftFromContent,
   validateVfsDraft,
@@ -67,11 +65,12 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
   const isDark = resolvedTheme === "dark";
   const hasDirectoryPicker = Boolean(onPickDirectory);
 
-  const [tab, setTab] = useState<ActiveTab>("pools");
+  const [tab, setTab] = useState<ActiveTab>("connectors");
   const [view, setView] = useState<ViewMode>("main");
   const [connectors, setConnectors] = useState<ConnectorDraft[]>(() => buildDefaultVfsStorageState().connectors);
-  const [pools, setPools] = useState<PoolDraft[]>(() => buildDefaultVfsStorageState().pools);
-  const [defaultPool, setDefaultPool] = useState(() => buildDefaultVfsStorageState().defaultPool);
+  const [localMountWhitelist, setLocalMountWhitelist] = useState(() => buildDefaultVfsStorageState().localMountWhitelist);
+  const [userLocalMountBases, setUserLocalMountBases] = useState(() => buildDefaultVfsStorageState().userLocalMountBases);
+  const [mainConnectorName, setMainConnectorName] = useState("");
   const [policies, setPolicies] = useState<PolicyDraft[]>(() => buildDefaultVfsStorageState().policies);
   const [cacheSection, setCacheSection] = useState<CacheSectionDraft>(() => buildDefaultVfsStorageState().cacheSection);
   const [archiveSection, setArchiveSection] = useState<ArchiveSectionDraft>(() => buildDefaultVfsStorageState().archiveSection);
@@ -89,39 +88,24 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
     setValidationErrors([]);
     const parsed = parseVfsStorageDraftFromContent(content, configAdapter);
     setConnectors(parsed.connectors);
-    setPools(parsed.pools);
-    setDefaultPool(parsed.defaultPool);
+    setLocalMountWhitelist(parsed.localMountWhitelist);
+    setUserLocalMountBases(parsed.userLocalMountBases);
+    setMainConnectorName(parsed.connectors[0]?.name ?? "");
     setPolicies(parsed.policies);
     setCacheSection(parsed.cacheSection);
     setArchiveSection(parsed.archiveSection);
     setError(parsed.error);
     setView("main");
-    setTab("pools");
+    setTab("connectors");
   }, [content, isOpen, configAdapter]);
 
   const connectorNames = useMemo(() => {
     return connectors.map((c) => c.name.trim()).filter((v) => v.length > 0);
   }, [connectors]);
 
-  const poolNames = useMemo(() => {
-    return pools.map((p) => p.name.trim()).filter((v) => v.length > 0);
-  }, [pools]);
-
-  const mainPool = useMemo(() => {
-    const wanted = defaultPool.trim();
-    if (wanted.length > 0) {
-      const found = pools.find((p) => p.name.trim() === wanted);
-      if (found) return found;
-    }
-    return pools[0] ?? null;
-  }, [defaultPool, pools]);
-
   const mainConnector = useMemo(() => {
-    if (!mainPool) return null;
-    const wanted = mainPool.primary_connector.trim();
-    if (wanted.length === 0) return null;
-    return connectors.find((c) => c.name.trim() === wanted) ?? null;
-  }, [connectors, mainPool]);
+    return connectors.find((c) => c.name.trim() === mainConnectorName.trim()) ?? connectors[0] ?? null;
+  }, [connectors, mainConnectorName]);
 
   const driverLabel = useCallback(
     (driver: VfsDriver): string => {
@@ -142,9 +126,9 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
     }
     const errs = validateVfsDraft(t, {
       connectors,
-      pools,
-      defaultPool,
       policies,
+      localMountWhitelist,
+      userLocalMountBases,
     });
     if (errs.length > 0) {
       setValidationErrors(errs);
@@ -155,9 +139,9 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
       content,
       configAdapter,
       connectors,
-      pools,
-      defaultPool,
       policies,
+      localMountWhitelist,
+      userLocalMountBases,
       cacheSection,
       archiveSection,
     });
@@ -185,27 +169,28 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
     cacheSection,
     connectors,
     content,
-    defaultPool,
     error,
+    localMountWhitelist,
     onClose,
     onContentChange,
     policies,
-    pools,
     t,
+    userLocalMountBases,
     configAdapter,
   ]);
 
   const resetToLocalDefaults = useCallback(() => {
     const defaults = buildDefaultVfsStorageState();
     setConnectors(defaults.connectors);
-    setPools(defaults.pools);
-    setDefaultPool(defaults.defaultPool);
+    setLocalMountWhitelist(defaults.localMountWhitelist);
+    setUserLocalMountBases(defaults.userLocalMountBases);
+    setMainConnectorName(defaults.connectors[0]?.name ?? "");
     setPolicies(defaults.policies);
     setCacheSection(defaults.cacheSection);
     setArchiveSection(defaults.archiveSection);
     setValidationErrors([]);
     setError(null);
-    setTab("pools");
+    setTab("connectors");
   }, []);
 
   const updateConnector = useCallback(
@@ -225,13 +210,15 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
       if (!oldName.trim() || oldName === nextName) {
         return next;
       }
-      setPools((poolsPrev) =>
-        poolsPrev.map((p) => ({
-          ...p,
-          primary_connector:
-            p.primary_connector === oldName ? nextName : p.primary_connector,
-          backup_connector:
-            p.backup_connector === oldName ? nextName : p.backup_connector,
+      setMainConnectorName((prevName) => (prevName === oldName ? nextName : prevName));
+      setPolicies((prevPolicies) =>
+        prevPolicies.map((policy) => ({
+          ...policy,
+          backend_names: policy.backend_names
+            .split(",")
+            .map((name) => (name.trim() === oldName ? nextName : name.trim()))
+            .filter((name) => name.length > 0)
+            .join(", "),
         })),
       );
       return next;
@@ -243,17 +230,15 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
       const removing = prev.find((c) => c.id === id);
       const next = prev.filter((c) => c.id !== id);
       const removedName = removing?.name ?? "";
-      const fallbackName = next[0]?.name ?? "";
       if (removedName.trim().length > 0) {
-        setPools((poolsPrev) =>
-          poolsPrev.map((p) => ({
-            ...p,
-            primary_connector:
-              p.primary_connector === removedName
-                ? fallbackName
-                : p.primary_connector,
-            backup_connector:
-              p.backup_connector === removedName ? "" : p.backup_connector,
+        setPolicies((prevPolicies) =>
+          prevPolicies.map((policy) => ({
+            ...policy,
+            backend_names: policy.backend_names
+              .split(",")
+              .map((name) => name.trim())
+              .filter((name) => name.length > 0 && name !== removedName)
+              .join(", "),
           })),
         );
       }
@@ -273,80 +258,9 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
     setConnectors((prev) => [...prev, createConnectorDraft(name)]);
   }, [connectorNames]);
 
-  const updatePool = useCallback(
-    (id: string, updater: (prev: PoolDraft) => PoolDraft) => {
-      setPools((prev) => prev.map((p) => (p.id === id ? updater(p) : p)));
-    },
-    [],
-  );
-
-  const renamePool = useCallback((id: string, nextName: string) => {
-    setPools((prev) => {
-      const current = prev.find((p) => p.id === id);
-      const oldName = current?.name ?? "";
-      const next = prev.map((p) =>
-        p.id === id ? { ...p, name: nextName } : p,
-      );
-      if (!oldName.trim() || oldName === nextName) {
-        return next;
-      }
-      setDefaultPool((prevDefault) =>
-        prevDefault === oldName ? nextName : prevDefault,
-      );
-      setPolicies((prevPolicies) =>
-        prevPolicies.map((policy) => ({
-          ...policy,
-          pool_name: policy.pool_name === oldName ? nextName : policy.pool_name,
-        })),
-      );
-      return next;
-    });
-  }, []);
-
-  const removePool = useCallback((id: string) => {
-    setPools((prev) => {
-      const removing = prev.find((p) => p.id === id);
-      const next = prev.filter((p) => p.id !== id);
-      const removedName = removing?.name ?? "";
-      const fallbackName = next[0]?.name ?? "";
-      if (removedName.trim().length > 0) {
-        setDefaultPool((prevDefault) =>
-          prevDefault === removedName ? fallbackName : prevDefault,
-        );
-        setPolicies((prevPolicies) =>
-          prevPolicies.map((policy) => ({
-            ...policy,
-            pool_name:
-              policy.pool_name === removedName
-                ? fallbackName
-                : policy.pool_name,
-          })),
-        );
-      }
-      return next;
-    });
-  }, []);
-
-  const addPool = useCallback(() => {
-    const baseName = "pool";
-    const existing = new Set(poolNames);
-    let index = 1;
-    let name = `${baseName}-${index}`;
-    while (existing.has(name)) {
-      index += 1;
-      name = `${baseName}-${index}`;
-    }
-    const defaultConnector = connectorNames[0] ?? "local-fs";
-    setPools((prev) => [...prev, createPoolDraft(name, defaultConnector)]);
-    if (!defaultPool.trim()) {
-      setDefaultPool(name);
-    }
-  }, [connectorNames, defaultPool, poolNames]);
-
   const addPolicy = useCallback(() => {
-    const fallbackPool = defaultPool.trim() || poolNames[0] || "default-pool";
-    setPolicies((prev) => [...prev, createPolicyDraft(fallbackPool)]);
-  }, [defaultPool, poolNames]);
+    setPolicies((prev) => [...prev, createPolicyDraft(connectorNames[0] ?? "local-fs")]);
+  }, [connectorNames]);
 
   const removePolicy = useCallback((id: string) => {
     setPolicies((prev) => prev.filter((p) => p.id !== id));
@@ -406,7 +320,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
               isDark ? "text-slate-200" : "text-slate-600",
             )}
           >
-            {t("admin.config.storage.fields.defaultPool")}
+            {t("admin.config.storage.connectors.connector")}
           </div>
           <select
             className={cn(
@@ -415,12 +329,12 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
                 ? "border-white/15 bg-black/30 text-white"
                 : "border-slate-300 bg-white text-slate-900",
             )}
-            value={defaultPool}
-            onChange={(e) => setDefaultPool(e.target.value)}
+            value={mainConnector?.name ?? ""}
+            onChange={(e) => setMainConnectorName(e.target.value)}
           >
-            {pools.map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.name || "(unnamed)"}
+            {connectors.map((connector) => (
+              <option key={connector.id} value={connector.name}>
+                {connector.name || "(unnamed)"}
               </option>
             ))}
           </select>
@@ -576,7 +490,6 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
       {view === "main" && !showAllSections && (
         <VfsStorageMainSection
           isDark={isDark}
-          mainPool={mainPool}
           mainConnector={mainConnector}
           connectors={connectors}
           hasDirectoryPicker={hasDirectoryPicker}
@@ -586,13 +499,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
             setView("advanced");
             setTab("connectors");
           }}
-          onSelectPrimaryConnector={(connectorName) => {
-            if (!mainPool) return;
-            updatePool(mainPool.id, (prev) => ({
-              ...prev,
-              primary_connector: connectorName,
-            }));
-          }}
+          onSelectPrimaryConnector={setMainConnectorName}
           onRenameConnector={renameConnector}
           onUpdateConnector={updateConnector}
           onPickConnectorRoot={(id) => {
@@ -607,10 +514,10 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
           showAllSections={showAllSections}
           tab={tab}
           connectors={connectors}
-          pools={pools}
           policies={policies}
           connectorNames={connectorNames}
-          poolNames={poolNames}
+          localMountWhitelist={localMountWhitelist}
+          userLocalMountBases={userLocalMountBases}
           hasDirectoryPicker={hasDirectoryPicker}
           pickingConnectorId={pickingConnectorId}
           onTabChange={setTab}
@@ -621,10 +528,8 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
           onPickConnectorRoot={(id) => {
             void pickConnectorRoot(id);
           }}
-          onAddPool={addPool}
-          onRenamePool={renamePool}
-          onUpdatePool={updatePool}
-          onRemovePool={removePool}
+          onLocalMountWhitelistChange={setLocalMountWhitelist}
+          onUserLocalMountBasesChange={setUserLocalMountBases}
           onAddPolicy={addPolicy}
           onUpdatePolicy={updatePolicy}
           onRemovePolicy={removePolicy}
@@ -680,7 +585,6 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
           {view === "main" && !showAllSections && (
             <VfsStorageMainSection
               isDark={isDark}
-              mainPool={mainPool}
               mainConnector={mainConnector}
               connectors={connectors}
               hasDirectoryPicker={hasDirectoryPicker}
@@ -690,13 +594,7 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
                 setView("advanced");
                 setTab("connectors");
               }}
-              onSelectPrimaryConnector={(connectorName) => {
-                if (!mainPool) return;
-                updatePool(mainPool.id, (prev) => ({
-                  ...prev,
-                  primary_connector: connectorName,
-                }));
-              }}
+              onSelectPrimaryConnector={setMainConnectorName}
               onRenameConnector={renameConnector}
               onUpdateConnector={updateConnector}
               onPickConnectorRoot={(id) => {
@@ -711,10 +609,10 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
               showAllSections={showAllSections}
               tab={tab}
               connectors={connectors}
-              pools={pools}
               policies={policies}
               connectorNames={connectorNames}
-              poolNames={poolNames}
+              localMountWhitelist={localMountWhitelist}
+              userLocalMountBases={userLocalMountBases}
               hasDirectoryPicker={hasDirectoryPicker}
               pickingConnectorId={pickingConnectorId}
               onTabChange={setTab}
@@ -725,10 +623,8 @@ export const VfsStorageConfigModal: React.FC<VfsStorageConfigModalProps> = ({
               onPickConnectorRoot={(id) => {
                 void pickConnectorRoot(id);
               }}
-              onAddPool={addPool}
-              onRenamePool={renamePool}
-              onUpdatePool={updatePool}
-              onRemovePool={removePool}
+              onLocalMountWhitelistChange={setLocalMountWhitelist}
+              onUserLocalMountBasesChange={setUserLocalMountBases}
               onAddPolicy={addPolicy}
               onUpdatePolicy={updatePolicy}
               onRemovePolicy={removePolicy}

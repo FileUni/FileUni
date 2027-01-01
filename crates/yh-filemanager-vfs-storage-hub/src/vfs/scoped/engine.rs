@@ -13,6 +13,11 @@ use tokio::sync::OnceCell;
 
 pub struct ScopedVfsStorageEngine {
     pub(crate) user_id: Arc<str>,
+    pub(crate) mount_id: Arc<str>,
+    pub(crate) mount_dir: Arc<str>,
+    pub(crate) physical_prefix: Arc<str>,
+    pub(crate) quota_bytes: i64,
+    pub(crate) recycle_bin_enabled: bool,
     pub(crate) user_path_prefix: Arc<str>,
     pub(crate) pool: Arc<VfsPool>,
     pub(crate) db: Arc<DatabaseConnection>,
@@ -36,8 +41,30 @@ impl ScopedVfsStorageEngine {
         task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
         wal_manager: Option<Arc<VfsWalManager>>,
     ) -> VfsResult<Self> {
+        Self::new_for_mount(db, user_id, pool, journal_recorder, task_handler, wal_manager, String::new(), "/".to_string(), String::new(), 0, true)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn new_for_mount(
+        db: Arc<DatabaseConnection>,
+        user_id: String,
+        pool: Arc<VfsPool>,
+        journal_recorder: Option<Arc<dyn crate::vfs::VfsJournalRecorder>>,
+        task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
+        wal_manager: Option<Arc<VfsWalManager>>,
+        mount_id: String,
+        mount_dir: String,
+        physical_prefix: String,
+        quota_bytes: i64,
+        recycle_bin_enabled: bool,
+    ) -> VfsResult<Self> {
         let user_id_arc: Arc<str> = user_id.into();
-        let user_path_prefix: Arc<str> = format!("{}/", user_id_arc).into();
+        let physical_prefix_arc: Arc<str> = physical_prefix.trim_matches('/').to_string().into();
+        let user_path_prefix: Arc<str> = if physical_prefix_arc.is_empty() {
+            "".into()
+        } else {
+            format!("{}/", physical_prefix_arc).into()
+        };
         let index_service = Arc::new(FileIndexService::new(Arc::clone(&db)));
         let cache = Arc::new(VfsCache::new(user_id_arc.as_ref(), true));
         let temp_manager = get_global_temp_manager_sync().ok_or_else(|| {
@@ -49,6 +76,11 @@ impl ScopedVfsStorageEngine {
         Ok(Self {
             db,
             user_id: user_id_arc,
+            mount_id: mount_id.into(),
+            mount_dir: mount_dir.trim_end_matches('/').to_string().into(),
+            physical_prefix: physical_prefix_arc,
+            quota_bytes,
+            recycle_bin_enabled,
             user_path_prefix,
             pool,
             index_service,
@@ -65,6 +97,11 @@ impl ScopedVfsStorageEngine {
     pub fn clone_for_async(&self) -> Self {
         Self {
             user_id: Arc::clone(&self.user_id),
+            mount_id: Arc::clone(&self.mount_id),
+            mount_dir: Arc::clone(&self.mount_dir),
+            physical_prefix: Arc::clone(&self.physical_prefix),
+            quota_bytes: self.quota_bytes,
+            recycle_bin_enabled: self.recycle_bin_enabled,
             user_path_prefix: Arc::clone(&self.user_path_prefix),
             pool: Arc::clone(&self.pool),
             db: Arc::clone(&self.db),

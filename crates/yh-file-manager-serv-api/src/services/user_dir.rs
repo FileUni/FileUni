@@ -5,19 +5,6 @@ use std::sync::Arc;
 use yh_api_middlewares::request_context::RequestContext;
 use yh_filemanager_vfs_storage_hub::VfsStorage;
 
-fn is_path_overlap(left: &str, right: &str) -> bool {
-    if left == "/" || right == "/" {
-        return true;
-    }
-    left == right
-        || left
-            .strip_prefix(right)
-            .is_some_and(|rest| rest.starts_with('/'))
-        || right
-            .strip_prefix(left)
-            .is_some_and(|rest| rest.starts_with('/'))
-}
-
 pub(crate) fn path_matches_protected_root(path: &str, protected_root: &str) -> bool {
     let normalized_path = crate::utils::normalize_logical_path_without_trailing_slash(path);
     let normalized_root =
@@ -29,13 +16,13 @@ pub(crate) fn path_matches_protected_root(path: &str, protected_root: &str) -> b
 }
 
 fn is_reserved_protected_root(path: &str) -> bool {
-    matches!(
-        path,
-        "/.recycle_bin" | "/.thumbs" | "/.virtual" | "/.protected"
-    ) || path.starts_with("/.recycle_bin/")
-        || path.starts_with("/.thumbs/")
-        || path.starts_with("/.virtual/")
-        || path.starts_with("/.protected/")
+    path == "/"
+        || path.split('/').any(|segment| {
+            matches!(
+                segment,
+                ".recycle_bin" | ".thumbs" | ".virtual" | ".protected" | ".fileuni-thumbnail"
+            )
+        })
 }
 
 impl FileManagerService {
@@ -352,8 +339,6 @@ impl FileManagerService {
             .await?;
         Ok(serde_json::json!({
             "user_id": info.user_id.as_str(),
-            "pool_name": info.pool_name.as_str(),
-            "base_dir": info.base_dir.as_str(),
             "storage_type": "vfs",
             "sftp_enable_password": info.sftp_enable_password,
             "s3_access_key": info.s3_access_key.clone(),
@@ -418,7 +403,7 @@ impl FileManagerService {
         let normalized_root = crate::utils::normalize_logical_path_without_trailing_slash(root);
         if is_reserved_protected_root(&normalized_root) {
             return Err(anyhow::anyhow!(
-                "Protected storage cannot be enabled on reserved system directories"
+                "Protected storage cannot be enabled on the virtual root directory or reserved system directories; enable it on a whole mount or a directory inside a mount"
             ));
         }
 
@@ -436,32 +421,31 @@ impl FileManagerService {
             user_id,
         )
         .await?;
-        if mounts
-            .iter()
-            .any(|mount| is_path_overlap(&normalized_root, &mount.model.mount_dir))
-        {
+        if !mounts.iter().any(|mount| {
+            mount.model.enable
+                && (normalized_root == mount.model.mount_dir
+                    || normalized_root
+                        .strip_prefix(&mount.model.mount_dir)
+                        .is_some_and(|rest| rest.starts_with('/')))
+        }) {
             return Err(anyhow::anyhow!(
-                "Protected storage does not support mount directories in phase 1"
+                "Protected storage must be enabled on a whole mount or a directory inside a mount"
             ));
         }
 
         let storage = self.get_storage_for_user(context).await?;
-        if normalized_root == "/" && !storage.exists("/").await? {
-            let _ = storage.create_dir("/").await?;
-        }
         let info = storage.stat(&normalized_root).await?;
         if !info.is_dir {
             return Err(anyhow::anyhow!("Protected root must be a directory"));
         }
         let entries = storage.list(&normalized_root).await?;
-        let has_visible_entries = if normalized_root == "/" {
-            entries.into_iter().any(|entry| {
-                let path = entry.path.as_ref();
-                path != "/" && !path.starts_with("/.thumbs") && !path.starts_with("/.protected")
-            })
-        } else {
-            !entries.is_empty()
-        };
+        let has_visible_entries = entries.into_iter().any(|entry| {
+            let name = entry.path.rsplit('/').next().unwrap_or("");
+            !matches!(
+                name,
+                ".recycle_bin" | ".thumbs" | ".virtual" | ".protected" | ".fileuni-thumbnail"
+            )
+        });
         if has_visible_entries {
             return Err(anyhow::anyhow!(
                 "Phase 1 only allows enabling protected storage on an empty directory"
@@ -562,10 +546,6 @@ impl FileManagerService {
             .ensure_user_settings(&self.db, user_id, &user_info.role_id.to_string())
             .await?;
         let patch = yh_filemanager_vfs_storage_hub::business::services::UserSettingsUpdatePatch {
-            pool_name: settings
-                .get("pool_name")
-                .and_then(|v| v.as_str())
-                .map(std::borrow::ToOwned::to_owned),
             storage_quota: settings.get("storage_quota").and_then(|v| v.as_i64()),
             thumbnail_disable_text: settings
                 .get("thumbnail_disable_text")

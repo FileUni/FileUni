@@ -13,7 +13,7 @@ async fn web_api_low_resource_restart_smoke_recovers_after_restart() -> Result<(
         let initial_client = server.login(INITIAL_ADMIN_PASSWORD).await?;
         verify_basic_low_resource_web_api_flow(
             &initial_client,
-            "/low-resource-restart/pre-restart",
+            "/disk/low-resource-restart/pre-restart",
         )
         .await?;
 
@@ -22,7 +22,7 @@ async fn web_api_low_resource_restart_smoke_recovers_after_restart() -> Result<(
         let recovered_client = server.login(INITIAL_ADMIN_PASSWORD).await?;
         verify_basic_low_resource_web_api_flow(
             &recovered_client,
-            "/low-resource-restart/post-restart",
+            "/disk/low-resource-restart/post-restart",
         )
         .await?;
 

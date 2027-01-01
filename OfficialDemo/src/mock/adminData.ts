@@ -722,7 +722,6 @@ export const getAdminFileSettings = (userId: string) => {
   if (!settings) return null;
   return {
     user_id: userId,
-    base_dir: '/',
     storage_type: 'localfs',
     s3_access_key: '',
     s3_secret_key: '',

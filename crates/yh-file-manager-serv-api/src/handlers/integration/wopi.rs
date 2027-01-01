@@ -154,7 +154,6 @@ pub async fn wopi_open(
         .generate_token(
             &user_id,
             &role_id,
-            &user_settings.pool_name,
             &query.path,
             can_write,
         )
@@ -336,11 +335,10 @@ pub async fn check_file_info(
 
     let storage = service
         .storage_hub
-        .create_scoped_engine_with_pool(
+        .create_user_storage(
             service.db.to_owned(),
             &token_data.user_id,
             &token_data.role_id,
-            &token_data.pool_name,
             Some(service.journal_logger.to_owned()),
         )
         .await
@@ -444,11 +442,10 @@ pub async fn get_file_content(
         })?;
     let storage = service
         .storage_hub
-        .create_scoped_engine_with_pool(
+        .create_user_storage(
             service.db.to_owned(),
             &token_data.user_id,
             &token_data.role_id,
-            &token_data.pool_name,
             Some(service.journal_logger.to_owned()),
         )
         .await
@@ -522,11 +519,10 @@ pub async fn put_file_content(
     }
     let storage = service
         .storage_hub
-        .create_scoped_engine_with_pool(
+        .create_user_storage(
             service.db.to_owned(),
             &token_data.user_id,
             &token_data.role_id,
-            &token_data.pool_name,
             Some(service.journal_logger.to_owned()),
         )
         .await

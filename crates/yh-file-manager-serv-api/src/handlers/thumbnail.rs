@@ -105,11 +105,10 @@ pub async fn get_thumbnail(
     };
     let storage = service
         .storage_hub
-        .create_scoped_engine_with_pool(
+        .create_user_storage(
             service.db.to_owned(),
             &token_data.user_id,
             &token_data.role_id,
-            &token_data.pool_name,
             Some(service.journal_logger.to_owned()),
         )
         .await

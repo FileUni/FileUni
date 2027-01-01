@@ -191,6 +191,7 @@ impl ScopedVfsStorageEngine {
         }
         Ok(list
             .into_iter()
+            .filter(|e| self.mount_id.is_empty() || e.mount_id.as_deref() == Some(self.mount_id.as_ref()))
             .map(|e| VfsFileInfo {
                 name: e.name.into(),
                 path: e.path.into(),
@@ -241,13 +242,20 @@ impl ScopedVfsStorageEngine {
                 "Recycle bin is disabled for protected subdirectory storage".to_string(),
             ));
         }
-        if normalized.starts_with("/.recycle_bin/") {
+        if normalized.contains("/.recycle_bin/") {
             return Err(VfsError::Internal(
                 "Path is already inside recycle bin".to_string(),
             ));
         }
+        if !self.recycle_bin_enabled {
+            return self.delete_impl(&normalized).await;
+        }
         let info = self.stat_impl(&normalized).await?;
-        let trash_path = format!("/.recycle_bin/{}_{}", uuid::Uuid::now_v7(), info.name);
+        let trash_path = if self.mount_dir.as_ref() == "/" || self.mount_dir.is_empty() {
+            format!("/.recycle_bin/{}_{}", uuid::Uuid::now_v7(), info.name)
+        } else {
+            format!("{}/.recycle_bin/{}_{}", self.mount_dir, uuid::Uuid::now_v7(), info.name)
+        };
         if let Some(plan) = self.get_protected_plan(&normalized).await?
             && plan.root == "/"
             && !self.is_hidden_storage_path(&normalized)
@@ -328,7 +336,7 @@ impl ScopedVfsStorageEngine {
     pub(super) async fn restore_from_trash_impl(&self, path: &str) -> VfsResult<VfsFileInfo> {
         self.check_maintenance()?;
         let normalized = self.validate_file_operation(path).await?;
-        if !normalized.starts_with("/.recycle_bin/") {
+        if !normalized.contains("/.recycle_bin/") {
             return Err(VfsError::Internal(
                 "Path is not inside recycle bin".to_string(),
             ));
@@ -421,6 +429,7 @@ impl ScopedVfsStorageEngine {
             .map_err(|e| VfsError::Internal(e.to_string()))?;
         Ok(list
             .into_iter()
+            .filter(|e| self.mount_id.is_empty() || e.mount_id.as_deref() == Some(self.mount_id.as_ref()))
             .map(|e| VfsFileInfo {
                 name: e.name.into(),
                 path: e.path.into(),

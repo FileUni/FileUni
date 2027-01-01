@@ -440,33 +440,28 @@ user_center:
   refresh_token_secret: CHANGE_ME_TO_A_SECURE_STRING_32_BYTES
   token_prefix: Bearer
 vfs_storage_hub:
-  connectors:
+  storage_backends:
   - name: local-fs
     driver: fs
     root: /tmp/.tmp8lgeWo/runtime/vfs
     enable: true
+    enable_recycle_bin: true
     options: {}
-  default_pool: default-pool
-  policies:
+  local_mount_whitelist:
+  - /tmp/.tmp8lgeWo/runtime
+  user_local_mount_bases:
+  - /tmp/.tmp8lgeWo/runtime/user-mounts
+  group_storage_backends:
   - role_id: '0'
-    pool_name: default-pool
-    default_quota: 1073741824
-    max_private_mounts: 4
-    min_mount_sync_interval_minutes: 1
-    max_mount_sync_timeout_secs: 300
+    backend_names:
+    - local-fs
+    max_mounts: 8
+    default_quota_bytes: 1073741824
   - role_id: '100'
-    pool_name: default-pool
-    default_quota: 1073741824
-    max_private_mounts: 4
-    min_mount_sync_interval_minutes: 1
-    max_mount_sync_timeout_secs: 300
-  pools:
-  - name: default-pool
-    primary_connector: local-fs
-    backup_connector: local-fs
-    enable_write_cache: false
-    enable: true
-    options: {}
+    backend_names:
+    - local-fs
+    max_mounts: 8
+    default_quota_bytes: 1073741824
   batch_operation:
     max_concurrent_tasks: 3
     max_concurrent_tasks_low_memory: 1

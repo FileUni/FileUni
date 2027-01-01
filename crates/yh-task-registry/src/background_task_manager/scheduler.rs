@@ -263,18 +263,6 @@ impl BackgroundTaskManager {
 
         register_job!("system_backup", config.system_backup, add_system_backup_job);
 
-        let remote_mount_cron = "0 * * * * *";
-        self.add_remote_mount_sync_check_job(remote_mount_cron, &scheduler)
-            .await?;
-        self.scheduled_jobs.insert(
-            Arc::from("remote_mount_sync_check"),
-            JobInfo {
-                cron: Arc::from(remote_mount_cron),
-                last_run: None,
-                next_run: None,
-            },
-        );
-
         let plugin_runtime_task_check_cron = "0 * * * * *";
         self.add_plugin_runtime_task_check_job(plugin_runtime_task_check_cron, &scheduler)
             .await?;
@@ -506,7 +494,7 @@ impl BackgroundTaskManager {
                 {
                     for (idx, user) in users.into_iter().enumerate() {
                         match hub
-                            .create_scoped_engine(Arc::clone(&db), &user.user_id, "100", None)
+                            .create_user_storage(Arc::clone(&db), &user.user_id, "100", None)
                             .await
                         {
                             Ok(engine) => {
@@ -821,7 +809,7 @@ impl BackgroundTaskManager {
                     .filter(
                         Condition::any()
                             .add(file_index::Column::FileTrashedAt.is_not_null())
-                            .add(file_index::Column::Path.like("/.recycle_bin%")),
+                            .add(file_index::Column::Path.like("%/.recycle_bin/%")),
                     )
                     .into_query();
                 let res3 = file_share::Entity::update_many()
@@ -1421,216 +1409,6 @@ impl BackgroundTaskManager {
                             &format!("[{}] Scheduled system backup failed: {}", task_req_id, e),
                         );
                     }
-                }
-            })
-        })?;
-        scheduler.add(job).await?;
-        Ok(())
-    }
-
-    async fn add_remote_mount_sync_check_job(
-        &self,
-        cron: &str,
-        scheduler: &tokio::sync::MutexGuard<'_, JobScheduler>,
-    ) -> anyhow::Result<()> {
-        let db = Arc::clone(&self.db);
-        let job = Job::new_async(cron, move |_uuid, _l| {
-            let db = Arc::clone(&db);
-            Box::pin(async move {
-                if let Some(manager) = crate::background_task_manager::get_global_task_manager() {
-                    manager.update_job_run_time("remote_mount_sync_check");
-                }
-
-                let Some(hub) =
-                    yh_filemanager_vfs_storage_hub::vfs::hub::get_vfs_storage_hub().cloned()
-                else {
-                    return;
-                };
-
-                let due_mounts = match yh_filemanager_vfs_storage_hub::business::RemoteMountService::list_due_mounts(
-                    db.as_ref(),
-                    Utc::now(),
-                )
-                .await
-                {
-                    Ok(mounts) => mounts,
-                    Err(error) => {
-                        yhlog(
-                            "warn",
-                            &format!(
-                                "[remote_mount_sync_check] failed to list due mounts: {}",
-                                error
-                            ),
-                        );
-                        return;
-                    }
-                };
-
-                for mount in due_mounts {
-                    let existing_tasks = match crate::entity::Entity::find()
-                        .filter(crate::entity::Column::TaskType.eq("remote_mount_sync"))
-                        .filter(crate::entity::Column::Status.is_in(["pending", "running"]))
-                        .all(db.as_ref())
-                        .await
-                    {
-                        Ok(tasks) => tasks,
-                        Err(error) => {
-                            yhlog(
-                                "warn",
-                                &format!(
-                                    "[remote_mount_sync_check] failed to query active sync tasks: {}",
-                                    error
-                                ),
-                            );
-                            return;
-                        }
-                    };
-
-                    let already_running = existing_tasks.into_iter().any(|task| {
-                        serde_json::from_str::<serde_json::Value>(&task.payload)
-                            .ok()
-                            .and_then(|payload| {
-                                payload
-                                    .get("mount_id")
-                                    .and_then(|value| value.as_str())
-                                    .map(ToOwned::to_owned)
-                            })
-                            .is_some_and(|mount_id| mount_id == mount.model.id)
-                    });
-                    if already_running {
-                        continue;
-                    }
-
-                    let user_id = match yh_user_center::utils::parse_user_id(&mount.model.user_id) {
-                        Ok(value) => value,
-                        Err(error) => {
-                            yhlog(
-                                "warn",
-                                &format!(
-                                    "[remote_mount_sync_check] invalid user id '{}' for mount '{}': {}",
-                                    mount.model.user_id, mount.model.id, error
-                                ),
-                            );
-                            continue;
-                        }
-                    };
-                    let role_id = match yh_user_center::models::users::Entity::find_by_id(user_id)
-                        .select_only()
-                        .column(yh_user_center::models::users::Column::RoleId)
-                        .into_tuple::<(i16,)>()
-                        .one(db.as_ref())
-                        .await
-                    {
-                        Ok(Some((role_id,))) => role_id.to_string(),
-                        Ok(None) => continue,
-                        Err(error) => {
-                            yhlog(
-                                "warn",
-                                &format!(
-                                    "[remote_mount_sync_check] failed to resolve role for mount '{}': {}",
-                                    mount.model.id, error
-                                ),
-                            );
-                            continue;
-                        }
-                    };
-
-                    let Some(task_manager) =
-                        crate::background_task_manager::get_global_task_manager()
-                    else {
-                        continue;
-                    };
-                    let task_id = match task_manager
-                        .create_task(
-                            &mount.model.user_id,
-                            "remote_mount_sync",
-                            serde_json::json!({
-                                "mount_id": mount.model.id,
-                                "mount_dir": mount.model.mount_dir,
-                                "driver": mount.model.driver,
-                            }),
-                        )
-                        .await
-                    {
-                        Ok(task_id) => task_id,
-                        Err(error) => {
-                            yhlog(
-                                "warn",
-                                &format!(
-                                    "[remote_mount_sync_check] failed to create task for mount '{}': {}",
-                                    mount.model.id, error
-                                ),
-                            );
-                            continue;
-                        }
-                    };
-
-                    let db_task = Arc::clone(&db);
-                    let hub_task = Arc::clone(&hub);
-                    let mount_id = mount.model.id.clone();
-                    let mount_dir = mount.model.mount_dir.clone();
-                    let user_id = mount.model.user_id.clone();
-                    let timeout_secs = mount.model.sync_timeout_secs.max(1) as u64;
-
-                    Self::spawn_bounded_task(
-                        "remote_mount_sync_check",
-                        Duration::from_secs(24 * 3600),
-                        async move {
-                            let Some(manager) =
-                                crate::background_task_manager::get_global_task_manager()
-                            else {
-                                return;
-                            };
-                            let _ = manager
-                                .update_task_full(
-                                    task_id,
-                                    5,
-                                    Some("running"),
-                                    Some("Syncing remote mount"),
-                                )
-                                .await;
-                            let result = tokio::time::timeout(
-                                std::time::Duration::from_secs(timeout_secs.saturating_add(30)),
-                                yh_filemanager_vfs_storage_hub::sync_remote_mount_once(
-                                    Arc::clone(&db_task),
-                                    Arc::clone(&hub_task),
-                                    &user_id,
-                                    &role_id,
-                                    &mount_id,
-                                ),
-                            )
-                            .await;
-                            match result {
-                                Ok(Ok(_)) => {
-                                    let _ = manager
-                                        .update_task_full(
-                                            task_id,
-                                            100,
-                                            Some("success"),
-                                            Some(&format!(
-                                                "Remote mount sync completed: {}",
-                                                mount_dir
-                                            )),
-                                        )
-                                        .await;
-                                    let _ = manager.success_task(task_id).await;
-                                }
-                                Ok(Err(error)) => {
-                                    let _ = manager
-                                        .fail_task(
-                                            task_id,
-                                            &format!("Remote mount sync failed: {}", error),
-                                        )
-                                        .await;
-                                }
-                                Err(_) => {
-                                    let _ = manager
-                                        .fail_task(task_id, "Remote mount sync timed out")
-                                        .await;
-                                }
-                            }
-                        },
-                    );
                 }
             })
         })?;

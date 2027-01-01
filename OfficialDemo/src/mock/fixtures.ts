@@ -67,7 +67,6 @@ export const configNotes = {
 };
 
 export const defaultUserFileSettings = () => ({
-  pool_name: 'default',
   storage_quota: 5 * 1024 * 1024 * 1024,
   storage_used: 185 * 1024 * 1024,
   thumbnail_disable_text: false,

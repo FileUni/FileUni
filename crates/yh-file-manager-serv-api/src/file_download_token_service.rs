@@ -9,7 +9,6 @@ type HmacSha256 = Hmac<Sha256>;
 pub struct FileDownloadToken {
     pub user_id: String,
     pub role_id: String,
-    pub pool_name: String,
     pub file_path: String,
     pub expire_time: u64,
     pub nonce: u64,
@@ -21,7 +20,6 @@ pub struct FileDownloadToken {
 pub fn generate_file_download_token(
     user_id: &str,
     role_id: &str,
-    pool_name: &str,
     file_path: &str,
     key: &[u8],
     expire_minutes: u64,
@@ -34,7 +32,6 @@ pub fn generate_file_download_token(
     let mut token_data = FileDownloadToken {
         user_id: user_id.to_string(),
         role_id: role_id.to_string(),
-        pool_name: pool_name.to_string(),
         file_path: file_path.to_string(),
         expire_time,
         nonce,
@@ -142,7 +139,6 @@ mod tests {
         let result = generate_file_download_token(
             "user123",
             "role1",
-            "pool1",
             "folder/file.txt",
             get_test_key(),
             60,
@@ -155,7 +151,6 @@ mod tests {
         let result1 = generate_file_download_token(
             "user1",
             "role1",
-            "pool1",
             "file1.txt",
             get_test_key(),
             60,
@@ -163,7 +158,6 @@ mod tests {
         let result2 = generate_file_download_token(
             "user1",
             "role1",
-            "pool1",
             "file2.txt",
             get_test_key(),
             60,
@@ -178,9 +172,9 @@ mod tests {
     #[test]
     fn test_generate_token_different_users() {
         let result1 =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 60);
         let result2 =
-            generate_file_download_token("user2", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user2", "role1", "file.txt", get_test_key(), 60);
 
         assert!(result1.is_ok());
         assert!(result2.is_ok());
@@ -191,11 +185,10 @@ mod tests {
     #[test]
     fn test_generate_token_different_expiry() {
         let result1 =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 60);
         let result2 = generate_file_download_token(
             "user1",
             "role1",
-            "pool1",
             "file.txt",
             get_test_key(),
             120,
@@ -211,9 +204,9 @@ mod tests {
     fn test_generate_token_unique_nonces() {
 
         let result1 =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 60);
         let result2 =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 60);
         assert!(matches!((result1, result2), (Ok(token1), Ok(token2)) if token1 != token2));
     }
 
@@ -221,7 +214,7 @@ mod tests {
     #[test]
     fn test_token_is_base64_encoded() {
         let token_result =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 60);
         assert!(matches!(
             token_result,
             Ok(token) if base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, &token).is_ok()
@@ -231,7 +224,7 @@ mod tests {
     #[test]
     fn test_token_contains_signature() {
         let token_result =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 60);
         assert!(matches!(
             token_result
                 .and_then(|token| {
@@ -247,14 +240,14 @@ mod tests {
     #[test]
     fn test_generate_token_empty_user_id() {
         let result =
-            generate_file_download_token("", "role1", "pool1", "file.txt", get_test_key(), 60);
+            generate_file_download_token("", "role1", "file.txt", get_test_key(), 60);
         assert!(result.is_ok());
     }
 
     #[test]
     fn test_generate_token_empty_file_path() {
         let result =
-            generate_file_download_token("user1", "role1", "pool1", "", get_test_key(), 60);
+            generate_file_download_token("user1", "role1", "", get_test_key(), 60);
         assert!(result.is_ok());
     }
 
@@ -263,7 +256,6 @@ mod tests {
         let result = generate_file_download_token(
             "user1",
             "role1",
-            "pool1",
             "folder/sub-folder/file name (1).txt",
             get_test_key(),
             60,
@@ -276,7 +268,6 @@ mod tests {
         let result = generate_file_download_token(
             "user1",
             "role1",
-            "pool1",
             "文档/文件.txt",
             get_test_key(),
             60,
@@ -287,7 +278,7 @@ mod tests {
     #[test]
     fn test_generate_token_zero_expiry() {
         let result =
-            generate_file_download_token("user1", "role1", "pool1", "file.txt", get_test_key(), 0);
+            generate_file_download_token("user1", "role1", "file.txt", get_test_key(), 0);
         assert!(result.is_ok());
     }
 
@@ -296,7 +287,6 @@ mod tests {
         let result = generate_file_download_token(
             "user1",
             "role1",
-            "pool1",
             "file.txt",
             get_test_key(),
             10080,
@@ -310,8 +300,8 @@ mod tests {
         let key1 = b"test_key_12345678901234567890";
         let key2 = b"different_key_12345678901234";
 
-        let result1 = generate_file_download_token("user1", "role1", "pool1", "file.txt", key1, 60);
-        let result2 = generate_file_download_token("user1", "role1", "pool1", "file.txt", key2, 60);
+        let result1 = generate_file_download_token("user1", "role1", "file.txt", key1, 60);
+        let result2 = generate_file_download_token("user1", "role1", "file.txt", key2, 60);
 
 
         assert!(matches!((result1, result2), (Ok(token1), Ok(token2)) if token1 != token2));
@@ -323,7 +313,6 @@ mod tests {
         let token = FileDownloadToken {
             user_id: "user123".to_string(),
             role_id: "role1".to_string(),
-            pool_name: "pool1".to_string(),
             file_path: "folder/file.txt".to_string(),
             expire_time: 1234567890,
             nonce: 987654321,
@@ -346,7 +335,6 @@ mod tests {
         let json = r#"{
             "user_id": "user1",
             "role_id": "role1",
-            "pool_name": "pool1",
             "file_path": "file.txt",
             "expire_time": 9999999999,
             "nonce": 12345,
@@ -360,7 +348,6 @@ mod tests {
             Ok(token)
                 if token.user_id == "user1"
                     && token.role_id == "role1"
-                    && token.pool_name == "pool1"
                     && token.file_path == "file.txt"
                     && token.expire_time == 9999999999
                     && token.nonce == 12345

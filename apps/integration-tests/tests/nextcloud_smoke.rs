@@ -71,8 +71,8 @@ async fn nextcloud_smoke_covers_status_and_dav_alias() -> Result<(), String> {
         return Err(format!("unexpected /status.php payload: {status_json}"));
     }
 
-    let suite_dir_url = nc_dav_url(&server, "/nextcloud-suite/");
-    let file_url = nc_dav_url(&server, "/nextcloud-suite/hello.txt");
+    let suite_dir_url = nc_dav_url(&server, "/disk/nextcloud-suite/");
+    let file_url = nc_dav_url(&server, "/disk/nextcloud-suite/hello.txt");
     let file_body = b"hello from nextcloud smoke test".to_vec();
 
     let options_response = send_nextcloud_dav_request(
@@ -143,7 +143,7 @@ async fn nextcloud_smoke_covers_status_and_dav_alias() -> Result<(), String> {
     }
     let propfind_body = read_text_response(propfind_response).await?;
     if !propfind_body.contains("hello.txt")
-        || !propfind_body.contains("/remote.php/dav/files/admin/nextcloud-suite/")
+        || !propfind_body.contains("/remote.php/dav/files/admin/disk/nextcloud-suite/")
     {
         return Err(format!(
             "unexpected Nextcloud DAV PROPFIND body: {propfind_body}"
@@ -239,9 +239,9 @@ async fn nextcloud_move_rename_returns_success_and_is_immediately_visible() -> R
         .build()
         .map_err(|e| format!("failed to build Nextcloud MOVE client: {e}"))?;
 
-    let suite_dir_url = nc_dav_url(&server, "/nextcloud-move-suite/");
-    let source_url = nc_dav_url(&server, "/nextcloud-move-suite/source.txt");
-    let target_url = nc_dav_url(&server, "/nextcloud-move-suite/renamed.txt");
+    let suite_dir_url = nc_dav_url(&server, "/disk/nextcloud-move-suite/");
+    let source_url = nc_dav_url(&server, "/disk/nextcloud-move-suite/source.txt");
+    let target_url = nc_dav_url(&server, "/disk/nextcloud-move-suite/renamed.txt");
     let file_body = b"nextcloud rename payload".to_vec();
 
     let mkcol_response = send_nextcloud_dav_request(
@@ -393,7 +393,7 @@ async fn nextcloud_move_rename_returns_success_and_is_immediately_visible() -> R
             "Nextcloud body PROPFIND did not refresh after MOVE: {parent_propfind_body}"
         ));
     }
-    if !parent_propfind_body.contains("/remote.php/dav/files/admin/nextcloud-move-suite/") {
+    if !parent_propfind_body.contains("/remote.php/dav/files/admin/disk/nextcloud-move-suite/") {
         return Err(format!(
             "Nextcloud body PROPFIND missing alias href after MOVE: {parent_propfind_body}"
         ));
@@ -443,10 +443,10 @@ async fn nextcloud_smoke_searches_via_dav_search_case_insensitively() -> Result<
         .build()
         .map_err(|e| format!("failed to build Nextcloud client: {e}"))?;
 
-    let suite_dir_url = nc_dav_url(&server, "/nextcloud-search-suite/");
-    let alpha_url = nc_dav_url(&server, "/nextcloud-search-suite/Alpha-Report.txt");
-    let beta_url = nc_dav_url(&server, "/nextcloud-search-suite/beta-report.txt");
-    let other_url = nc_dav_url(&server, "/nextcloud-search-suite/notes.txt");
+    let suite_dir_url = nc_dav_url(&server, "/disk/nextcloud-search-suite/");
+    let alpha_url = nc_dav_url(&server, "/disk/nextcloud-search-suite/Alpha-Report.txt");
+    let beta_url = nc_dav_url(&server, "/disk/nextcloud-search-suite/beta-report.txt");
+    let other_url = nc_dav_url(&server, "/disk/nextcloud-search-suite/notes.txt");
 
     let mkcol_response = send_nextcloud_dav_request(
         &client,

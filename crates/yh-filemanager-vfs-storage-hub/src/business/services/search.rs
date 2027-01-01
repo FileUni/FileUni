@@ -181,7 +181,7 @@ fn build_index_search_condition(user_id: &str, query: &IndexedSearchQuery<'_>) -
     if query.trashed_only {
         condition = condition
             .add(file_index::Column::FileTrashedAt.is_not_null())
-            .add(file_index::Column::ParentPath.eq("/.recycle_bin"));
+            .add(file_index::Column::ParentPath.like("%/.recycle_bin"));
     } else {
         condition = condition.add(file_index::Column::FileTrashedAt.is_null());
     }

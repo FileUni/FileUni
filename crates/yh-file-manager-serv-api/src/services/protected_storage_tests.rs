@@ -19,7 +19,7 @@ use yh_filemanager_vfs_storage_hub::config::{
     VfsBatchOperationConfig, VfsConnectorConfig, VfsExternalToolConfig, VfsFileCompressConfig,
     VfsFileIndexConfig, VfsFileShareConfig, VfsMaintenanceConfig,
     VfsMediaHardwareAccelerationConfig, VfsMediaTranscodingConfig, VfsMediaTranscodingVideoConfig,
-    VfsPolicyConfig, VfsPoolConfig, VfsProtectedStorageConfig, VfsProtectedStorageEncryptConfig,
+    VfsGroupStorageBackendConfig, VfsProtectedStorageConfig, VfsProtectedStorageEncryptConfig,
     VfsProtectedStorageObfuscationConfig, VfsReadCacheConfig, VfsStorageHubConfig,
     VfsTempFileConfig, VfsThumbnailConfig, VfsThumbnailDocConfig, VfsThumbnailImageConfig,
     VfsThumbnailToolConfig, VfsThumbnailVideoConfig, VfsWriteCacheConfig,
@@ -69,30 +69,22 @@ fn test_core_config_yaml() -> &'static str {
 
 fn build_vfs_config(global_mode: &str, temp_root: &Path) -> VfsStorageHubConfig {
     VfsStorageHubConfig {
-        connectors: Some(vec![VfsConnectorConfig {
+        storage_backends: Some(vec![VfsConnectorConfig {
             name: Some("local-fs".into()),
             driver: Some("fs".into()),
             root: Some(temp_root.join("vfs-root").display().to_string().into()),
             enable: Some(true),
+            enable_recycle_bin: Some(true),
             options: Some(HashMap::new()),
         }]),
-        pools: Some(vec![VfsPoolConfig {
-            name: Some("default".into()),
-            primary_connector: Some("local-fs".into()),
-            backup_connector: Some("".into()),
-            enable_write_cache: Some(false),
-            enable: Some(true),
-            options: Some(HashMap::new()),
-        }]),
-        policies: Some(vec![VfsPolicyConfig {
+        local_mount_whitelist: Some(vec![temp_root.display().to_string().into()]),
+        user_local_mount_bases: Some(vec![temp_root.join("user-mounts").display().to_string().into()]),
+        group_storage_backends: Some(vec![VfsGroupStorageBackendConfig {
             role_id: Some("100".into()),
-            pool_name: Some("default".into()),
-            default_quota: Some(1024 * 1024 * 32),
-            max_private_mounts: Some(3),
-            min_mount_sync_interval_minutes: Some(5),
-            max_mount_sync_timeout_secs: Some(900),
+            backend_names: Some(vec!["local-fs".into()]),
+            max_mounts: Some(8),
+            default_quota_bytes: Some(0),
         }]),
-        default_pool: Some("default".into()),
         temp_file: Some(VfsTempFileConfig {
             dir: Some(temp_root.join("tmp").display().to_string().into()),
             max_age: Some(3600),
@@ -451,6 +443,22 @@ async fn create_test_env(global_mode: &str, user_id: &str) -> TestEnv {
     .await
     .expect("seed roles table");
     init_vfs_tables(&db).await.expect("init vfs tables");
+    RemoteMountService::create_mount(
+        db.as_ref(),
+        NewRemoteMount {
+            id: uuid::Uuid::now_v7().to_string(),
+            user_id: user_id.to_string(),
+            name: "disk".to_string(),
+            kind: "backend".to_string(),
+            backend_name: Some("local-fs".to_string()),
+            local_path: None,
+            mount_dir: "/disk".to_string(),
+            quota_bytes: 0,
+            enable: true,
+        },
+    )
+    .await
+    .expect("create default mount");
     let journal_logger = Arc::new(JournalLogger::with_perf_config(Arc::clone(&db), 8, 20));
     journal_logger
         .init_tables()
@@ -533,21 +541,14 @@ async fn rebuild_test_env(env: TestEnv, global_mode: &str) -> TestEnv {
 }
 
 #[tokio::test]
-async fn enable_protected_root_on_empty_root_succeeds_and_sets_timestamps() {
+async fn enable_protected_root_on_virtual_root_fails() {
     let env = create_test_env("obfuscate", "user-enable-root").await;
-    env.service
+    let err = env
+        .service
         .enable_user_protected_storage(&env.context, "/")
         .await
-        .expect("enable root protected storage");
-    let settings = UserSettingsService::get_user_settings(env.db.as_ref(), "user-enable-root")
-        .await
-        .expect("get settings")
-        .expect("settings row");
-    assert_eq!(settings.protected_root.as_deref(), Some("/"));
-    assert_eq!(settings.protected_mode.as_deref(), Some("obfuscate"));
-    assert!(settings.protected_key_slot_id.is_some());
-    assert!(settings.protected_enabled_at.is_some());
-    assert!(settings.protected_updated_at.is_some());
+        .expect_err("virtual root protected storage must fail");
+    assert!(err.to_string().contains("virtual root"));
 }
 
 #[tokio::test]
@@ -558,16 +559,16 @@ async fn enable_protected_root_on_empty_subdir_succeeds() {
         .get_storage_for_user(&env.context)
         .await
         .expect("get storage");
-    storage.create_dir("/private").await.expect("create dir");
+    storage.create_dir("/disk/private").await.expect("create dir");
     env.service
-        .enable_user_protected_storage(&env.context, "/private")
+        .enable_user_protected_storage(&env.context, "/disk/private")
         .await
         .expect("enable subdir protected storage");
     let settings = UserSettingsService::get_user_settings(env.db.as_ref(), "user-enable-subdir")
         .await
         .expect("get settings")
         .expect("settings row");
-    assert_eq!(settings.protected_root.as_deref(), Some("/private"));
+    assert_eq!(settings.protected_root.as_deref(), Some("/disk/private"));
     assert!(settings.protected_enabled_at.is_some());
     assert!(settings.protected_updated_at.is_some());
 }
@@ -580,48 +581,31 @@ async fn enable_protected_root_on_non_empty_dir_fails() {
         .get_storage_for_user(&env.context)
         .await
         .expect("get storage");
-    storage.create_dir("/private").await.expect("create dir");
+    storage.create_dir("/disk/private").await.expect("create dir");
     storage
-        .write("/private/readme.txt", Bytes::from_static(b"hello"))
+        .write("/disk/private/readme.txt", Bytes::from_static(b"hello"))
         .await
         .expect("write file");
     let err = env
         .service
-        .enable_user_protected_storage(&env.context, "/private")
+        .enable_user_protected_storage(&env.context, "/disk/private")
         .await
         .expect_err("non-empty protected root should fail");
     assert!(err.to_string().contains("empty directory"));
 }
 
 #[tokio::test]
-async fn enable_protected_root_on_mount_path_fails() {
+async fn enable_protected_root_on_whole_mount_succeeds() {
     let env = create_test_env("obfuscate", "user-mount").await;
-    RemoteMountService::create_mount(
-        env.db.as_ref(),
-        NewRemoteMount {
-            id: uuid::Uuid::now_v7().to_string(),
-            user_id: "user-mount".to_string(),
-            name: "fake-mount".to_string(),
-            driver: "s3".to_string(),
-            root: "/".to_string(),
-            mount_dir: "/remote".to_string(),
-            sync_peer_dir: None,
-            sync_mode: 1,
-            sync_interval_minutes: 5,
-            sync_timeout_secs: 60,
-            enable: true,
-            options: HashMap::new(),
-        },
-    )
-    .await
-    .expect("insert remote mount");
-
-    let err = env
-        .service
-        .enable_user_protected_storage(&env.context, "/remote")
+    env.service
+        .enable_user_protected_storage(&env.context, "/disk")
         .await
-        .expect_err("mount path must be rejected");
-    assert!(err.to_string().contains("mount directories"));
+        .expect("whole mount protected storage");
+    let settings = UserSettingsService::get_user_settings(env.db.as_ref(), "user-mount")
+        .await
+        .expect("get settings")
+        .expect("settings row");
+    assert_eq!(settings.protected_root.as_deref(), Some("/disk"));
 }
 
 #[tokio::test]
@@ -632,13 +616,13 @@ async fn protected_data_becomes_unreadable_when_global_mode_mismatches() {
         .get_storage_for_user(&env.context)
         .await
         .expect("get storage");
-    storage.create_dir("/private").await.expect("create dir");
+    storage.create_dir("/disk/private").await.expect("create dir");
     env.service
-        .enable_user_protected_storage(&env.context, "/private")
+        .enable_user_protected_storage(&env.context, "/disk/private")
         .await
         .expect("enable protected subdir");
     storage
-        .write("/private/hello.txt", Bytes::from_static(b"hello protected"))
+        .write("/disk/private/hello.txt", Bytes::from_static(b"hello protected"))
         .await
         .expect("write protected file");
 
@@ -655,7 +639,7 @@ async fn protected_data_becomes_unreadable_when_global_mode_mismatches() {
         .await
         .expect("get fresh storage");
     let err = storage2
-        .read("/private/hello.txt")
+        .read("/disk/private/hello.txt")
         .await
         .expect_err("mode mismatch must block reads");
     let message = err.to_string();
@@ -673,37 +657,37 @@ async fn protected_subdir_delete_is_permanent_and_thumbnail_is_blocked() {
         .get_storage_for_user(&env.context)
         .await
         .expect("get storage");
-    storage.create_dir("/private").await.expect("create dir");
+    storage.create_dir("/disk/private").await.expect("create dir");
     env.service
-        .enable_user_protected_storage(&env.context, "/private")
+        .enable_user_protected_storage(&env.context, "/disk/private")
         .await
         .expect("enable subdir");
     storage
-        .write("/private/a.txt", Bytes::from_static(b"hello"))
+        .write("/disk/private/a.txt", Bytes::from_static(b"hello"))
         .await
         .expect("write protected file");
 
     env.service
-        .delete_file(&env.context, "/private/a.txt")
+        .delete_file(&env.context, "/disk/private/a.txt")
         .await
         .expect("delete file");
     assert!(
         !storage
-            .exists("/private/a.txt")
+            .exists("/disk/private/a.txt")
             .await
             .expect("exists check")
     );
     assert!(storage.list_trash().await.expect("list trash").is_empty());
 
     storage
-        .write("/private/b.txt", Bytes::from_static(b"hello"))
+        .write("/disk/private/b.txt", Bytes::from_static(b"hello"))
         .await
         .expect("write second file");
     let err = env
         .service
         .get_thumbnail_bytes(
             Arc::clone(&storage),
-            "/private/b.txt",
+            "/disk/private/b.txt",
             "user-subdir-rules",
             "100",
         )
@@ -720,25 +704,25 @@ async fn protected_same_domain_move_wal_replay_repairs_missing_metadata() {
         .get_storage_for_user(&env.context)
         .await
         .expect("get storage");
-    storage.create_dir("/private").await.expect("create dir");
+    storage.create_dir("/disk/private").await.expect("create dir");
     env.service
-        .enable_user_protected_storage(&env.context, "/private")
+        .enable_user_protected_storage(&env.context, "/disk/private")
         .await
         .expect("enable protected subdir");
     storage
         .write(
-            "/private/a.txt",
+            "/disk/private/a.txt",
             Bytes::from_static(b"hello protected move"),
         )
         .await
         .expect("write protected file");
     storage
-        .move_file("/private/a.txt", "/private/moved.txt")
+        .move_file("/disk/private/a.txt", "/disk/private/moved.txt")
         .await
         .expect("move protected file");
 
     yh_filemanager_vfs_storage_hub::business::services::FileIndexService::new(Arc::clone(&env.db))
-        .delete_file("user-protected-move-replay", "/private/moved.txt")
+        .delete_file("user-protected-move-replay", "/disk/private/moved.txt")
         .await
         .expect("delete moved metadata");
 
@@ -749,8 +733,8 @@ async fn protected_same_domain_move_wal_replay_repairs_missing_metadata() {
         operation_data: sea_orm::Set(
             serde_json::to_string(
                 &yh_filemanager_vfs_storage_hub::vfs::wal::WalOperation::Move {
-                    src: "/private/a.txt".to_string(),
-                    dst: "/private/moved.txt".to_string(),
+                    src: "/disk/private/a.txt".to_string(),
+                    dst: "/disk/private/moved.txt".to_string(),
                 },
             )
             .expect("serialize wal move"),
@@ -773,12 +757,12 @@ async fn protected_same_domain_move_wal_replay_repairs_missing_metadata() {
 
     assert!(
         storage
-            .exists("/private/moved.txt")
+            .exists("/disk/private/moved.txt")
             .await
             .expect("moved file should exist after replay")
     );
     let (bytes, _) = storage
-        .read("/private/moved.txt")
+        .read("/disk/private/moved.txt")
         .await
         .expect("read repaired file");
     assert_eq!(bytes, Bytes::from_static(b"hello protected move"));
@@ -792,21 +776,21 @@ async fn protected_same_domain_copy_failure_rolls_back_partial_state() {
         .get_storage_for_user(&env.context)
         .await
         .expect("get storage");
-    storage.create_dir("/private").await.expect("create dir");
+    storage.create_dir("/disk/private").await.expect("create dir");
     env.service
-        .enable_user_protected_storage(&env.context, "/private")
+        .enable_user_protected_storage(&env.context, "/disk/private")
         .await
         .expect("enable protected subdir");
     storage
-        .create_dir("/private/src")
+        .create_dir("/disk/private/src")
         .await
         .expect("create src dir");
     storage
-        .write("/private/src/a.txt", Bytes::from_static(b"first"))
+        .write("/disk/private/src/a.txt", Bytes::from_static(b"first"))
         .await
         .expect("write first file");
     storage
-        .write("/private/src/b.txt", Bytes::from_static(b"second"))
+        .write("/disk/private/src/b.txt", Bytes::from_static(b"second"))
         .await
         .expect("write second file");
 
@@ -814,12 +798,12 @@ async fn protected_same_domain_copy_failure_rolls_back_partial_state() {
         Arc::clone(&env.db),
     );
     let first_meta = index_service
-        .get_file_metadata("user-protected-copy-rollback", "/private/src/a.txt")
+        .get_file_metadata("user-protected-copy-rollback", "/disk/private/src/a.txt")
         .await
         .expect("query first metadata")
         .expect("first metadata");
     let second_meta = index_service
-        .get_file_metadata("user-protected-copy-rollback", "/private/src/b.txt")
+        .get_file_metadata("user-protected-copy-rollback", "/disk/private/src/b.txt")
         .await
         .expect("query second metadata")
         .expect("second metadata");
@@ -827,16 +811,15 @@ async fn protected_same_domain_copy_failure_rolls_back_partial_state() {
     if let Some(backend_key) = second_meta.backend_key.as_deref() {
         env.service
             .storage_hub
-            .route_for_user(env.db.as_ref(), "user-protected-copy-rollback", "100")
-            .await
-            .expect("route pool")
+            .get_pool("local-fs")
+            .expect("local-fs pool")
             .delete(backend_key)
             .await
             .expect("remove second backend blob to trigger copy failure");
     }
 
     let err = storage
-        .copy_file("/private/src", "/private/dst")
+        .copy_file("/disk/private/src", "/disk/private/dst")
         .await
         .expect_err("protected copy should fail after backend corruption");
     let err_text = err.to_string();
@@ -847,12 +830,12 @@ async fn protected_same_domain_copy_failure_rolls_back_partial_state() {
 
     assert!(
         !storage
-            .exists("/private/dst")
+            .exists("/disk/private/dst")
             .await
             .expect("dst dir should not remain after rollback")
     );
     let repaired_first = index_service
-        .get_file_metadata("user-protected-copy-rollback", "/private/dst/a.txt")
+        .get_file_metadata("user-protected-copy-rollback", "/disk/private/dst/a.txt")
         .await
         .expect("query rolled back first target");
     assert!(
@@ -860,7 +843,7 @@ async fn protected_same_domain_copy_failure_rolls_back_partial_state() {
         "target metadata should be rolled back"
     );
     let repaired_second = index_service
-        .get_file_metadata("user-protected-copy-rollback", "/private/dst/b.txt")
+        .get_file_metadata("user-protected-copy-rollback", "/disk/private/dst/b.txt")
         .await
         .expect("query rolled back second target");
     assert!(
@@ -873,9 +856,8 @@ async fn protected_same_domain_copy_failure_rolls_back_partial_state() {
     let pool = env
         .service
         .storage_hub
-        .route_for_user(env.db.as_ref(), "user-protected-copy-rollback", "100")
-        .await
-        .expect("route pool");
+        .get_pool("local-fs")
+        .expect("local-fs pool");
     assert!(
         pool.exists(&first_backend)
             .await

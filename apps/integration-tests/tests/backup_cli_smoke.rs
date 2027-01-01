@@ -75,14 +75,14 @@ async fn backup_cli_smoke_restores_users_and_file_metadata_after_export_import()
     admin
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/backup-suite" }),
+            json!({ "path": "/disk/backup-suite" }),
         )
         .await?;
     admin
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/backup-suite/admin-note.txt",
+                "path": "/disk/backup-suite/admin-note.txt",
                 "content": "admin backup content",
                 "is_base64": false,
             }),
@@ -115,12 +115,12 @@ async fn backup_cli_smoke_restores_users_and_file_metadata_after_export_import()
     let user = server
         .login_with_identifier(BACKUP_USER, BACKUP_PASSWORD)
         .await?;
-    user.post_json("/api/v1/file/create-dir", json!({ "path": "/user-backup" }))
+    user.post_json("/api/v1/file/create-dir", json!({ "path": "/disk/user-backup" }))
         .await?;
     user.post_json(
         "/api/v1/file/create",
         json!({
-            "path": "/user-backup/user-note.txt",
+            "path": "/disk/user-backup/user-note.txt",
             "content": "user backup content",
             "is_base64": false,
         }),
@@ -197,7 +197,7 @@ async fn backup_cli_smoke_restores_users_and_file_metadata_after_export_import()
 
     let restored_admin = server.login(INITIAL_ADMIN_PASSWORD).await?;
     let restored_admin_bytes = restored_admin
-        .download_file("/backup-suite/admin-note.txt")
+        .download_file("/disk/backup-suite/admin-note.txt")
         .await?;
     if restored_admin_bytes != b"admin backup content" {
         return Err(format!(
@@ -217,7 +217,7 @@ async fn backup_cli_smoke_restores_users_and_file_metadata_after_export_import()
         ));
     }
     let restored_user_bytes = restored_user
-        .download_file("/user-backup/user-note.txt")
+        .download_file("/disk/user-backup/user-note.txt")
         .await?;
     if restored_user_bytes != b"user backup content" {
         return Err(format!(

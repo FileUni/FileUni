@@ -8,7 +8,6 @@ import {
   type ConnectorDraft,
   type KvPair,
   type PolicyDraft,
-  type PoolDraft,
   type VfsDriver,
   driverUsesSlashRoot,
   getConnectorOptionFields,
@@ -683,7 +682,27 @@ export const ConnectorCard = memo(
             </div>
           </label>
 
-          <div className="md:col-span-2" />
+          <label
+            className={cn(
+              "text-sm font-black",
+              isDark ? "text-slate-300" : "text-slate-700",
+            )}
+          >
+            {t("admin.config.storage.fields.enableRecycleBin")}
+            <div className="mt-1">
+              <input
+                type="checkbox"
+                className="h-5 w-5"
+                checked={connector.enable_recycle_bin}
+                onChange={(event) =>
+                  onUpdateConnector(connector.id, (prev) => ({
+                    ...prev,
+                    enable_recycle_bin: event.target.checked,
+                  }))
+                }
+              />
+            </div>
+          </label>
         </div>
 
         <ConnectorOptionFields
@@ -733,229 +752,19 @@ export const ConnectorCard = memo(
 
 ConnectorCard.displayName = "ConnectorCard";
 
-export const PoolCard = memo(
-  ({
-    pool,
-    index,
-    isDark,
-    allowDelete,
-    connectorNames,
-    onRenamePool,
-    onUpdatePool,
-    onRemovePool,
-  }: {
-    pool: PoolDraft;
-    index: number;
-    isDark: boolean;
-    allowDelete: boolean;
-    connectorNames: string[];
-    onRenamePool: (id: string, nextName: string) => void;
-    onUpdatePool: (id: string, updater: (prev: PoolDraft) => PoolDraft) => void;
-    onRemovePool: (id: string) => void;
-  }) => {
-    const { t } = useTranslation();
-
-    return (
-      <div
-        className={cn(
-          "rounded-2xl border p-3 sm:p-4",
-          isDark
-            ? "border-white/10 bg-white/[0.03]"
-            : "border-slate-200 bg-white",
-        )}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-sm font-black tracking-wide truncate">
-              {pool.name ||
-                `${t("admin.config.storage.pools.pool")} #${index + 1}`}
-            </div>
-            <div
-              className={cn(
-                "text-xs font-bold tracking-widest mt-0.5 opacity-60",
-                isDark ? "text-slate-400" : "text-slate-500",
-              )}
-            >
-              {t("admin.config.storage.pools.primary")}:{" "}
-              {pool.primary_connector || "-"}
-            </div>
-          </div>
-          <button
-            type="button"
-            className={dangerButtonClassName(isDark)}
-            onClick={() => onRemovePool(pool.id)}
-            disabled={!allowDelete}
-            title={
-              !allowDelete
-                ? t("admin.config.storage.validation.minimumOnePool")
-                : undefined
-            }
-          >
-            <Trash2 size={16} />
-            {t("common.delete")}
-          </button>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.fields.name")}
-            <input
-              className={focusedFieldClassName(isDark)}
-              value={pool.name}
-              onChange={(event) => onRenamePool(pool.id, event.target.value)}
-            />
-          </label>
-
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.pools.primary")}
-            <select
-              className={fieldClassName(isDark)}
-              value={pool.primary_connector}
-              onChange={(event) =>
-                onUpdatePool(pool.id, (prev) => ({
-                  ...prev,
-                  primary_connector: event.target.value,
-                }))
-              }
-            >
-              {connectorNames.map((name) => (
-                <option key={`${pool.id}-primary-${name}`} value={name}>
-                  {name || "(unnamed)"}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.pools.backup")}
-            <select
-              className={fieldClassName(isDark)}
-              value={pool.backup_connector}
-              onChange={(event) =>
-                onUpdatePool(pool.id, (prev) => ({
-                  ...prev,
-                  backup_connector: event.target.value,
-                }))
-              }
-            >
-              <option value="">{t("common.none")}</option>
-              {connectorNames.map((name) => (
-                <option key={`${pool.id}-backup-${name}`} value={name}>
-                  {name || "(unnamed)"}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.fields.enabled")}
-            <div className="mt-1">
-              <input
-                type="checkbox"
-                className="h-5 w-5"
-                checked={pool.enable}
-                onChange={(event) =>
-                  onUpdatePool(pool.id, (prev) => ({
-                    ...prev,
-                    enable: event.target.checked,
-                  }))
-                }
-              />
-            </div>
-          </label>
-
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.pools.writeCache")}
-            <div className="mt-1">
-              <input
-                type="checkbox"
-                className="h-5 w-5"
-                checked={pool.enable_write_cache}
-                onChange={(event) =>
-                  onUpdatePool(pool.id, (prev) => ({
-                    ...prev,
-                    enable_write_cache: event.target.checked,
-                  }))
-                }
-              />
-            </div>
-          </label>
-        </div>
-
-        <OptionPairsEditor
-          isDark={isDark}
-          ownerId={pool.id}
-          pairs={pool.options}
-          onAdd={() =>
-            onUpdatePool(pool.id, (prev) => ({
-              ...prev,
-              options: [...prev.options, { key: "", value: "" }],
-            }))
-          }
-          onUpdate={(pairIndex, patch) => {
-            onUpdatePool(pool.id, (prev) => {
-              const next = prev.options.slice();
-              const currentPair = next[pairIndex];
-              if (!currentPair) {
-                return prev;
-              }
-              next[pairIndex] = { ...currentPair, ...patch };
-              return { ...prev, options: next };
-            });
-          }}
-          onRemove={(pairIndex) => {
-            onUpdatePool(pool.id, (prev) => {
-              const next = prev.options.slice();
-              next.splice(pairIndex, 1);
-              return { ...prev, options: next };
-            });
-          }}
-        />
-      </div>
-    );
-  },
-);
-
-PoolCard.displayName = "PoolCard";
-
 export const PolicyCard = memo(
   ({
     policy,
     index,
     isDark,
-    poolNames,
+    connectorNames,
     onUpdatePolicy,
     onRemovePolicy,
   }: {
     policy: PolicyDraft;
     index: number;
     isDark: boolean;
-    poolNames: string[];
+    connectorNames: string[];
     onUpdatePolicy: (
       id: string,
       updater: (prev: PolicyDraft) => PolicyDraft,
@@ -1015,23 +824,18 @@ export const PolicyCard = memo(
               isDark ? "text-slate-300" : "text-slate-700",
             )}
           >
-            {t("admin.config.storage.policies.poolName")}
-            <select
+            {t("admin.config.storage.policies.backendNames")}
+            <input
               className={fieldClassName(isDark)}
-              value={policy.pool_name}
+              placeholder={connectorNames.join(", ")}
+              value={policy.backend_names}
               onChange={(event) =>
                 onUpdatePolicy(policy.id, (prev) => ({
                   ...prev,
-                  pool_name: event.target.value,
+                  backend_names: event.target.value,
                 }))
               }
-            >
-              {poolNames.map((name) => (
-                <option key={`${policy.id}-${name}`} value={name}>
-                  {name || "(unnamed)"}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
           <label
@@ -1040,15 +844,15 @@ export const PolicyCard = memo(
               isDark ? "text-slate-300" : "text-slate-700",
             )}
           >
-            {t("admin.config.storage.policies.defaultQuota")}
+            {t("admin.config.storage.policies.defaultQuotaBytes")}
             <input
               className={fieldClassName(isDark)}
               placeholder="0"
-              value={policy.default_quota}
+              value={policy.default_quota_bytes}
               onChange={(event) =>
                 onUpdatePolicy(policy.id, (prev) => ({
                   ...prev,
-                  default_quota: event.target.value,
+                  default_quota_bytes: event.target.value,
                 }))
               }
             />
@@ -1060,59 +864,20 @@ export const PolicyCard = memo(
               isDark ? "text-slate-300" : "text-slate-700",
             )}
           >
-            {t("admin.config.storage.policies.maxPrivateMounts")}
+            {t("admin.config.storage.policies.maxMounts")}
             <input
               className={fieldClassName(isDark)}
               placeholder="0"
-              value={policy.max_private_mounts}
+              value={policy.max_mounts}
               onChange={(event) =>
                 onUpdatePolicy(policy.id, (prev) => ({
                   ...prev,
-                  max_private_mounts: event.target.value,
+                  max_mounts: event.target.value,
                 }))
               }
             />
           </label>
 
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.policies.minMountSyncIntervalMinutes")}
-            <input
-              className={fieldClassName(isDark)}
-              placeholder="5"
-              value={policy.min_mount_sync_interval_minutes}
-              onChange={(event) =>
-                onUpdatePolicy(policy.id, (prev) => ({
-                  ...prev,
-                  min_mount_sync_interval_minutes: event.target.value,
-                }))
-              }
-            />
-          </label>
-
-          <label
-            className={cn(
-              "text-sm font-black",
-              isDark ? "text-slate-300" : "text-slate-700",
-            )}
-          >
-            {t("admin.config.storage.policies.maxMountSyncTimeoutSecs")}
-            <input
-              className={fieldClassName(isDark)}
-              placeholder="900"
-              value={policy.max_mount_sync_timeout_secs}
-              onChange={(event) =>
-                onUpdatePolicy(policy.id, (prev) => ({
-                  ...prev,
-                  max_mount_sync_timeout_secs: event.target.value,
-                }))
-              }
-            />
-          </label>
         </div>
       </div>
     );

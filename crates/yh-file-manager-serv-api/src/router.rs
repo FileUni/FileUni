@@ -161,8 +161,8 @@ pub async fn create_router(
             put(mounts::admin_update_mount).delete(mounts::admin_delete_mount),
         )
         .route(
-            "/admin/mounts/{user_id}/{mount_id}/sync",
-            post(mounts::admin_sync_mount),
+            "/admin/mounts/{user_id}/sync",
+            post(mounts::admin_sync_mounts),
         )
         .route("/admin/telegram/status", get(telegram::telegram_status))
         .route(
@@ -217,7 +217,7 @@ pub async fn create_router(
             "/mounts/{mount_id}",
             put(mounts::update_mount).delete(mounts::delete_mount),
         )
-        .route("/mounts/{mount_id}/sync", post(mounts::sync_mount))
+        .route("/mounts/sync", post(mounts::sync_mounts))
         .route("/list", get(file::list_files))
         .route("/stat", get(file::get_file_stat))
         .route("/sync-index", post(file::manual_sync_index))
@@ -323,7 +323,7 @@ mod tests {
         VfsBatchOperationConfig, VfsConnectorConfig, VfsExternalToolConfig, VfsFileCompressConfig,
         VfsFileIndexConfig, VfsFileShareConfig, VfsMaintenanceConfig,
         VfsMediaHardwareAccelerationConfig, VfsMediaTranscodingConfig,
-        VfsMediaTranscodingVideoConfig, VfsPolicyConfig, VfsPoolConfig, VfsProtectedStorageConfig,
+        VfsMediaTranscodingVideoConfig, VfsGroupStorageBackendConfig, VfsProtectedStorageConfig,
         VfsProtectedStorageEncryptConfig, VfsProtectedStorageObfuscationConfig, VfsReadCacheConfig,
         VfsStorageHubConfig, VfsTempFileConfig, VfsThumbnailConfig, VfsThumbnailDocConfig,
         VfsThumbnailImageConfig, VfsThumbnailToolConfig, VfsThumbnailVideoConfig,
@@ -359,30 +359,24 @@ mod tests {
 
     fn build_vfs_config(temp_root: &Path) -> VfsStorageHubConfig {
         VfsStorageHubConfig {
-            connectors: Some(vec![VfsConnectorConfig {
+            storage_backends: Some(vec![VfsConnectorConfig {
                 name: Some("local-fs".into()),
                 driver: Some("fs".into()),
                 root: Some(temp_root.join("vfs-root").display().to_string().into()),
                 enable: Some(true),
+                enable_recycle_bin: Some(true),
                 options: Some(HashMap::new()),
             }]),
-            pools: Some(vec![VfsPoolConfig {
-                name: Some("default".into()),
-                primary_connector: Some("local-fs".into()),
-                backup_connector: Some("".into()),
-                enable_write_cache: Some(false),
-                enable: Some(true),
-                options: Some(HashMap::new()),
-            }]),
-            policies: Some(vec![VfsPolicyConfig {
+            local_mount_whitelist: Some(vec![temp_root.display().to_string().into()]),
+            user_local_mount_bases: Some(vec![
+                temp_root.join("user-mounts").display().to_string().into(),
+            ]),
+            group_storage_backends: Some(vec![VfsGroupStorageBackendConfig {
                 role_id: Some("0".into()),
-                pool_name: Some("default".into()),
-                default_quota: Some(1024 * 1024 * 32),
-                max_private_mounts: Some(3),
-                min_mount_sync_interval_minutes: Some(5),
-                max_mount_sync_timeout_secs: Some(900),
+                backend_names: Some(vec!["local-fs".into()]),
+                max_mounts: Some(8),
+                default_quota_bytes: Some(0),
             }]),
-            default_pool: Some("default".into()),
             temp_file: Some(VfsTempFileConfig {
                 dir: Some(temp_root.join("tmp").display().to_string().into()),
                 max_age: Some(3600),

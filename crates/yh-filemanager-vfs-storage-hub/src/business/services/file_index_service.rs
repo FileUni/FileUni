@@ -1,4 +1,4 @@
-use crate::business::entities::file_index;
+use crate::business::entities::{file_index, remote_mount};
 use crate::vfs::VfsPaginationParams;
 use futures::StreamExt;
 use sea_orm::sea_query::{Expr, Func, SimpleExpr};
@@ -56,6 +56,9 @@ impl FileIndexService {
             if let ActiveValue::Set(value) | ActiveValue::Unchanged(value) = entry.is_dir {
                 active.is_dir = Set(value);
             }
+            if let ActiveValue::Set(value) | ActiveValue::Unchanged(value) = entry.mount_id {
+                active.mount_id = Set(value);
+            }
             if let ActiveValue::Set(value) | ActiveValue::Unchanged(value) = entry.storage_id {
                 active.storage_id = Set(value);
             }
@@ -99,7 +102,7 @@ impl FileIndexService {
         logical_path: &str,
         info: &crate::vfs::VfsFileInfo,
     ) -> Result<file_index::Model, DbErr> {
-        self.upsert_file_with_location(user_id, logical_path, info, None, None, None, None, None)
+        self.upsert_file_with_location(user_id, logical_path, info, None, None, None, None, None, None)
             .await
     }
     #[allow(clippy::too_many_arguments)]
@@ -109,6 +112,7 @@ impl FileIndexService {
         logical_path: &str,
         info: &crate::vfs::VfsFileInfo,
         storage_id: Option<&str>,
+        mount_id: Option<&str>,
         backend_type: Option<&str>,
         backend_key: Option<&str>,
         physical_size: Option<i64>,
@@ -133,14 +137,32 @@ impl FileIndexService {
         } else {
             parent
         };
+        let resolved_mount_id = match mount_id {
+            Some(value) => Some(value.to_string()),
+            None => remote_mount::Entity::find()
+                .filter(remote_mount::Column::UserId.eq(user_id))
+                .all(&*self.db)
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|mount| {
+                    normalized_path == mount.mount_dir
+                        || normalized_path
+                            .strip_prefix(&mount.mount_dir)
+                            .is_some_and(|rest| rest.starts_with('/'))
+                })
+                .max_by_key(|mount| mount.mount_dir.len())
+                .map(|mount| mount.id),
+        };
         let now = chrono::Utc::now();
         let active = file_index::ActiveModel {
             id: Set(uuid::Uuid::now_v7().to_string()),
             user_id: Set(user_id.to_string()),
             parent_path: Set(parent),
-            name: Set(info.name.to_string()),
+            name: Set(if info.name.is_empty() { normalized_path.trim_end_matches('/').rsplit('/').next().unwrap_or_default().to_string() } else { info.name.to_string() }),
             path: Set(normalized_path),
             is_dir: Set(info.is_dir),
+            mount_id: Set(resolved_mount_id),
             storage_id: Set(storage_id.map(std::borrow::ToOwned::to_owned)),
             backend_type: Set(backend_type.map(std::borrow::ToOwned::to_owned)),
             backend_key: Set(backend_key.map(std::borrow::ToOwned::to_owned)),
@@ -338,7 +360,7 @@ impl FileIndexService {
                 let res = file_index::Entity::find()
                     .filter(file_index::Column::UserId.eq(uid.as_str()))
                     .filter(file_index::Column::FileTrashedAt.is_not_null())
-                    .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+                    .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
                     .filter(file_index::Column::RowDeletedAt.is_null())
                     .order_by_desc(file_index::Column::IsDir)
                     .order_by_desc(file_index::Column::FileTrashedAt)
@@ -645,7 +667,15 @@ impl FileIndexService {
             .filter(file_index::Column::Path.eq(old_path))
             .col_expr(file_index::Column::Path, Expr::value(new_path))
             .col_expr(file_index::Column::Name, Expr::value(new_name))
-            .col_expr(file_index::Column::ParentPath, Expr::value("/.recycle_bin"))
+            .col_expr(
+                file_index::Column::ParentPath,
+                Expr::value(
+                    new_path
+                        .rsplit_once('/')
+                        .map(|(parent, _)| parent.to_string())
+                        .unwrap_or_else(|| "/".to_string()),
+                ),
+            )
             .col_expr(file_index::Column::FileTrashedAt, Expr::value(now))
             .col_expr(file_index::Column::OriginalPath, Expr::value(old_path))
             .col_expr(file_index::Column::RowUpdatedAt, Expr::value(now))
@@ -818,7 +848,7 @@ impl FileIndexService {
             active.name = Set(new_name);
             active.parent_path = Set(new_parent.clone());
             active.row_updated_at = Set(now.into());
-            if !dst_path.starts_with("/.recycle_bin") {
+            if !dst_path.contains("/.recycle_bin/") && !dst_path.ends_with("/.recycle_bin") {
                 active.file_trashed_at = Set(None);
                 active.original_path = Set(None);
             }
@@ -839,7 +869,7 @@ impl FileIndexService {
             active.path = Set(new_path);
             active.parent_path = Set(new_child_parent);
             active.row_updated_at = Set(now.into());
-            if !dst_path.starts_with("/.recycle_bin") {
+            if !dst_path.contains("/.recycle_bin/") && !dst_path.ends_with("/.recycle_bin") {
                 active.file_trashed_at = Set(None);
                 active.original_path = Set(None);
             }
@@ -992,7 +1022,7 @@ impl FileIndexService {
         let count = file_index::Entity::find()
             .filter(file_index::Column::UserId.eq(user_id))
             .filter(file_index::Column::FileTrashedAt.is_not_null())
-            .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+            .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
             .filter(file_index::Column::RowDeletedAt.is_null())
             .count(&*self.db)
             .await?;
@@ -1010,7 +1040,7 @@ impl FileIndexService {
         let mut files = file_index::Entity::find()
             .filter(file_index::Column::UserId.eq(user_id))
             .filter(file_index::Column::FileTrashedAt.is_not_null())
-            .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+            .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
             .filter(file_index::Column::RowDeletedAt.is_null())
             .order_by_desc(file_index::Column::IsDir)
             .order_by_desc(file_index::Column::FileTrashedAt)
@@ -1041,7 +1071,7 @@ impl FileIndexService {
         let mut query = file_index::Entity::find()
             .filter(file_index::Column::UserId.eq(user_id))
             .filter(file_index::Column::FileTrashedAt.is_not_null())
-            .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+            .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
             .filter(file_index::Column::RowDeletedAt.is_null());
 
         if let Some(kw) = params.keyword
@@ -1101,7 +1131,7 @@ impl FileIndexService {
         let mut query = file_index::Entity::find()
             .filter(file_index::Column::UserId.eq(user_id))
             .filter(file_index::Column::FileTrashedAt.is_not_null())
-            .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+            .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
             .filter(file_index::Column::RowDeletedAt.is_null());
         if let Some(kw) = keyword
             && !kw.is_empty()
@@ -1237,7 +1267,7 @@ impl FileIndexService {
         let expired_at = chrono::Utc::now() - chrono::Duration::days(retention_days as i64);
         file_index::Entity::find()
             .filter(file_index::Column::FileTrashedAt.lt(expired_at))
-            .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+            .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
             .filter(file_index::Column::RowDeletedAt.is_null())
             .all(&*self.db)
             .await
@@ -1254,7 +1284,7 @@ impl FileIndexService {
         let expired_at = chrono::Utc::now() - chrono::Duration::days(retention_days as i64);
         file_index::Entity::find()
             .filter(file_index::Column::FileTrashedAt.lt(expired_at))
-            .filter(file_index::Column::ParentPath.eq("/.recycle_bin"))
+            .filter(file_index::Column::ParentPath.like("%/.recycle_bin"))
             .filter(file_index::Column::RowDeletedAt.is_null())
             .order_by_asc(file_index::Column::FileTrashedAt)
             .limit(limit.max(1))

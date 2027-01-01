@@ -5,8 +5,6 @@ use sea_orm::*;
 
 #[derive(Debug, Clone, Default)]
 pub struct UserSettingsUpdatePatch {
-    pub pool_name: Option<String>,
-    pub base_dir: Option<String>,
     pub storage_quota: Option<i64>,
     pub storage_used: Option<i64>,
     pub thumbnail_disable_text: Option<bool>,
@@ -39,8 +37,6 @@ pub struct S3CredentialLookup {
 #[derive(Debug, Clone)]
 pub struct UserSettingsSnapshot {
     pub user_id: String,
-    pub pool_name: String,
-    pub base_dir: String,
     pub storage_quota: i64,
     pub storage_used: i64,
     pub thumbnail_disable_text: bool,
@@ -68,8 +64,6 @@ impl From<&user_settings::Model> for UserSettingsSnapshot {
     fn from(model: &user_settings::Model) -> Self {
         Self {
             user_id: model.user_id.clone(),
-            pool_name: model.pool_name.clone(),
-            base_dir: model.base_dir.clone(),
             storage_quota: model.storage_quota,
             storage_used: model.storage_used,
             thumbnail_disable_text: model.thumbnail_disable_text,
@@ -138,15 +132,11 @@ impl UserSettingsService {
     pub async fn upsert_user_settings(
         db: &DatabaseConnection,
         user_id: &str,
-        pool_name: &str,
-        base_dir: &str,
         storage_quota: i64,
     ) -> VfsCommonResult<user_settings::Model> {
         let now = Utc::now();
         let model = user_settings::ActiveModel {
             user_id: Set(user_id.to_string()),
-            pool_name: Set(pool_name.to_string()),
-            base_dir: Set(base_dir.to_string()),
             storage_quota: Set(storage_quota),
             storage_used: Set(0),
             thumbnail_disable_text: Set(false),
@@ -175,8 +165,6 @@ impl UserSettingsService {
         let res = user_settings::Entity::insert(model)
             .on_conflict(
                 sea_orm::sea_query::OnConflict::column(user_settings::Column::UserId)
-                    .update_column(user_settings::Column::PoolName)
-                    .update_column(user_settings::Column::BaseDir)
                     .update_column(user_settings::Column::StorageQuota)
                     .update_column(user_settings::Column::UpdatedAt)
                     .to_owned(),
@@ -202,12 +190,6 @@ impl UserSettingsService {
         let mut update =
             user_settings::Entity::update_many().filter(user_settings::Column::UserId.eq(user_id));
 
-        if let Some(pool_name) = patch.pool_name.as_deref() {
-            update = update.col_expr(user_settings::Column::PoolName, Expr::value(pool_name));
-        }
-        if let Some(base_dir) = patch.base_dir.as_deref() {
-            update = update.col_expr(user_settings::Column::BaseDir, Expr::value(base_dir));
-        }
         if let Some(storage_quota) = patch.storage_quota {
             update = update.col_expr(
                 user_settings::Column::StorageQuota,
@@ -458,8 +440,6 @@ mod tests {
     fn snapshot(root: Option<&str>) -> UserSettingsSnapshot {
         UserSettingsSnapshot {
             user_id: "user-a".to_string(),
-            pool_name: "default".to_string(),
-            base_dir: "/".to_string(),
             storage_quota: 0,
             storage_used: 0,
             thumbnail_disable_image: false,

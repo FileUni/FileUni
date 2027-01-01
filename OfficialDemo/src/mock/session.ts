@@ -27,39 +27,33 @@ const buildDefaultMounts = (): DemoMountRecord[] => {
   const now = new Date().toISOString();
   return [
     {
-      id: 'mount-demo-webdav',
-      name: 'Team WebDAV',
-      driver: 'webdav',
-      root: '/shared',
-      mount_dir: '/Mounted/Team WebDAV',
-      sync_peer_dir: '/Documents/Projects',
-      sync_mode: 0,
-      sync_interval_minutes: 15,
-      sync_timeout_secs: 300,
+      id: 'mount-demo-disk',
+      name: 'Disk',
+      kind: 'backend',
+      backend_name: 'local-fs',
+      local_path: null,
+      mount_dir: '/disk',
+      quota_bytes: 0,
+      storage_used: 185 * 1024 * 1024,
       enable: true,
-      options: { endpoint: 'https://demo.example.com/webdav' },
-      last_sync_status: 'success',
-      last_sync_at: now,
-      next_sync_at: now,
+      last_sync_status: 'idle',
+      last_sync_at: null,
       last_error: null,
       created_at: now,
       updated_at: now,
     },
     {
-      id: 'mount-demo-s3',
-      name: 'Archive Bucket',
-      driver: 's3',
-      root: '/archives',
-      mount_dir: '/Mounted/Archive Bucket',
-      sync_peer_dir: null,
-      sync_mode: 0,
-      sync_interval_minutes: 30,
-      sync_timeout_secs: 600,
+      id: 'mount-demo-webdav',
+      name: 'Team WebDAV',
+      kind: 'backend',
+      backend_name: 'showcase-webdav',
+      local_path: null,
+      mount_dir: '/webdav',
+      quota_bytes: 0,
+      storage_used: 0,
       enable: true,
-      options: { bucket: 'officialdemo-archive' },
-      last_sync_status: 'idle',
+      last_sync_status: 'success',
       last_sync_at: now,
-      next_sync_at: now,
       last_error: null,
       created_at: now,
       updated_at: now,
@@ -152,18 +146,15 @@ export interface DemoTaskRecord {
 export interface DemoMountRecord {
   id: string;
   name: string;
-  driver: string;
-  root: string;
+  kind: string;
+  backend_name: string | null;
+  local_path: string | null;
   mount_dir: string;
-  sync_peer_dir: string | null;
-  sync_mode: number;
-  sync_interval_minutes: number;
-  sync_timeout_secs: number;
+  quota_bytes: number;
+  storage_used: number;
   enable: boolean;
-  options: Record<string, string>;
   last_sync_status: string | null;
   last_sync_at: string | null;
-  next_sync_at: string | null;
   last_error: string | null;
   created_at: string;
   updated_at: string;

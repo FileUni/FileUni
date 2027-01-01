@@ -6,8 +6,6 @@ use utoipa::ToSchema;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub user_id: String,
-    pub pool_name: String,
-    pub base_dir: String,
     pub storage_quota: i64,
     pub storage_used: i64,
     pub thumbnail_disable_text: bool,

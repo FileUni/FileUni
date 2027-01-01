@@ -25,7 +25,7 @@ async fn nextcloud_chunked_smoke_covers_client_style_chunk_upload_flow() -> Resu
         &admin_password,
         ChunkedUploadCase {
             upload_id: "chunk-session-001",
-            destination_suffix: "/nextcloud-chunked-suite/chunked.txt",
+            destination_suffix: "/disk/nextcloud-chunked-suite/chunked.txt",
             chunks: &[
                 chunk_spec("00002", b"nextcloud chunk upload"),
                 chunk_spec("00001", b"hello from "),
@@ -40,7 +40,7 @@ async fn nextcloud_chunked_smoke_covers_client_style_chunk_upload_flow() -> Resu
     )
     .await?;
 
-    let overwrite_target_url = nc_dav_url(&server, "/nextcloud-chunked-suite/existing.txt");
+    let overwrite_target_url = nc_dav_url(&server, "/disk/nextcloud-chunked-suite/existing.txt");
     let seed_response = send_nextcloud_dav_request(
         &client,
         &admin_password,
@@ -66,7 +66,7 @@ async fn nextcloud_chunked_smoke_covers_client_style_chunk_upload_flow() -> Resu
         &admin_password,
         ChunkedUploadCase {
             upload_id: "chunk-session-002",
-            destination_suffix: "/nextcloud-chunked-suite/existing.txt",
+            destination_suffix: "/disk/nextcloud-chunked-suite/existing.txt",
             chunks: &[
                 chunk_spec("00003", b"upload"),
                 chunk_spec("00001", b"replace existing "),
@@ -104,7 +104,7 @@ async fn nextcloud_chunked_smoke_covers_client_style_chunk_upload_flow() -> Resu
         &admin_password,
         ChunkedUploadCase {
             upload_id: "chunk-session-003",
-            destination_suffix: "/nextcloud-chunked-suite/desktop-large.bin",
+            destination_suffix: "/disk/nextcloud-chunked-suite/desktop-large.bin",
             chunks: &[
                 chunk_spec("00005", large_part_five.as_slice()),
                 chunk_spec("00003", large_part_three_stale.as_slice()),

@@ -16,7 +16,7 @@ async fn web_api_boundary_smoke_covers_large_streaming_upload_and_special_paths(
     run_large_upload_boundary_case(
         LARGE_FILE_SIZE,
         CHUNK_SIZE,
-        "/boundary-suite",
+        "/disk/boundary-suite",
         "special file [#%25] 中文 boundary.txt",
         true,
     )
@@ -36,7 +36,7 @@ async fn web_api_boundary_smoke_covers_heavy_large_file_streaming_upload() -> Re
     run_large_upload_boundary_case(
         heavy_size,
         HEAVY_CHUNK_SIZE,
-        "/boundary-heavy-suite",
+        "/disk/boundary-heavy-suite",
         "heavy-large-file-boundary.bin",
         false,
     )

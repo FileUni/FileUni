@@ -134,19 +134,19 @@ type LocalPathOverrides = {
   };
   "/api/v1/file/admin/telegram/login/phone": PostPathItem<
     BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>,
-    { pool_name?: string; phone: string }
+    { backend_name?: string; phone: string }
   >;
   "/api/v1/file/admin/telegram/login/code": PostPathItem<
     BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>,
-    { pool_name?: string; code: string }
+    { backend_name?: string; code: string }
   >;
   "/api/v1/file/admin/telegram/login/password": PostPathItem<
     BaseResponse<import("@/components/setting/TelegramLoginPanel").TelegramLoginStatus>,
-    { pool_name?: string; password: string }
+    { backend_name?: string; password: string }
   >;
   "/api/v1/file/admin/telegram/rebuild-index": PostPathItem<
-    BaseResponse<{ pool_name: string; rebuilt_files: number }>,
-    { pool_name?: string }
+    BaseResponse<{ backend_name: string; rebuilt_files: number }>,
+    { backend_name?: string }
   >;
   "/api/v1/admin/zerotier-embedded/join": PostPathItem<BaseResponse<import("@/components/setting/ZeroTierEmbeddedInlinePanel").ZeroTierRuntimeSnapshot>>;
   "/api/v1/admin/zerotier-embedded/disconnect": PostPathItem<BaseResponse<import("@/components/setting/ZeroTierEmbeddedInlinePanel").ZeroTierRuntimeSnapshot>>;

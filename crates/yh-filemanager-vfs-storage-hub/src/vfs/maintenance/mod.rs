@@ -66,7 +66,7 @@ impl VfsMaintenanceService {
         if let Ok(users) = user_settings::Entity::find().all(&*db).await {
             for user in users {
                 if let Ok(engine) = hub
-                    .create_scoped_engine(Arc::clone(&db), &user.user_id, "100", None)
+                    .create_user_storage(Arc::clone(&db), &user.user_id, "100", None)
                     .await
                 {
                     let multipart_root = format!("{}/.multipart", crate::vfs::LOGICAL_TEMP_PREFIX);
@@ -158,7 +158,7 @@ impl VfsMaintenanceService {
                 user_id, sync_path, task_id
             ),
         );
-        if let Ok(engine) = hub.create_scoped_engine(db, user_id, "100", None).await {
+        if let Ok(engine) = hub.create_user_storage(db, user_id, "100", None).await {
 
             let _ = engine.sync_index(sync_path).await;
         }
@@ -206,7 +206,7 @@ impl VfsMaintenanceService {
             }
             for (user_id, items) in user_items {
                 if let Ok(engine) = hub
-                    .create_scoped_engine(hub.get_db(), &user_id, "100", None)
+                    .create_user_storage(hub.get_db(), &user_id, "100", None)
                     .await
                 {
                     for item in items {

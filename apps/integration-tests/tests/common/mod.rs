@@ -46,7 +46,7 @@ enum TestScenario {
     S3,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct TestServerOptions {
     scenario: TestScenario,
     default_quota_bytes: i64,
@@ -57,6 +57,7 @@ pub struct TestServerOptions {
     enable_webdav_override: Option<bool>,
     enable_feature_modules_override: Option<bool>,
     enable_file_compress: bool,
+    extra_storage_backends: Vec<Value>,
 }
 
 impl Default for TestServerOptions {
@@ -71,6 +72,7 @@ impl Default for TestServerOptions {
             enable_webdav_override: None,
             enable_feature_modules_override: None,
             enable_file_compress: false,
+            extra_storage_backends: Vec::new(),
         }
     }
 }
@@ -130,6 +132,11 @@ impl TestServerOptions {
 
     pub fn with_enable_file_compress(mut self, enabled: bool) -> Self {
         self.enable_file_compress = enabled;
+        self
+    }
+
+    pub fn with_extra_storage_backends(mut self, backends: Vec<Value>) -> Self {
+        self.extra_storage_backends = backends;
         self
     }
 
@@ -375,7 +382,7 @@ impl TestServer {
         ensure_postgres_test_database(&effective_backend).await?;
         let ports = allocate_test_ports(scenario)?;
         reset_external_test_backends(&effective_backend).await?;
-        let config = build_test_config(&runtime_dir, ports, scenario, options, &effective_backend)?;
+        let config = build_test_config(&runtime_dir, ports, scenario, options.clone(), &effective_backend)?;
         let config_path = runtime_dir.join("config.yml");
         let config_path_str = config_path.to_string_lossy().to_string();
 
@@ -1487,7 +1494,23 @@ fn build_test_config(
     )
     .map_err(|e| format!("failed to parse exported config: {e}"))?;
 
-    doc["vfs_storage_hub"]["policies"] = mount_policies_item(options.default_quota_bytes)?;
+    doc["vfs_storage_hub"]["group_storage_backends"] = mount_policies_item(options.default_quota_bytes)?;
+    if !options.extra_storage_backends.is_empty() {
+        let mut backend_names = vec!["local-fs".to_string()];
+        if let Some(backends) = doc["vfs_storage_hub"]["storage_backends"].as_array_mut() {
+            for backend in &options.extra_storage_backends {
+                if let Some(name) = backend["name"].as_str() {
+                    backend_names.push(name.to_string());
+                }
+                backends.push(backend.clone());
+            }
+        }
+        if let Some(groups) = doc["vfs_storage_hub"]["group_storage_backends"].as_array_mut() {
+            for group in groups {
+                group["backend_names"] = serde_json::json!(backend_names);
+            }
+        }
+    }
 
     doc["server"]["main_ip"] = serde_json::json!("127.0.0.1");
     doc["server"]["main_port"] = serde_json::json!(i64::from(ports.http_port));
@@ -1716,19 +1739,15 @@ fn mount_policies_item(default_quota_bytes: i64) -> Result<Value, String> {
     Ok(serde_json::json!([
         {
             "role_id": "0",
-            "pool_name": "default-pool",
-            "default_quota": default_quota_bytes,
-            "max_private_mounts": 4,
-            "min_mount_sync_interval_minutes": 1,
-            "max_mount_sync_timeout_secs": 300
+            "backend_names": ["local-fs"],
+            "max_mounts": 8,
+            "default_quota_bytes": default_quota_bytes
         },
         {
             "role_id": "100",
-            "pool_name": "default-pool",
-            "default_quota": default_quota_bytes,
-            "max_private_mounts": 4,
-            "min_mount_sync_interval_minutes": 1,
-            "max_mount_sync_timeout_secs": 300
+            "backend_names": ["local-fs"],
+            "max_mounts": 8,
+            "default_quota_bytes": default_quota_bytes
         }
     ]))
 }

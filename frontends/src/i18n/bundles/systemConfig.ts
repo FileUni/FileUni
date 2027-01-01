@@ -60,8 +60,8 @@ const systemConfigEn = {
             }
         },
         "storagePool": {
-            "title": "Storage Pool Settings",
-            "desc": "Choose a backend type for each pool, then fill only the fields that backend really needs.",
+            "title": "Storage Backend Settings",
+            "desc": "Choose a driver type for each storage backend, then fill only the fields that backend really needs.",
             "rootHint": "Recommended default: {{value}}",
             "s3": {
                 "endpoint": "Endpoint",
@@ -73,7 +73,7 @@ const systemConfigEn = {
             "s3Hints": {
                 "endpoint": "Enter the S3 or compatible object storage endpoint.",
                 "region": "Enter the service region or provider-specific region value.",
-                "bucket": "Enter the bucket used as the root for this storage pool.",
+                "bucket": "Enter the bucket used as the root for this storage backend.",
                 "access_key_id": "The access key identifier used to sign requests.",
                 "secret_access_key": "The secret key used to sign requests."
             },
@@ -192,8 +192,8 @@ const systemConfigBundle = defineLocaleBundle({
                 }
             },
             "storagePool": {
-                "title": "存储池配置",
-                "desc": "为每个存储池选择后端类型，并填写该后端真正需要的最少字段。",
+                "title": "储存后端配置",
+                "desc": "为每个储存后端选择驱动类型，并填写该后端真正需要的最少字段。",
                 "rootHint": "推荐默认值：{{value}}",
                 "s3": {
                     "endpoint": "服务地址",
@@ -205,7 +205,7 @@ const systemConfigBundle = defineLocaleBundle({
                 "s3Hints": {
                     "endpoint": "填写 S3 或兼容对象存储的访问地址。",
                     "region": "填写服务所在区域；兼容对象存储可按服务商要求填写。",
-                    "bucket": "填写要作为此存储池根位置的 bucket。",
+                    "bucket": "填写要作为此储存后端根位置的 bucket。",
                     "access_key_id": "用于访问对象存储的账号标识。",
                     "secret_access_key": "用于访问对象存储的密钥。"
                 },

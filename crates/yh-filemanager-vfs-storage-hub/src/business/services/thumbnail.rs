@@ -433,8 +433,15 @@ fn build_thumb_dir(dir_path: &str) -> String {
 fn build_legacy_thumb_dir(dir_path: &str) -> String {
     build_named_thumbnail_dir(dir_path, LEGACY_THUMBNAIL_DIR_NAME)
 }
-fn build_user_root_thumb_dir() -> String {
-    format!("/{}", THUMBNAIL_DIR_NAME)
+fn mount_root_of(path: &str) -> Option<String> {
+    let segment = path.trim_start_matches('/').split('/').next()?;
+    if segment.is_empty() {
+        return None;
+    }
+    Some(format!("/{}", segment))
+}
+fn build_user_root_thumb_dir(logical_path: &str) -> Option<String> {
+    mount_root_of(logical_path).map(|mount| format!("{}/{}", mount, THUMBNAIL_DIR_NAME))
 }
 fn build_disable_marker(thumb_dir: &str) -> String {
     format!("{}/.disabled", thumb_dir.trim_end_matches('/'))
@@ -462,7 +469,8 @@ fn build_thumbnail_paths(
         ThumbnailCacheMode::UserRoot => {
             let (prefix1, rest) = hash.split_at(2);
             let (prefix2, _) = rest.split_at(2);
-            let root_dir = build_user_root_thumb_dir();
+            let root_dir = build_user_root_thumb_dir(logical_path)
+                .ok_or_else(|| anyhow!("Thumbnail path is not inside a mount: {}", logical_path))?;
             let dir = format!("{}/{}/{}", root_dir, prefix1, prefix2);
             let file = format!("{}/{}", dir, file_name);
             Ok(Some(ThumbnailPaths { dir, file }))
@@ -909,27 +917,30 @@ async fn clear_global_thumbnails(
         }
         return Ok(count);
     }
-    let cache_dir = build_user_root_thumb_dir();
-    if !storage.exists(&cache_dir).await? {
-        return Ok(0);
-    }
-    let mut paths: Vec<String> = storage
-        .list_recursive(&cache_dir)
-        .await?
-        .into_iter()
-        .map(|entry| entry.path.to_string())
-        .collect();
-    paths.sort_by_key(|path| std::cmp::Reverse(path.len()));
+    let mounts = storage.list("/").await?;
     let mut count = 0u64;
-    for path in paths {
-        if storage.exists(&path).await? {
-            let _ = storage.delete(&path).await;
+    for mount in mounts {
+        let cache_dir = format!("{}/{}", mount.path.trim_end_matches('/'), THUMBNAIL_DIR_NAME);
+        if !storage.exists(&cache_dir).await? {
+            continue;
+        }
+        let mut paths: Vec<String> = storage
+            .list_recursive(&cache_dir)
+            .await?
+            .into_iter()
+            .map(|entry| entry.path.to_string())
+            .collect();
+        paths.sort_by_key(|path| std::cmp::Reverse(path.len()));
+        for path in paths {
+            if storage.exists(&path).await? {
+                let _ = storage.delete(&path).await;
+                count += 1;
+            }
+        }
+        if storage.exists(&cache_dir).await? {
+            let _ = storage.delete(&cache_dir).await;
             count += 1;
         }
-    }
-    if storage.exists(&cache_dir).await? {
-        let _ = storage.delete(&cache_dir).await;
-        count += 1;
     }
     Ok(count)
 }
@@ -954,15 +965,19 @@ mod tests {
 
     #[test]
     fn build_thumb_dir_and_disable_marker_paths_are_stable() {
-        assert_eq!(build_thumb_dir("/"), "/.fileuni-thumbnail");
+        assert_eq!(
+            build_user_root_thumb_dir("/disk/docs/a.jpg").as_deref(),
+            Some("/disk/.fileuni-thumbnail")
+        );
+        assert_eq!(build_user_root_thumb_dir("/"), None);
         assert_eq!(
             build_thumb_dir("/docs/sub/"),
             "/docs/sub/.fileuni-thumbnail"
         );
         assert_eq!(build_legacy_thumb_dir("/docs/sub/"), "/docs/sub/.thumbs");
         assert_eq!(
-            build_disable_marker("/.fileuni-thumbnail"),
-            "/.fileuni-thumbnail/.disabled"
+            build_disable_marker("/disk/.fileuni-thumbnail"),
+            "/disk/.fileuni-thumbnail/.disabled"
         );
     }
 

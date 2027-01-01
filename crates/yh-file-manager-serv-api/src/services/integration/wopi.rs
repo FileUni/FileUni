@@ -11,7 +11,6 @@ pub struct WopiToken {
     pub file_path: String,
     pub user_id: String,
     pub role_id: String,
-    pub pool_name: String,
     pub can_write: bool,
     pub exp: u64,
     pub nonce: u64,
@@ -40,7 +39,6 @@ impl WopiService {
         &self,
         user_id: &str,
         role_id: &str,
-        pool_name: &str,
         file_path: &str,
         can_write: bool,
     ) -> Result<String, String> {
@@ -59,7 +57,6 @@ impl WopiService {
             file_path: file_path.to_string(),
             user_id: user_id.to_string(),
             role_id: role_id.to_string(),
-            pool_name: pool_name.to_string(),
             can_write,
             exp,
             nonce,

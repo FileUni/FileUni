@@ -28,8 +28,8 @@ async fn s3_smoke_covers_bucket_and_object_lifecycle() -> Result<(), String> {
         .to_string();
 
     let s3 = build_s3_client(s3_port, &access_key, &secret_key).await;
-    let source_key = "s3-suite/hello.txt";
-    let copied_key = "s3-suite/copied.txt";
+    let source_key = "disk/s3-suite/hello.txt";
+    let copied_key = "disk/s3-suite/copied.txt";
     let payload = b"hello from s3 smoke test".to_vec();
 
     let buckets = s3

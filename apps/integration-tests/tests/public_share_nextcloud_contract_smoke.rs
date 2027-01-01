@@ -24,10 +24,10 @@ async fn public_share_contract_smoke_covers_frontend_payloads_and_public_dav() -
     let authed = server.login(INITIAL_ADMIN_PASSWORD).await?;
     let client = build_contract_client()?;
 
-    let suite_dir = "/public-share-contract";
-    let docs_dir = "/public-share-contract/Docs";
-    let root_file = "/public-share-contract/readme.txt";
-    let docs_file = "/public-share-contract/Docs/manual.md";
+    let suite_dir = "/disk/public-share-contract";
+    let docs_dir = "/disk/public-share-contract/Docs";
+    let root_file = "/disk/public-share-contract/readme.txt";
+    let docs_file = "/disk/public-share-contract/Docs/manual.md";
     let root_bytes = b"public share root file".to_vec();
     let docs_bytes = b"# public share manual\n".to_vec();
 
@@ -289,8 +289,8 @@ async fn nextcloud_contract_smoke_covers_capabilities_preview_and_204() -> Resul
     let admin_password = authed.password().to_string();
     let client = build_contract_client()?;
 
-    let preview_dir = "/nextcloud-contract";
-    let preview_path = "/nextcloud-contract/preview.png";
+    let preview_dir = "/disk/nextcloud-contract";
+    let preview_path = "/disk/nextcloud-contract/preview.png";
 
     authed
         .post_json("/api/v1/file/create-dir", json!({ "path": preview_dir }))
@@ -380,7 +380,7 @@ async fn nextcloud_contract_smoke_covers_capabilities_preview_and_204() -> Resul
         &client,
         &admin_password,
         dav_method("PROPFIND")?,
-        nc_dav_url(&server, "/nextcloud-contract/preview.png"),
+        nc_dav_url(&server, "/disk/nextcloud-contract/preview.png"),
         Some(PROPFIND_ALLPROP_BODY.as_bytes().to_vec()),
         &[
             ("Depth", "0"),

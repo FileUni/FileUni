@@ -19,37 +19,37 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite" }),
+            json!({ "path": "/disk/pg-contract-suite" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite/alpha" }),
+            json!({ "path": "/disk/pg-contract-suite/alpha" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite/beta" }),
+            json!({ "path": "/disk/pg-contract-suite/beta" }),
         )
         .await?;
 
     for (path, body) in [
         (
-            "/pg-contract-suite/Alpha-Report.txt",
+            "/disk/pg-contract-suite/Alpha-Report.txt",
             b"pg-search-alpha".to_vec(),
         ),
         (
-            "/pg-contract-suite/alpha-notes.md",
+            "/disk/pg-contract-suite/alpha-notes.md",
             b"pg-search-beta".to_vec(),
         ),
         (
-            "/pg-contract-suite/alpha/shared.txt",
+            "/disk/pg-contract-suite/alpha/shared.txt",
             b"pg-shared-alpha".to_vec(),
         ),
         (
-            "/pg-contract-suite/beta/shared.txt",
+            "/disk/pg-contract-suite/beta/shared.txt",
             b"pg-shared-beta".to_vec(),
         ),
     ] {
@@ -61,7 +61,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
             "/api/v1/file/search",
             &[
                 ("keyword", "ALPHA"),
-                ("path", "/pg-contract-suite"),
+                ("path", "/disk/pg-contract-suite"),
                 ("page", "1"),
                 ("page_size", "1"),
                 ("sort_by", "name"),
@@ -93,7 +93,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
             "/api/v1/file/search",
             &[
                 ("keyword", "ALPHA"),
-                ("path", "/pg-contract-suite"),
+                ("path", "/disk/pg-contract-suite"),
                 ("page", "2"),
                 ("page_size", "1"),
                 ("sort_by", "name"),
@@ -124,8 +124,8 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
             "/api/v1/file/batch-compress",
             json!({
                 "paths": [
-                    "/pg-contract-suite/alpha/shared.txt",
-                    "/pg-contract-suite/beta/shared.txt"
+                    "/disk/pg-contract-suite/alpha/shared.txt",
+                    "/disk/pg-contract-suite/beta/shared.txt"
                 ],
                 "format": "zip",
                 "delete_source": false,
@@ -154,8 +154,8 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
             "/api/v1/file/batch-compress-all",
             json!({
                 "paths": [
-                    "/pg-contract-suite/alpha/shared.txt",
-                    "/pg-contract-suite/beta/shared.txt"
+                    "/disk/pg-contract-suite/alpha/shared.txt",
+                    "/disk/pg-contract-suite/beta/shared.txt"
                 ],
                 "format": "zip",
             }),
@@ -170,7 +170,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
         .get("target_path")
         .and_then(Value::as_str)
         .ok_or_else(|| format!("batch compress all missing target_path: {compress_all_payload}"))?;
-    if compress_all_target != "/archive.zip" {
+    if compress_all_target != "/disk/archive.zip" {
         return Err(format!(
             "expected batch_compress_all to target /archive.zip, got: {compress_all_payload}"
         ));
@@ -205,12 +205,12 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/pg-contract-suite/extracted" }),
+            json!({ "path": "/disk/pg-contract-suite/extracted" }),
         )
         .await?;
     client
         .upload_raw(
-            "/pg-contract-suite/extracted/shared.txt",
+            "/disk/pg-contract-suite/extracted/shared.txt",
             b"existing-postgres-target".to_vec(),
         )
         .await?;
@@ -220,7 +220,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
             "/api/v1/file/batch-decompress",
             json!({
                 "paths": [archive_path],
-                "target_path": "/pg-contract-suite/extracted",
+                "target_path": "/disk/pg-contract-suite/extracted",
                 "overwrite": false,
                 "delete_archive": false,
             }),
@@ -239,7 +239,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
     }
 
     let existing_target = client
-        .download_file("/pg-contract-suite/extracted/shared.txt")
+        .download_file("/disk/pg-contract-suite/extracted/shared.txt")
         .await?;
     if existing_target != b"existing-postgres-target".to_vec() {
         return Err(format!(
@@ -249,7 +249,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
     }
 
     let duplicate_target = client
-        .download_file("/pg-contract-suite/extracted/shared (2).txt")
+        .download_file("/disk/pg-contract-suite/extracted/shared (2).txt")
         .await?;
     if duplicate_target != b"pg-shared-beta".to_vec() {
         return Err(format!(
@@ -266,14 +266,14 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
         .finish()
         .map_err(|e| format!("failed to finish gzip payload: {e}"))?;
     client
-        .upload_raw("/pg-contract-suite/plain.txt.gz", gzip_archive)
+        .upload_raw("/disk/pg-contract-suite/plain.txt.gz", gzip_archive)
         .await?;
     let gzip_task = client
         .post_json(
             "/api/v1/file/batch-decompress",
             json!({
-                "paths": ["/pg-contract-suite/plain.txt.gz"],
-                "target_path": "/pg-contract-suite/gzip-out",
+                "paths": ["/disk/pg-contract-suite/plain.txt.gz"],
+                "target_path": "/disk/pg-contract-suite/gzip-out",
                 "overwrite": true,
                 "delete_archive": false,
             }),
@@ -291,7 +291,7 @@ async fn web_api_postgres_contract_smoke_covers_search_and_archive_behavior() ->
         ));
     }
     let gzip_output = client
-        .download_file("/pg-contract-suite/gzip-out/plain.txt")
+        .download_file("/disk/pg-contract-suite/gzip-out/plain.txt")
         .await?;
     if gzip_output != b"postgres gzip payload".to_vec() {
         return Err(format!(

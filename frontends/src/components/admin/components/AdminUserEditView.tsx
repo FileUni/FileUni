@@ -53,8 +53,6 @@ const getAdminUserStatusLabel = (
 
 const createDefaultFileSettings = (userId: string): FileSettingsBody => ({
   user_id: userId,
-  pool_name: '',
-  base_dir: '',
   storage_type: 'vfs',
   sftp_enable_password: true,
   storage_quota: 0,
@@ -173,8 +171,6 @@ export const AdminUserEditView = ({ userId: initialUserId }: { userId?: string }
       setFileSettings({
         ...defaults,
         user_id: s.user_id || defaults.user_id,
-        pool_name: s.pool_name || defaults.pool_name,
-        base_dir: s.base_dir || defaults.base_dir,
         storage_type: s.storage_type || defaults.storage_type,
         sftp_enable_password: Boolean(s.sftp_enable_password),
         storage_quota: Number(s.storage_quota ?? defaults.storage_quota),
@@ -453,11 +449,6 @@ export const AdminUserEditView = ({ userId: initialUserId }: { userId?: string }
                 <h3 className="text-xl font-black tracking-tight">{t('admin.edit.storageVfs')}</h3>
               </div>
 
-              <div className="space-y-2">
-                <div className="text-sm font-black tracking-widest opacity-40 ml-1">{t('admin.edit.homeDir')}</div>
-                <Input value={fileSettings.base_dir || ''} onChange={e => setFileSettings({ ...fileSettings, base_dir: e.target.value })} placeholder={t('admin.edit.homeDirPlaceholder')} className="font-mono text-sm" />
-              </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                   <div className="text-sm font-black tracking-widest opacity-40 ml-1 flex justify-between">
@@ -465,10 +456,6 @@ export const AdminUserEditView = ({ userId: initialUserId }: { userId?: string }
                     <span className="text-primary font-black">{Number(fileSettings.storage_quota) > 0 ? formatSize(Number(fileSettings.storage_quota)) : t('admin.edit.unlimited')}</span>
                   </div>
                   <Input type="number" value={fileSettings.storage_quota ?? 0} onChange={e => setFileSettings({ ...fileSettings, storage_quota: Number(e.target.value) })} placeholder={t('admin.edit.quotaPlaceholder')} />
-                </div>
-                <div className="space-y-2">
-                  <div className="text-sm font-black tracking-widest opacity-40 ml-1">{t('admin.edit.pool')}</div>
-                  <Input value={fileSettings.pool_name || ''} onChange={e => setFileSettings({ ...fileSettings, pool_name: e.target.value })} placeholder={t('admin.edit.poolPlaceholder')} />
                 </div>
               </div>
 

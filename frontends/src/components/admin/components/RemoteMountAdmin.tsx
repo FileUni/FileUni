@@ -11,26 +11,24 @@ import { RemoteMountManagerModal } from '@/components/file-manager/components/Re
 import { cn } from '@/lib/utils.ts';
 
 type PolicyDto = {
-  max_private_mounts: number;
-  min_sync_interval_minutes: number;
-  max_sync_timeout_secs: number;
+  max_mounts: number;
   current_mounts: number;
+  default_quota_bytes: number;
+  available_backends: { name: string; driver: string; enable_recycle_bin: boolean }[];
+  user_local_mount_bases: string[];
 };
 
 type MountDto = {
   id: string;
   name: string;
-  driver: string;
-  root: string;
+  kind: string;
+  backend_name?: string | null;
+  local_path?: string | null;
   mount_dir: string;
-  sync_peer_dir?: string | null;
-  sync_mode: number;
-  sync_interval_minutes: number;
-  sync_timeout_secs: number;
+  quota_bytes: number;
+  storage_used: number;
   enable: boolean;
-  options: Record<string, string>;
   last_sync_at?: string | null;
-  next_sync_at?: string | null;
   last_sync_status?: string | null;
   last_error?: string | null;
 };
@@ -166,8 +164,9 @@ export const RemoteMountAdmin = () => {
       return mounts.some(({ mount }) => {
         return mount.name.toLowerCase().includes(normalized)
           || mount.mount_dir.toLowerCase().includes(normalized)
-          || mount.driver.toLowerCase().includes(normalized)
-          || (mount.sync_peer_dir?.toLowerCase().includes(normalized) ?? false);
+          || mount.kind.toLowerCase().includes(normalized)
+          || (mount.backend_name?.toLowerCase().includes(normalized) ?? false)
+          || (mount.local_path?.toLowerCase().includes(normalized) ?? false);
       });
     });
   }, [groupedUsers, keyword]);
@@ -225,9 +224,8 @@ export const RemoteMountAdmin = () => {
                   <div className="mt-2 flex flex-wrap gap-3 text-sm opacity-80">
                     <span>{t('admin.mounts.role') || 'Role'}: {user.role_id}</span>
                     <span>{t('admin.mounts.count') || 'Mounts'}: {mounts.length}</span>
-                      <span>{t('admin.mounts.limit') || 'Limit'}: {policy?.max_private_mounts ?? '-'}</span>
-                      <span>{t('admin.mounts.minSyncInterval') || 'Min Sync'}: {policy?.min_sync_interval_minutes ?? '-' } min</span>
-                      <span>{t('admin.mounts.maxSyncTimeout') || 'Max Timeout'}: {policy?.max_sync_timeout_secs ?? '-'} s</span>
+                      <span>{t('admin.mounts.limit') || 'Limit'}: {policy?.max_mounts ?? '-'}</span>
+                      <span>{t('filemanager.mounts.storageBackend')}: {(policy?.available_backends ?? []).map((backend) => backend.name).join(', ') || '-'}</span>
                     </div>
                   </div>
                 <Button
@@ -253,7 +251,7 @@ export const RemoteMountAdmin = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="truncate text-base font-black">{mount.name || mount.mount_dir}</div>
-                        <div className="mt-1 text-sm opacity-70">{mount.driver}</div>
+                        <div className="mt-1 text-sm opacity-70">{mount.kind === 'local' ? mount.local_path : mount.backend_name}</div>
                       </div>
                       <span className={cn(
                         'rounded-full px-2 py-1 text-xs font-black tracking-widest',
@@ -264,7 +262,7 @@ export const RemoteMountAdmin = () => {
                     </div>
                     <div className="mt-3 space-y-1 text-sm opacity-80">
                       <div>{t('filemanager.mounts.mountDir') || 'Mount Directory'}: <span className="font-mono">{mount.mount_dir}</span></div>
-                      <div>{t('filemanager.mounts.syncPeer') || 'Sync Peer Directory'}: <span className="font-mono">{mount.sync_peer_dir || '-'}</span></div>
+                      <div>{t('filemanager.mounts.quotaBytes')}: <span className="font-mono">{mount.storage_used} / {mount.quota_bytes || '∞'}</span></div>
                       <div>{t('filemanager.mounts.status') || 'Status'}: {mount.last_sync_status || '-'}</div>
                       <div>{t('filemanager.mounts.lastSyncAt') || 'Last Sync'}: {formatDateTime(mount.last_sync_at)}</div>
                     </div>

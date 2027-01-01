@@ -1483,7 +1483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["admin_list_remote_mounts"];
+        get: operations["admin_list_mounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1508,6 +1508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/file/admin/mounts/{user_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_sync_mounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/file/admin/mounts/{user_id}/{mount_id}": {
         parameters: {
             query?: never;
@@ -1519,22 +1535,6 @@ export interface paths {
         put: operations["admin_update_mount"];
         post?: never;
         delete: operations["admin_delete_mount"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/file/admin/mounts/{user_id}/{mount_id}/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["admin_sync_mount"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2091,9 +2091,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_private_remote_mounts"];
+        get: operations["list_mounts"];
         put?: never;
         post: operations["create_mount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/file/mounts/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sync_mounts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2111,22 +2127,6 @@ export interface paths {
         put: operations["update_mount"];
         post?: never;
         delete: operations["delete_mount"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/file/mounts/{mount_id}/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["sync_mount"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3636,7 +3636,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-
     "/api/v1/users/me/client-passwords/{id}": {
         parameters: {
             query?: never;
@@ -3653,7 +3652,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-
     "/api/v1/users/me/totp/begin": {
         parameters: {
             query?: never;
@@ -4037,6 +4035,7 @@ export interface components {
         };
         AdminRemoteMountListDto: {
             items: components["schemas"]["AdminRemoteMountRecordDto"][];
+            users: components["schemas"]["AdminRemoteMountUserRecordDto"][];
         };
         AdminRemoteMountRecordDto: {
             mount: components["schemas"]["RemoteMountDto"];
@@ -4048,6 +4047,10 @@ export interface components {
             role_id: number;
             user_id: string;
             username: string;
+        };
+        AdminRemoteMountUserRecordDto: {
+            policy: components["schemas"]["RemoteMountPolicyDto"];
+            user: components["schemas"]["AdminRemoteMountUserDto"];
         };
         AdminResetPasswordRequest: {
             new_password: string;
@@ -4310,18 +4313,15 @@ export interface components {
             name: string;
             password: string;
         };
-
         ClientPasswordItem: {
             created_at: string;
             id: string;
             last_used_at?: string | null;
             name: string;
         };
-
         ClientPasswordListResponse: {
             items: components["schemas"]["ClientPasswordItem"][];
         };
-
         CompressRequest: {
             delete_source?: boolean | null;
             encrypt_filenames?: boolean | null;
@@ -4353,9 +4353,9 @@ export interface components {
             yaml_content: string;
         };
         ConfigSaveResponse: {
-            message: string;
             config_path: string;
             format: string;
+            message: string;
         };
         ConfigTestResponse: {
             message: string;
@@ -4368,7 +4368,6 @@ export interface components {
             name: string;
             password: string;
         };
-
         CreateFileQuery: {
             content?: string | null;
             is_base64?: boolean | null;
@@ -4954,6 +4953,11 @@ export interface components {
             updated_at: string;
             visibility: string;
         };
+        MountSyncRequest: {
+            mode: string;
+            source_mount_id: string;
+            target_mount_id: string;
+        };
         NotificationDto: {
             content: string;
             created_at: string;
@@ -5301,27 +5305,21 @@ export interface components {
             success: boolean;
         };
         RemoteMountDto: {
+            backend_name?: string | null;
             created_at: string;
-            driver: string;
             enable: boolean;
             id: string;
+            kind: string;
             last_error?: string | null;
             last_sync_at?: string | null;
             last_sync_status?: string | null;
+            local_path?: string | null;
             mount_dir: string;
             name: string;
-            next_sync_at?: string | null;
-            options: {
-                [key: string]: string;
-            };
-            root: string;
             /** Format: int64 */
-            sync_interval_minutes: number;
-            /** Format: int32 */
-            sync_mode: number;
-            sync_peer_dir?: string | null;
+            quota_bytes: number;
             /** Format: int64 */
-            sync_timeout_secs: number;
+            storage_used: number;
             updated_at: string;
         };
         RemoteMountListDto: {
@@ -5329,29 +5327,22 @@ export interface components {
             policy: components["schemas"]["RemoteMountPolicyDto"];
         };
         RemoteMountPolicyDto: {
+            available_backends: components["schemas"]["StorageBackendDto"][];
             current_mounts: number;
-            max_private_mounts: number;
             /** Format: int64 */
-            max_sync_timeout_secs: number;
-            /** Format: int64 */
-            min_sync_interval_minutes: number;
+            default_quota_bytes: number;
+            max_mounts: number;
+            user_local_mount_bases: string[];
         };
         RemoteMountUpsertRequest: {
-            driver: string;
+            backend_name?: string | null;
             enable: boolean;
+            kind: string;
+            local_path?: string | null;
             mount_dir: string;
             name: string;
-            options: {
-                [key: string]: string;
-            };
-            root: string;
             /** Format: int64 */
-            sync_interval_minutes: number;
-            /** Format: int32 */
-            sync_mode: number;
-            sync_peer_dir?: string | null;
-            /** Format: int64 */
-            sync_timeout_secs: number;
+            quota_bytes: number;
         };
         RemoveBlacklistRequest: {
             blacklist_type: string;
@@ -5616,6 +5607,11 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        StorageBackendDto: {
+            driver: string;
+            enable_recycle_bin: boolean;
+            name: string;
+        };
         StorageStatsResponse: {
             /** Format: int64 */
             quota: number;
@@ -5828,8 +5824,6 @@ export interface components {
             user_id: string;
         };
         UserFileSettings: {
-            base_dir: string;
-            pool_name: string;
             s3_access_key?: string | null;
             s3_secret_key?: string | null;
             sftp_enable_password: boolean;
@@ -5857,8 +5851,6 @@ export interface components {
             user_id: string;
         };
         UserFileSettingsUpdate: {
-            /** @example default */
-            pool_name?: string | null;
             /** @example false */
             show_thumbnail_directories?: boolean | null;
             /**
@@ -6240,121 +6232,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_client_passwords: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Client passwords */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClientPasswordListResponse"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-        };
-    };
-
-    create_client_password: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateClientPasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Client password created */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClientPasswordCreatedResponse"];
-                };
-            };
-            /** @description Invalid name, invalid password, or limit reached */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-        };
-    };
-
-    revoke_client_password: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Client password ID */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Client password revoked */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-            /** @description Client password not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-        };
-    };
-
     admin_check_latest_release: {
         parameters: {
             query?: never;
@@ -8858,7 +8735,7 @@ export interface operations {
             };
         };
     };
-    admin_list_remote_mounts: {
+    admin_list_mounts: {
         parameters: {
             query?: never;
             header?: never;
@@ -8867,7 +8744,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description All user remote mounts */
+            /** @description All user mounts */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8894,6 +8771,32 @@ export interface operations {
         };
         responses: {
             /** @description Mount created for user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+    admin_sync_mounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MountSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Manual sync finished for user */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8944,29 +8847,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Mount deleted for user */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-        };
-    };
-    admin_sync_mount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-                mount_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Mount sync started for user */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9837,7 +9717,7 @@ export interface operations {
             };
         };
     };
-    list_private_remote_mounts: {
+    list_mounts: {
         parameters: {
             query?: never;
             header?: never;
@@ -9846,7 +9726,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Private remote mounts */
+            /** @description Mounts */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9871,6 +9751,30 @@ export interface operations {
         };
         responses: {
             /** @description Mount created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+    sync_mounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MountSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Manual sync between two mounts finished */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9919,28 +9823,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Mount deleted */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resp"];
-                };
-            };
-        };
-    };
-    sync_mount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mount_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Mount sync started */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -12853,6 +12735,118 @@ export interface operations {
                 };
             };
             /** @description User does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+    list_client_passwords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client passwords */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPasswordListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+    create_client_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClientPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Client password created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPasswordCreatedResponse"];
+                };
+            };
+            /** @description Invalid name, invalid password, or limit reached */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+        };
+    };
+    revoke_client_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Client password ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Client password revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resp"];
+                };
+            };
+            /** @description Client password not found */
             404: {
                 headers: {
                     [name: string]: unknown;

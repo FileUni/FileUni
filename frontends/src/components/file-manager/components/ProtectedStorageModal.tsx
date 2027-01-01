@@ -122,11 +122,11 @@ export const ProtectedStorageModal = ({
   );
   const isReservedPath =
     currentPath === '/.thumbs' ||
-    currentPath === '/.recycle_bin' ||
+    currentPath.endsWith('/.recycle_bin') ||
     currentPath === '/.virtual' ||
     currentPath === '/.protected' ||
     currentPath.startsWith('/.thumbs/') ||
-    currentPath.startsWith('/.recycle_bin/') ||
+    currentPath.includes('/.recycle_bin/') ||
     currentPath.startsWith('/.virtual/') ||
     currentPath.startsWith('/.protected/');
   const isAdminDisabled = globalMode === 'disabled';

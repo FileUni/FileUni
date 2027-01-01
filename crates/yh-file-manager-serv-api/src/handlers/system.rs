@@ -662,13 +662,13 @@ pub async fn diagnose_wal_issue(
             .await?;
     let operation: WalOperation = serde_json::from_str(&issue.operation_data)
         .map_err(|e| serialization_error(e.to_string(), &context))?;
-    let pool = service
+    let storage = service
         .storage_hub
-        .route_for_user(service.db.as_ref(), &issue.user_id, "100")
+        .create_user_storage(Arc::clone(&service.db), &issue.user_id, "100", None)
         .await
         .map_err(|e| file_manager_data_access_error(e.to_string(), &context))?;
     let index_service = FileIndexService::new(Arc::clone(&service.db));
-    let diagnostics = build_wal_diagnostics(&pool, &index_service, &issue.user_id, &operation)
+    let diagnostics = build_wal_diagnostics(&storage, &index_service, &issue.user_id, &operation)
         .await
         .map_err(|e| file_manager_data_access_error(e, &context))?;
     let recommended_actions = recommend_wal_actions(&issue, &diagnostics);
@@ -997,7 +997,7 @@ fn logical_to_physical_path(user_id: &str, logical_path: &str) -> String {
 }
 
 async fn build_wal_diagnostics(
-    pool: &Arc<yh_filemanager_vfs_storage_hub::vfs::pool::VfsPool>,
+    storage: &Arc<dyn VfsStorage>,
     index_service: &FileIndexService,
     user_id: &str,
     operation: &WalOperation,
@@ -1013,9 +1013,9 @@ async fn build_wal_diagnostics(
         let physical_path = index_row
             .as_ref()
             .and_then(|row| row.backend_key.clone())
-            .unwrap_or_else(|| logical_to_physical_path(user_id, logical_path));
-        let (physical, physical_meta) = match pool.exists(&physical_path).await {
-            Ok(true) => match pool.stat(&physical_path).await {
+            .unwrap_or_else(|| logical_path.to_string());
+        let (physical, physical_meta) = match storage.exists(logical_path).await {
+            Ok(true) => match storage.stat(logical_path).await {
                 Ok(info) => {
                     let modified_at = info.modified.map(|value| value.to_rfc3339());
                     (

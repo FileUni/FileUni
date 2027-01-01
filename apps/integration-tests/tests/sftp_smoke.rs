@@ -39,11 +39,11 @@ fn run_sftp_smoke_step(port: u16) -> Result<(), String> {
     }
 
     let sftp = session.sftp().map_err(to_string_err)?;
-    let suite_dir = "sftp-suite";
-    let nested_dir = "sftp-suite/nested";
-    let remote_file = "sftp-suite/hello.txt";
-    let renamed_file = "sftp-suite/renamed.txt";
-    let nested_file = "sftp-suite/nested/deep.txt";
+    let suite_dir = "disk/sftp-suite";
+    let nested_dir = "disk/sftp-suite/nested";
+    let remote_file = "disk/sftp-suite/hello.txt";
+    let renamed_file = "disk/sftp-suite/renamed.txt";
+    let nested_file = "disk/sftp-suite/nested/deep.txt";
     let payload = b"hello from sftp smoke test".to_vec();
     let nested_payload = b"hello from nested sftp smoke test".to_vec();
 

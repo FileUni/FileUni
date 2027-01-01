@@ -51,8 +51,6 @@ fn response_ids(context: &RequestContext) -> (Arc<str>, Arc<str>) {
 }
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct UserFileSettingsUpdate {
-    #[schema(example = "default")]
-    pub pool_name: Option<String>,
     #[schema(example = 0)]
     pub storage_quota: Option<i64>,
     #[schema(example = false)]

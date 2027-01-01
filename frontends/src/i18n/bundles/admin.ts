@@ -412,8 +412,6 @@ const adminBundle = defineLocaleBundle({
             "role": "Role",
             "count": "Mounts",
             "limit": "Limit",
-            "minSyncInterval": "Min Sync",
-            "maxSyncTimeout": "Max Timeout",
             "manage": "Manage",
             "manageTitle": "Remote Mounts: {{user}}",
             "enabled": "Enabled",
@@ -627,7 +625,7 @@ const adminBundle = defineLocaleBundle({
             "example": "example",
             "noteEmpty": "No note available for the current key.",
             "storage": {
-                "title": "Storage Pools & Backends",
+                "title": "Storage Backends",
                 "subtitle": "Visual editor for vfs_storage_hub storage configuration",
                 "views": {
                     "main": "Main Storage",
@@ -637,26 +635,26 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Quick edit for the primary storage",
                     "openAdvanced": "Open Advanced",
                     "desc": "This view only edits the primary connector of the default pool. Use Advanced to manage pools/connectors/policies.",
-                    "noPrimaryConnector": "The default pool has no primary_connector configured. Select one first, or fix it in Advanced mode."
+                    "noPrimaryConnector": "No storage backend is configured yet. Add one first, or fix it in Advanced mode."
                 },
                 "tabs": {
-                    "pools": "Pools",
-                    "connectors": "Connectors",
-                    "policies": "Policies"
+                    "connectors": "Storage Backends",
+                    "policies": "Policies",
+                    "localPaths": "Local Paths"
                 },
                 "sections": {
-                    "connectors": "Connectors",
-                    "pools": "Pools",
+                    "connectors": "Storage Backends",
                     "policies": "Role Policies",
+                    "localPaths": "Local Mount Paths",
                     "cache": "Read / Write Cache",
                     "archive": "Online Extraction"
                 },
                 "fields": {
-                    "defaultPool": "Default Pool",
                     "name": "Name",
                     "driver": "Driver",
                     "root": "Root",
                     "enabled": "Enabled",
+                    "enableRecycleBin": "Recycle Bin",
                     "options": "Advanced Options"
                 },
                 "cache": {
@@ -689,29 +687,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "Connector List",
-                    "connector": "Connector",
+                    "title": "Storage Backend List",
+                    "connector": "Storage Backend",
                     "commonOptions": "Common Options"
                 },
-                "pools": {
-                    "title": "Pool List",
-                    "pool": "Pool",
-                    "primary": "Primary Connector",
-                    "backup": "Backup Connector",
-                    "writeCache": "Write Cache"
-                },
                 "policies": {
-                    "title": "Storage Policies",
-                    "hint": "Optional: map role_id to pool_name and default_quota (bytes). If empty, default_pool is used.",
-                    "empty": "No policies currently (policies = []).",
+                    "title": "User Group Storage Backends",
+                    "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
+                    "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "Default Quota (bytes)"
+                    "backendNames": "Storage backends (comma separated)",
+                    "maxMounts": "Max mounts",
+                    "defaultQuotaBytes": "Default quota per mount (bytes)"
+                },
+                "localPaths": {
+                    "hint": "Local mounts must be inside the whitelist, administrators included. Normal users may only mount the subdirectory named after their username under an allowed base directory. One path per line; multiple allowed base directories are allowed.",
+                    "whitelist": "Local mount whitelist",
+                    "userBases": "Allowed base directories for normal users"
                 },
                 "actions": {
-                    "addConnector": "Add Connector",
-                    "addPool": "Add Pool",
+                    "addConnector": "Add Storage Backend",
                     "addPolicy": "Add Policy",
                     "addOption": "Add Option",
                     "pickDirectory": "Pick Directory",
@@ -742,28 +738,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "Validation Failed",
-                    "minimumOneConnector": "At least 1 connector is required",
-                    "minimumOnePool": "At least 1 pool is required",
+                    "minimumOneConnector": "At least 1 storage backend is required",
                     "errors": {
                         "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
-                        "atLeastOneConnector": "At least 1 connector is required",
-                        "connectorNamesUnique": "Connector names must be unique",
-                        "connectorNameRequired": "connectors[{{index}}].name is required",
-                        "connectorDriverRequired": "connectors[{{index}}].driver is required",
-                        "connectorRootRequired": "connectors[{{index}}].root is required",
-                        "atLeastOnePool": "At least 1 pool is required",
-                        "poolNamesUnique": "Pool names must be unique",
-                        "poolNameRequired": "pools[{{index}}].name is required",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector is required",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector references unknown connector '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector references unknown connector '{{name}}'",
-                        "defaultPoolRequired": "default_pool is required",
-                        "defaultPoolNotFound": "default_pool '{{name}}' must match an existing pool name",
-                        "policyRoleRequired": "policies[{{index}}].role_id is required",
-                        "policyPoolRequired": "policies[{{index}}].pool_name is required",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name references unknown pool '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota must be a number >= 0"
+                        "atLeastOneConnector": "At least 1 storage backend is required",
+                        "connectorNamesUnique": "Storage backend names must be unique",
+                        "connectorNameRequired": "storage_backends[{{index}}].name is required",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver is required",
+                        "connectorRootRequired": "storage_backends[{{index}}].root is required",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id is required",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes must be a number >= 0",
+                        "localWhitelistRequired": "local_mount_whitelist must contain at least one path",
+                        "userLocalBasesRequired": "user_local_mount_bases must contain at least one path",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -816,7 +805,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "REDIS",
                     "cacheKeydb": "KEYDB",
                     "cacheDashmap": "Built-in speed-up (recommended)",
-                    "cacheDatabase": "Use the database",
+                    "cacheDatabase": "Use the database"
                 },
                 "actions": {
                     "previous": "Previous",
@@ -968,12 +957,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+86 138...",
             "role": "System Role",
             "storageVfs": "Storage & VFS",
-            "homeDir": "Home Directory (Base Dir)",
-            "homeDirPlaceholder": "/physical/path/to/data",
             "quota": "Storage Quota",
             "quotaPlaceholder": "0 for unlimited",
-            "pool": "Storage Pool (Pool Name)",
-            "poolPlaceholder": "default",
             "s3Credentials": "S3 Credentials",
             "s3AccessKey": "S3 Access Key",
             "s3SecretKey": "S3 Secret Key",
@@ -1406,8 +1391,6 @@ const adminBundle = defineLocaleBundle({
             "role": "角色",
             "count": "挂载数",
             "limit": "上限",
-            "minSyncInterval": "最小同步",
-            "maxSyncTimeout": "最大超时",
             "manage": "管理",
             "manageTitle": "远程挂载：{{user}}",
             "enabled": "已启用",
@@ -1621,7 +1604,7 @@ const adminBundle = defineLocaleBundle({
             "example": "示例",
             "noteEmpty": "当前配置项暂无说明。",
             "storage": {
-                "title": "存储池与后端",
+                "title": "储存后端",
                 "subtitle": "可视化编辑 vfs_storage_hub 存储配置",
                 "views": {
                     "main": "主存储",
@@ -1630,27 +1613,27 @@ const adminBundle = defineLocaleBundle({
                 "main": {
                     "hint": "主存储快捷编辑",
                     "openAdvanced": "打开高级配置",
-                    "desc": "此处仅编辑默认存储池关联的主连接器；更多连接器/存储池/策略请切换到高级。",
-                    "noPrimaryConnector": "当前默认存储池未配置主连接器 (primary_connector)。请先选择一个主连接器，或在高级模式中修复配置。"
+                    "desc": "此处编辑储存后端；用户组能用哪个储存后端、本地挂载路径在高级模式中设置。",
+                    "noPrimaryConnector": "还没有配置储存后端。请先添加一个，或在高级模式中修复配置。"
                 },
                 "tabs": {
-                    "pools": "存储池",
-                    "connectors": "后端连接器",
-                    "policies": "策略"
+                    "connectors": "储存后端",
+                    "policies": "策略",
+                    "localPaths": "本地路径"
                 },
                 "sections": {
-                    "connectors": "连接器",
-                    "pools": "存储池",
+                    "connectors": "储存后端",
                     "policies": "角色策略",
+                    "localPaths": "本地挂载路径",
                     "cache": "读写缓存加速",
                     "archive": "在线解压"
                 },
                 "fields": {
-                    "defaultPool": "默认存储池",
                     "name": "名称",
                     "driver": "后端类型",
                     "root": "Root",
                     "enabled": "启用",
+                    "enableRecycleBin": "回收站",
                     "options": "高级选项"
                 },
                 "cache": {
@@ -1683,29 +1666,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "连接器列表",
-                    "connector": "连接器",
+                    "title": "储存后端列表",
+                    "connector": "储存后端",
                     "commonOptions": "常用选项"
                 },
-                "pools": {
-                    "title": "存储池列表",
-                    "pool": "存储池",
-                    "primary": "主连接器",
-                    "backup": "备用连接器",
-                    "writeCache": "写入缓存"
-                },
                 "policies": {
-                    "title": "存储策略",
-                    "hint": "可选：按 role_id 指定 pool_name 与 default_quota（字节）。若留空，将使用 default_pool。",
-                    "empty": "当前没有策略（policies = []）。",
+                    "title": "用户组可用储存后端",
+                    "hint": "每个用户组（role_id）设置能用的储存后端、挂载数量上限和每个挂载的默认配额。根目录是虚拟的，只放挂载点。",
+                    "empty": "当前没有用户组（group_storage_backends = []）。",
                     "policy": "策略",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "默认配额（字节）"
+                    "backendNames": "能用的储存后端（逗号分隔）",
+                    "maxMounts": "挂载数量上限",
+                    "defaultQuotaBytes": "每个挂载的默认配额（字节）"
+                },
+                "localPaths": {
+                    "hint": "本地挂载路径必须在白名单内，管理员也受限。普通用户只能挂允许目录下以自己用户名命名的子目录。每行一个路径，允许目录可以配多个。",
+                    "whitelist": "本地挂载白名单",
+                    "userBases": "普通用户可挂的允许目录"
                 },
                 "actions": {
-                    "addConnector": "添加连接器",
-                    "addPool": "添加存储池",
+                    "addConnector": "添加储存后端",
                     "addPolicy": "添加策略",
                     "addOption": "添加选项",
                     "pickDirectory": "选择目录",
@@ -1736,28 +1717,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "配置校验失败",
-                    "minimumOneConnector": "至少需要 1 个连接器",
-                    "minimumOnePool": "至少需要 1 个存储池",
+                    "minimumOneConnector": "至少需要 1 个储存后端",
                     "errors": {
                         "parseRoot": "配置根必须为对象",
                         "parseFailed": "解析配置失败: {{message}}",
-                        "atLeastOneConnector": "至少需要 1 个连接器",
-                        "connectorNamesUnique": "连接器名称必须唯一",
-                        "connectorNameRequired": "connectors[{{index}}].name 为必填",
-                        "connectorDriverRequired": "connectors[{{index}}].driver 为必填",
-                        "connectorRootRequired": "connectors[{{index}}].root 为必填",
-                        "atLeastOnePool": "至少需要 1 个存储池",
-                        "poolNamesUnique": "存储池名称必须唯一",
-                        "poolNameRequired": "pools[{{index}}].name 为必填",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector 为必填",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector 引用未知连接器 '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector 引用未知连接器 '{{name}}'",
-                        "defaultPoolRequired": "default_pool 为必填",
-                        "defaultPoolNotFound": "default_pool '{{name}}' 必须匹配 pools 中已存在的存储池名称",
-                        "policyRoleRequired": "policies[{{index}}].role_id 为必填",
-                        "policyPoolRequired": "policies[{{index}}].pool_name 为必填",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name 引用未知存储池 '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota 必须为 >= 0 的数字"
+                        "atLeastOneConnector": "至少需要 1 个储存后端",
+                        "connectorNamesUnique": "储存后端名称必须唯一",
+                        "connectorNameRequired": "storage_backends[{{index}}].name 为必填",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver 为必填",
+                        "connectorRootRequired": "storage_backends[{{index}}].root 为必填",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id 为必填",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes 必须为 >= 0 的数字",
+                        "localWhitelistRequired": "local_mount_whitelist 至少要有一个路径",
+                        "userLocalBasesRequired": "user_local_mount_bases 至少要有一个路径",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -1810,7 +1784,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "Redis",
                     "cacheKeydb": "KeyDB",
                     "cacheDashmap": "内置加速（推荐）",
-                    "cacheDatabase": "跟随数据库",
+                    "cacheDatabase": "跟随数据库"
                 },
                 "actions": {
                     "previous": "上一步",
@@ -1962,12 +1936,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+86 138...",
             "role": "系统角色",
             "storageVfs": "存储与 VFS",
-            "homeDir": "主目录路径 (Base Dir)",
-            "homeDirPlaceholder": "/physical/path/to/data",
             "quota": "存储配额",
             "quotaPlaceholder": "0 为无限制",
-            "pool": "存储池 (Pool Name)",
-            "poolPlaceholder": "default",
             "s3Credentials": "S3 访问凭据",
             "s3AccessKey": "S3 Access Key",
             "s3SecretKey": "S3 Secret Key",
@@ -2400,8 +2370,6 @@ const adminBundle = defineLocaleBundle({
             "role": "Role",
             "count": "Mounts",
             "limit": "Limit",
-            "minSyncInterval": "Min Sync",
-            "maxSyncTimeout": "Max Timeout",
             "manage": "Manage",
             "manageTitle": "Remote Mounts: {{user}}",
             "enabled": "Enabled",
@@ -2615,7 +2583,7 @@ const adminBundle = defineLocaleBundle({
             "example": "example",
             "noteEmpty": "No note available for the current key.",
             "storage": {
-                "title": "Storage Pools & Backends",
+                "title": "Storage Backends",
                 "subtitle": "Visual editor for vfs_storage_hub storage configuration",
                 "views": {
                     "main": "Main Storage",
@@ -2625,26 +2593,26 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Quick edit for the primary storage",
                     "openAdvanced": "Open Advanced",
                     "desc": "This view only edits the primary connector of the default pool. Use Advanced to manage pools/connectors/policies.",
-                    "noPrimaryConnector": "The default pool has no primary_connector configured. Select one first, or fix it in Advanced mode."
+                    "noPrimaryConnector": "No storage backend is configured yet. Add one first, or fix it in Advanced mode."
                 },
                 "tabs": {
-                    "pools": "Pools",
-                    "connectors": "Connectors",
-                    "policies": "Policies"
+                    "connectors": "Storage Backends",
+                    "policies": "Policies",
+                    "localPaths": "Local Paths"
                 },
                 "sections": {
-                    "connectors": "Connectors",
-                    "pools": "Pools",
+                    "connectors": "Storage Backends",
                     "policies": "Role Policies",
+                    "localPaths": "Local Mount Paths",
                     "cache": "Read / Write Cache",
                     "archive": "Online Extraction"
                 },
                 "fields": {
-                    "defaultPool": "Default Pool",
                     "name": "Name",
                     "driver": "Driver",
                     "root": "Root",
                     "enabled": "Enabled",
+                    "enableRecycleBin": "Recycle Bin",
                     "options": "Advanced Options"
                 },
                 "cache": {
@@ -2677,29 +2645,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "Connector List",
-                    "connector": "Connector",
+                    "title": "Storage Backend List",
+                    "connector": "Storage Backend",
                     "commonOptions": "Common Options"
                 },
-                "pools": {
-                    "title": "Pool List",
-                    "pool": "Pool",
-                    "primary": "Primary Connector",
-                    "backup": "Backup Connector",
-                    "writeCache": "Write Cache"
-                },
                 "policies": {
-                    "title": "Storage Policies",
-                    "hint": "Optional: map role_id to pool_name and default_quota (bytes). If empty, default_pool is used.",
-                    "empty": "No policies currently (policies = []).",
+                    "title": "User Group Storage Backends",
+                    "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
+                    "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "Default Quota (bytes)"
+                    "backendNames": "Storage backends (comma separated)",
+                    "maxMounts": "Max mounts",
+                    "defaultQuotaBytes": "Default quota per mount (bytes)"
+                },
+                "localPaths": {
+                    "hint": "Local mounts must be inside the whitelist, administrators included. Normal users may only mount the subdirectory named after their username under an allowed base directory. One path per line; multiple allowed base directories are allowed.",
+                    "whitelist": "Local mount whitelist",
+                    "userBases": "Allowed base directories for normal users"
                 },
                 "actions": {
-                    "addConnector": "Add Connector",
-                    "addPool": "Add Pool",
+                    "addConnector": "Add Storage Backend",
                     "addPolicy": "Add Policy",
                     "addOption": "Add Option",
                     "pickDirectory": "Pick Directory",
@@ -2730,28 +2696,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "Validation Failed",
-                    "minimumOneConnector": "At least 1 connector is required",
-                    "minimumOnePool": "At least 1 pool is required",
+                    "minimumOneConnector": "At least 1 storage backend is required",
                     "errors": {
                         "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
-                        "atLeastOneConnector": "At least 1 connector is required",
-                        "connectorNamesUnique": "Connector names must be unique",
-                        "connectorNameRequired": "connectors[{{index}}].name is required",
-                        "connectorDriverRequired": "connectors[{{index}}].driver is required",
-                        "connectorRootRequired": "connectors[{{index}}].root is required",
-                        "atLeastOnePool": "At least 1 pool is required",
-                        "poolNamesUnique": "Pool names must be unique",
-                        "poolNameRequired": "pools[{{index}}].name is required",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector is required",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector references unknown connector '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector references unknown connector '{{name}}'",
-                        "defaultPoolRequired": "default_pool is required",
-                        "defaultPoolNotFound": "default_pool '{{name}}' must match an existing pool name",
-                        "policyRoleRequired": "policies[{{index}}].role_id is required",
-                        "policyPoolRequired": "policies[{{index}}].pool_name is required",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name references unknown pool '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota must be a number >= 0"
+                        "atLeastOneConnector": "At least 1 storage backend is required",
+                        "connectorNamesUnique": "Storage backend names must be unique",
+                        "connectorNameRequired": "storage_backends[{{index}}].name is required",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver is required",
+                        "connectorRootRequired": "storage_backends[{{index}}].root is required",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id is required",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes must be a number >= 0",
+                        "localWhitelistRequired": "local_mount_whitelist must contain at least one path",
+                        "userLocalBasesRequired": "user_local_mount_bases must contain at least one path",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -2804,7 +2763,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "REDIS",
                     "cacheKeydb": "KEYDB",
                     "cacheDashmap": "Built-in speed-up (recommended)",
-                    "cacheDatabase": "Use the database",
+                    "cacheDatabase": "Use the database"
                 },
                 "actions": {
                     "previous": "Previous",
@@ -2956,12 +2915,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+34 600...",
             "role": "Rol del sistema",
             "storageVfs": "Almacenamiento y VFS",
-            "homeDir": "Directorio home (directorio base)",
-            "homeDirPlaceholder": "/ruta/fisica/a/datos",
             "quota": "Cuota de almacenamiento",
             "quotaPlaceholder": "0 para ilimitado",
-            "pool": "Pool de almacenamiento (nombre del pool)",
-            "poolPlaceholder": "predeterminado",
             "s3Credentials": "Credenciales S3",
             "s3AccessKey": "Clave de acceso de S3",
             "s3SecretKey": "Clave secreta de S3",
@@ -3394,8 +3349,6 @@ const adminBundle = defineLocaleBundle({
             "role": "Role",
             "count": "Mounts",
             "limit": "Limit",
-            "minSyncInterval": "Min Sync",
-            "maxSyncTimeout": "Max Timeout",
             "manage": "Manage",
             "manageTitle": "Remote Mounts: {{user}}",
             "enabled": "Enabled",
@@ -3609,7 +3562,7 @@ const adminBundle = defineLocaleBundle({
             "example": "example",
             "noteEmpty": "No note available for the current key.",
             "storage": {
-                "title": "Storage Pools & Backends",
+                "title": "Storage Backends",
                 "subtitle": "Visual editor for vfs_storage_hub storage configuration",
                 "views": {
                     "main": "Main Storage",
@@ -3619,26 +3572,26 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Quick edit for the primary storage",
                     "openAdvanced": "Open Advanced",
                     "desc": "This view only edits the primary connector of the default pool. Use Advanced to manage pools/connectors/policies.",
-                    "noPrimaryConnector": "The default pool has no primary_connector configured. Select one first, or fix it in Advanced mode."
+                    "noPrimaryConnector": "No storage backend is configured yet. Add one first, or fix it in Advanced mode."
                 },
                 "tabs": {
-                    "pools": "Pools",
-                    "connectors": "Connectors",
-                    "policies": "Policies"
+                    "connectors": "Storage Backends",
+                    "policies": "Policies",
+                    "localPaths": "Local Paths"
                 },
                 "sections": {
-                    "connectors": "Connectors",
-                    "pools": "Pools",
+                    "connectors": "Storage Backends",
                     "policies": "Role Policies",
+                    "localPaths": "Local Mount Paths",
                     "cache": "Read / Write Cache",
                     "archive": "Online Extraction"
                 },
                 "fields": {
-                    "defaultPool": "Default Pool",
                     "name": "Name",
                     "driver": "Driver",
                     "root": "Root",
                     "enabled": "Enabled",
+                    "enableRecycleBin": "Recycle Bin",
                     "options": "Advanced Options"
                 },
                 "cache": {
@@ -3671,29 +3624,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "Connector List",
-                    "connector": "Connector",
+                    "title": "Storage Backend List",
+                    "connector": "Storage Backend",
                     "commonOptions": "Common Options"
                 },
-                "pools": {
-                    "title": "Pool List",
-                    "pool": "Pool",
-                    "primary": "Primary Connector",
-                    "backup": "Backup Connector",
-                    "writeCache": "Write Cache"
-                },
                 "policies": {
-                    "title": "Storage Policies",
-                    "hint": "Optional: map role_id to pool_name and default_quota (bytes). If empty, default_pool is used.",
-                    "empty": "No policies currently (policies = []).",
+                    "title": "User Group Storage Backends",
+                    "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
+                    "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "Default Quota (bytes)"
+                    "backendNames": "Storage backends (comma separated)",
+                    "maxMounts": "Max mounts",
+                    "defaultQuotaBytes": "Default quota per mount (bytes)"
+                },
+                "localPaths": {
+                    "hint": "Local mounts must be inside the whitelist, administrators included. Normal users may only mount the subdirectory named after their username under an allowed base directory. One path per line; multiple allowed base directories are allowed.",
+                    "whitelist": "Local mount whitelist",
+                    "userBases": "Allowed base directories for normal users"
                 },
                 "actions": {
-                    "addConnector": "Add Connector",
-                    "addPool": "Add Pool",
+                    "addConnector": "Add Storage Backend",
                     "addPolicy": "Add Policy",
                     "addOption": "Add Option",
                     "pickDirectory": "Pick Directory",
@@ -3724,28 +3675,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "Validation Failed",
-                    "minimumOneConnector": "At least 1 connector is required",
-                    "minimumOnePool": "At least 1 pool is required",
+                    "minimumOneConnector": "At least 1 storage backend is required",
                     "errors": {
                         "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
-                        "atLeastOneConnector": "At least 1 connector is required",
-                        "connectorNamesUnique": "Connector names must be unique",
-                        "connectorNameRequired": "connectors[{{index}}].name is required",
-                        "connectorDriverRequired": "connectors[{{index}}].driver is required",
-                        "connectorRootRequired": "connectors[{{index}}].root is required",
-                        "atLeastOnePool": "At least 1 pool is required",
-                        "poolNamesUnique": "Pool names must be unique",
-                        "poolNameRequired": "pools[{{index}}].name is required",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector is required",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector references unknown connector '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector references unknown connector '{{name}}'",
-                        "defaultPoolRequired": "default_pool is required",
-                        "defaultPoolNotFound": "default_pool '{{name}}' must match an existing pool name",
-                        "policyRoleRequired": "policies[{{index}}].role_id is required",
-                        "policyPoolRequired": "policies[{{index}}].pool_name is required",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name references unknown pool '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota must be a number >= 0"
+                        "atLeastOneConnector": "At least 1 storage backend is required",
+                        "connectorNamesUnique": "Storage backend names must be unique",
+                        "connectorNameRequired": "storage_backends[{{index}}].name is required",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver is required",
+                        "connectorRootRequired": "storage_backends[{{index}}].root is required",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id is required",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes must be a number >= 0",
+                        "localWhitelistRequired": "local_mount_whitelist must contain at least one path",
+                        "userLocalBasesRequired": "user_local_mount_bases must contain at least one path",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -3798,7 +3742,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "REDIS",
                     "cacheKeydb": "KEYDB",
                     "cacheDashmap": "Built-in speed-up (recommended)",
-                    "cacheDatabase": "Use the database",
+                    "cacheDatabase": "Use the database"
                 },
                 "actions": {
                     "previous": "Previous",
@@ -3950,12 +3894,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+86 138...",
             "role": "System Role",
             "storageVfs": "Storage & VFS",
-            "homeDir": "Home Directory (Base Dir)",
-            "homeDirPlaceholder": "/physical/path/to/data",
             "quota": "Storage Quota",
             "quotaPlaceholder": "0 for unlimited",
-            "pool": "Storage Pool (Pool Name)",
-            "poolPlaceholder": "default",
             "s3Credentials": "S3 Credentials",
             "s3AccessKey": "S3 Access Key",
             "s3SecretKey": "S3 Secret Key",
@@ -4388,8 +4328,6 @@ const adminBundle = defineLocaleBundle({
             "role": "Role",
             "count": "Mounts",
             "limit": "Limit",
-            "minSyncInterval": "Min Sync",
-            "maxSyncTimeout": "Max Timeout",
             "manage": "Manage",
             "manageTitle": "Remote Mounts: {{user}}",
             "enabled": "Enabled",
@@ -4603,7 +4541,7 @@ const adminBundle = defineLocaleBundle({
             "example": "example",
             "noteEmpty": "No note available for the current key.",
             "storage": {
-                "title": "Storage Pools & Backends",
+                "title": "Storage Backends",
                 "subtitle": "Visual editor for vfs_storage_hub storage configuration",
                 "views": {
                     "main": "Main Storage",
@@ -4613,26 +4551,26 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Quick edit for the primary storage",
                     "openAdvanced": "Open Advanced",
                     "desc": "This view only edits the primary connector of the default pool. Use Advanced to manage pools/connectors/policies.",
-                    "noPrimaryConnector": "The default pool has no primary_connector configured. Select one first, or fix it in Advanced mode."
+                    "noPrimaryConnector": "No storage backend is configured yet. Add one first, or fix it in Advanced mode."
                 },
                 "tabs": {
-                    "pools": "Pools",
-                    "connectors": "Connectors",
-                    "policies": "Policies"
+                    "connectors": "Storage Backends",
+                    "policies": "Policies",
+                    "localPaths": "Local Paths"
                 },
                 "sections": {
-                    "connectors": "Connectors",
-                    "pools": "Pools",
+                    "connectors": "Storage Backends",
                     "policies": "Role Policies",
+                    "localPaths": "Local Mount Paths",
                     "cache": "Read / Write Cache",
                     "archive": "Online Extraction"
                 },
                 "fields": {
-                    "defaultPool": "Default Pool",
                     "name": "Name",
                     "driver": "Driver",
                     "root": "Root",
                     "enabled": "Enabled",
+                    "enableRecycleBin": "Recycle Bin",
                     "options": "Advanced Options"
                 },
                 "cache": {
@@ -4665,29 +4603,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "Connector List",
-                    "connector": "Connector",
+                    "title": "Storage Backend List",
+                    "connector": "Storage Backend",
                     "commonOptions": "Common Options"
                 },
-                "pools": {
-                    "title": "Pool List",
-                    "pool": "Pool",
-                    "primary": "Primary Connector",
-                    "backup": "Backup Connector",
-                    "writeCache": "Write Cache"
-                },
                 "policies": {
-                    "title": "Storage Policies",
-                    "hint": "Optional: map role_id to pool_name and default_quota (bytes). If empty, default_pool is used.",
-                    "empty": "No policies currently (policies = []).",
+                    "title": "User Group Storage Backends",
+                    "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
+                    "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "Default Quota (bytes)"
+                    "backendNames": "Storage backends (comma separated)",
+                    "maxMounts": "Max mounts",
+                    "defaultQuotaBytes": "Default quota per mount (bytes)"
+                },
+                "localPaths": {
+                    "hint": "Local mounts must be inside the whitelist, administrators included. Normal users may only mount the subdirectory named after their username under an allowed base directory. One path per line; multiple allowed base directories are allowed.",
+                    "whitelist": "Local mount whitelist",
+                    "userBases": "Allowed base directories for normal users"
                 },
                 "actions": {
-                    "addConnector": "Add Connector",
-                    "addPool": "Add Pool",
+                    "addConnector": "Add Storage Backend",
                     "addPolicy": "Add Policy",
                     "addOption": "Add Option",
                     "pickDirectory": "Pick Directory",
@@ -4718,28 +4654,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "Validation Failed",
-                    "minimumOneConnector": "At least 1 connector is required",
-                    "minimumOnePool": "At least 1 pool is required",
+                    "minimumOneConnector": "At least 1 storage backend is required",
                     "errors": {
                         "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
-                        "atLeastOneConnector": "At least 1 connector is required",
-                        "connectorNamesUnique": "Connector names must be unique",
-                        "connectorNameRequired": "connectors[{{index}}].name is required",
-                        "connectorDriverRequired": "connectors[{{index}}].driver is required",
-                        "connectorRootRequired": "connectors[{{index}}].root is required",
-                        "atLeastOnePool": "At least 1 pool is required",
-                        "poolNamesUnique": "Pool names must be unique",
-                        "poolNameRequired": "pools[{{index}}].name is required",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector is required",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector references unknown connector '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector references unknown connector '{{name}}'",
-                        "defaultPoolRequired": "default_pool is required",
-                        "defaultPoolNotFound": "default_pool '{{name}}' must match an existing pool name",
-                        "policyRoleRequired": "policies[{{index}}].role_id is required",
-                        "policyPoolRequired": "policies[{{index}}].pool_name is required",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name references unknown pool '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota must be a number >= 0"
+                        "atLeastOneConnector": "At least 1 storage backend is required",
+                        "connectorNamesUnique": "Storage backend names must be unique",
+                        "connectorNameRequired": "storage_backends[{{index}}].name is required",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver is required",
+                        "connectorRootRequired": "storage_backends[{{index}}].root is required",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id is required",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes must be a number >= 0",
+                        "localWhitelistRequired": "local_mount_whitelist must contain at least one path",
+                        "userLocalBasesRequired": "user_local_mount_bases must contain at least one path",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -4792,7 +4721,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "REDIS",
                     "cacheKeydb": "KEYDB",
                     "cacheDashmap": "Built-in speed-up (recommended)",
-                    "cacheDatabase": "Use the database",
+                    "cacheDatabase": "Use the database"
                 },
                 "actions": {
                     "previous": "Previous",
@@ -4944,12 +4873,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+86 138...",
             "role": "Rôle système",
             "storageVfs": "Stockage et VFS",
-            "homeDir": "Répertoire home (répertoire de base)",
-            "homeDirPlaceholder": "/chemin/physique/vers/donnees",
             "quota": "Quota de stockage",
             "quotaPlaceholder": "0 pour illimité",
-            "pool": "Pool de stockage (nom du pool)",
-            "poolPlaceholder": "par-defaut",
             "s3Credentials": "Identifiants S3",
             "s3AccessKey": "Cle d'acces S3",
             "s3SecretKey": "Cle secrete S3",
@@ -5382,8 +5307,6 @@ const adminBundle = defineLocaleBundle({
             "role": "Role",
             "count": "Mounts",
             "limit": "Limit",
-            "minSyncInterval": "Min Sync",
-            "maxSyncTimeout": "Max Timeout",
             "manage": "Manage",
             "manageTitle": "Remote Mounts: {{user}}",
             "enabled": "Enabled",
@@ -5597,7 +5520,7 @@ const adminBundle = defineLocaleBundle({
             "example": "example",
             "noteEmpty": "No note available for the current key.",
             "storage": {
-                "title": "Storage Pools & Backends",
+                "title": "Storage Backends",
                 "subtitle": "Visual editor for vfs_storage_hub storage configuration",
                 "views": {
                     "main": "Main Storage",
@@ -5607,26 +5530,26 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Quick edit for the primary storage",
                     "openAdvanced": "Open Advanced",
                     "desc": "This view only edits the primary connector of the default pool. Use Advanced to manage pools/connectors/policies.",
-                    "noPrimaryConnector": "The default pool has no primary_connector configured. Select one first, or fix it in Advanced mode."
+                    "noPrimaryConnector": "No storage backend is configured yet. Add one first, or fix it in Advanced mode."
                 },
                 "tabs": {
-                    "pools": "Pools",
-                    "connectors": "Connectors",
-                    "policies": "Policies"
+                    "connectors": "Storage Backends",
+                    "policies": "Policies",
+                    "localPaths": "Local Paths"
                 },
                 "sections": {
-                    "connectors": "Connectors",
-                    "pools": "Pools",
+                    "connectors": "Storage Backends",
                     "policies": "Role Policies",
+                    "localPaths": "Local Mount Paths",
                     "cache": "Read / Write Cache",
                     "archive": "Online Extraction"
                 },
                 "fields": {
-                    "defaultPool": "Default Pool",
                     "name": "Name",
                     "driver": "Driver",
                     "root": "Root",
                     "enabled": "Enabled",
+                    "enableRecycleBin": "Recycle Bin",
                     "options": "Advanced Options"
                 },
                 "cache": {
@@ -5659,29 +5582,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "Connector List",
-                    "connector": "Connector",
+                    "title": "Storage Backend List",
+                    "connector": "Storage Backend",
                     "commonOptions": "Common Options"
                 },
-                "pools": {
-                    "title": "Pool List",
-                    "pool": "Pool",
-                    "primary": "Primary Connector",
-                    "backup": "Backup Connector",
-                    "writeCache": "Write Cache"
-                },
                 "policies": {
-                    "title": "Storage Policies",
-                    "hint": "Optional: map role_id to pool_name and default_quota (bytes). If empty, default_pool is used.",
-                    "empty": "No policies currently (policies = []).",
+                    "title": "User Group Storage Backends",
+                    "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
+                    "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "Default Quota (bytes)"
+                    "backendNames": "Storage backends (comma separated)",
+                    "maxMounts": "Max mounts",
+                    "defaultQuotaBytes": "Default quota per mount (bytes)"
+                },
+                "localPaths": {
+                    "hint": "Local mounts must be inside the whitelist, administrators included. Normal users may only mount the subdirectory named after their username under an allowed base directory. One path per line; multiple allowed base directories are allowed.",
+                    "whitelist": "Local mount whitelist",
+                    "userBases": "Allowed base directories for normal users"
                 },
                 "actions": {
-                    "addConnector": "Add Connector",
-                    "addPool": "Add Pool",
+                    "addConnector": "Add Storage Backend",
                     "addPolicy": "Add Policy",
                     "addOption": "Add Option",
                     "pickDirectory": "Pick Directory",
@@ -5712,28 +5633,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "Validation Failed",
-                    "minimumOneConnector": "At least 1 connector is required",
-                    "minimumOnePool": "At least 1 pool is required",
+                    "minimumOneConnector": "At least 1 storage backend is required",
                     "errors": {
                         "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
-                        "atLeastOneConnector": "At least 1 connector is required",
-                        "connectorNamesUnique": "Connector names must be unique",
-                        "connectorNameRequired": "connectors[{{index}}].name is required",
-                        "connectorDriverRequired": "connectors[{{index}}].driver is required",
-                        "connectorRootRequired": "connectors[{{index}}].root is required",
-                        "atLeastOnePool": "At least 1 pool is required",
-                        "poolNamesUnique": "Pool names must be unique",
-                        "poolNameRequired": "pools[{{index}}].name is required",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector is required",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector references unknown connector '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector references unknown connector '{{name}}'",
-                        "defaultPoolRequired": "default_pool is required",
-                        "defaultPoolNotFound": "default_pool '{{name}}' must match an existing pool name",
-                        "policyRoleRequired": "policies[{{index}}].role_id is required",
-                        "policyPoolRequired": "policies[{{index}}].pool_name is required",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name references unknown pool '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota must be a number >= 0"
+                        "atLeastOneConnector": "At least 1 storage backend is required",
+                        "connectorNamesUnique": "Storage backend names must be unique",
+                        "connectorNameRequired": "storage_backends[{{index}}].name is required",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver is required",
+                        "connectorRootRequired": "storage_backends[{{index}}].root is required",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id is required",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes must be a number >= 0",
+                        "localWhitelistRequired": "local_mount_whitelist must contain at least one path",
+                        "userLocalBasesRequired": "user_local_mount_bases must contain at least one path",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -5786,7 +5700,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "REDIS",
                     "cacheKeydb": "KEYDB",
                     "cacheDashmap": "Built-in speed-up (recommended)",
-                    "cacheDatabase": "Use the database",
+                    "cacheDatabase": "Use the database"
                 },
                 "actions": {
                     "previous": "Previous",
@@ -5938,12 +5852,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+86 138...",
             "role": "Системная роль",
             "storageVfs": "Хранилище и VFS",
-            "homeDir": "Home Directory (базовая директория)",
-            "homeDirPlaceholder": "/fizicheskiy/put/k/dannym",
             "quota": "Квота хранилища",
             "quotaPlaceholder": "0 для безлимита",
-            "pool": "Пул хранилища (имя пула)",
-            "poolPlaceholder": "po-umolchaniyu",
             "s3Credentials": "Учетные данные S3",
             "s3AccessKey": "Ключ доступа S3",
             "s3SecretKey": "Секретный ключ S3",
@@ -6376,8 +6286,6 @@ const adminBundle = defineLocaleBundle({
             "role": "Role",
             "count": "Mounts",
             "limit": "Limit",
-            "minSyncInterval": "Min Sync",
-            "maxSyncTimeout": "Max Timeout",
             "manage": "Manage",
             "manageTitle": "Remote Mounts: {{user}}",
             "enabled": "Enabled",
@@ -6591,7 +6499,7 @@ const adminBundle = defineLocaleBundle({
             "example": "example",
             "noteEmpty": "No note available for the current key.",
             "storage": {
-                "title": "Storage Pools & Backends",
+                "title": "Storage Backends",
                 "subtitle": "Visual editor for vfs_storage_hub storage configuration",
                 "views": {
                     "main": "Main Storage",
@@ -6601,26 +6509,26 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Quick edit for the primary storage",
                     "openAdvanced": "Open Advanced",
                     "desc": "This view only edits the primary connector of the default pool. Use Advanced to manage pools/connectors/policies.",
-                    "noPrimaryConnector": "The default pool has no primary_connector configured. Select one first, or fix it in Advanced mode."
+                    "noPrimaryConnector": "No storage backend is configured yet. Add one first, or fix it in Advanced mode."
                 },
                 "tabs": {
-                    "pools": "Pools",
-                    "connectors": "Connectors",
-                    "policies": "Policies"
+                    "connectors": "Storage Backends",
+                    "policies": "Policies",
+                    "localPaths": "Local Paths"
                 },
                 "sections": {
-                    "connectors": "Connectors",
-                    "pools": "Pools",
+                    "connectors": "Storage Backends",
                     "policies": "Role Policies",
+                    "localPaths": "Local Mount Paths",
                     "cache": "Read / Write Cache",
                     "archive": "Online Extraction"
                 },
                 "fields": {
-                    "defaultPool": "Default Pool",
                     "name": "Name",
                     "driver": "Driver",
                     "root": "Root",
                     "enabled": "Enabled",
+                    "enableRecycleBin": "Recycle Bin",
                     "options": "Advanced Options"
                 },
                 "cache": {
@@ -6653,29 +6561,27 @@ const adminBundle = defineLocaleBundle({
                     "ios_scoped_fs": "iOS Scoped FS"
                 },
                 "connectors": {
-                    "title": "Connector List",
-                    "connector": "Connector",
+                    "title": "Storage Backend List",
+                    "connector": "Storage Backend",
                     "commonOptions": "Common Options"
                 },
-                "pools": {
-                    "title": "Pool List",
-                    "pool": "Pool",
-                    "primary": "Primary Connector",
-                    "backup": "Backup Connector",
-                    "writeCache": "Write Cache"
-                },
                 "policies": {
-                    "title": "Storage Policies",
-                    "hint": "Optional: map role_id to pool_name and default_quota (bytes). If empty, default_pool is used.",
-                    "empty": "No policies currently (policies = []).",
+                    "title": "User Group Storage Backends",
+                    "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
+                    "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
                     "roleId": "Role ID",
-                    "poolName": "Pool",
-                    "defaultQuota": "Default Quota (bytes)"
+                    "backendNames": "Storage backends (comma separated)",
+                    "maxMounts": "Max mounts",
+                    "defaultQuotaBytes": "Default quota per mount (bytes)"
+                },
+                "localPaths": {
+                    "hint": "Local mounts must be inside the whitelist, administrators included. Normal users may only mount the subdirectory named after their username under an allowed base directory. One path per line; multiple allowed base directories are allowed.",
+                    "whitelist": "Local mount whitelist",
+                    "userBases": "Allowed base directories for normal users"
                 },
                 "actions": {
-                    "addConnector": "Add Connector",
-                    "addPool": "Add Pool",
+                    "addConnector": "Add Storage Backend",
                     "addPolicy": "Add Policy",
                     "addOption": "Add Option",
                     "pickDirectory": "Pick Directory",
@@ -6706,28 +6612,21 @@ const adminBundle = defineLocaleBundle({
                 },
                 "validation": {
                     "title": "Validation Failed",
-                    "minimumOneConnector": "At least 1 connector is required",
-                    "minimumOnePool": "At least 1 pool is required",
+                    "minimumOneConnector": "At least 1 storage backend is required",
                     "errors": {
                         "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
-                        "atLeastOneConnector": "At least 1 connector is required",
-                        "connectorNamesUnique": "Connector names must be unique",
-                        "connectorNameRequired": "connectors[{{index}}].name is required",
-                        "connectorDriverRequired": "connectors[{{index}}].driver is required",
-                        "connectorRootRequired": "connectors[{{index}}].root is required",
-                        "atLeastOnePool": "At least 1 pool is required",
-                        "poolNamesUnique": "Pool names must be unique",
-                        "poolNameRequired": "pools[{{index}}].name is required",
-                        "poolPrimaryRequired": "pools[{{index}}].primary_connector is required",
-                        "poolPrimaryUnknown": "pools[{{index}}].primary_connector references unknown connector '{{name}}'",
-                        "poolBackupUnknown": "pools[{{index}}].backup_connector references unknown connector '{{name}}'",
-                        "defaultPoolRequired": "default_pool is required",
-                        "defaultPoolNotFound": "default_pool '{{name}}' must match an existing pool name",
-                        "policyRoleRequired": "policies[{{index}}].role_id is required",
-                        "policyPoolRequired": "policies[{{index}}].pool_name is required",
-                        "policyPoolUnknown": "policies[{{index}}].pool_name references unknown pool '{{name}}'",
-                        "policyQuotaInvalid": "policies[{{index}}].default_quota must be a number >= 0"
+                        "atLeastOneConnector": "At least 1 storage backend is required",
+                        "connectorNamesUnique": "Storage backend names must be unique",
+                        "connectorNameRequired": "storage_backends[{{index}}].name is required",
+                        "connectorDriverRequired": "storage_backends[{{index}}].driver is required",
+                        "connectorRootRequired": "storage_backends[{{index}}].root is required",
+                        "policyRoleRequired": "group_storage_backends[{{index}}].role_id is required",
+                        "policyQuotaInvalid": "group_storage_backends[{{index}}].default_quota_bytes must be a number >= 0",
+                        "localWhitelistRequired": "local_mount_whitelist must contain at least one path",
+                        "userLocalBasesRequired": "user_local_mount_bases must contain at least one path",
+                        "policyBackendUnknown": "group_storage_backends[{{index}}].backend_names references unknown storage backend '{{name}}'",
+                        "policyMaxMountsInvalid": "group_storage_backends[{{index}}].max_mounts must be a number >= 0"
                     }
                 }
             },
@@ -6780,7 +6679,7 @@ const adminBundle = defineLocaleBundle({
                     "cacheRedis": "REDIS",
                     "cacheKeydb": "KEYDB",
                     "cacheDashmap": "Built-in speed-up (recommended)",
-                    "cacheDatabase": "Use the database",
+                    "cacheDatabase": "Use the database"
                 },
                 "actions": {
                     "previous": "Previous",
@@ -6932,12 +6831,8 @@ const adminBundle = defineLocaleBundle({
             "phoneExtraPlaceholder": "+86 138...",
             "role": "システムロール",
             "storageVfs": "ストレージと VFS",
-            "homeDir": "ホームディレクトリ（ベースディレクトリ）",
-            "homeDirPlaceholder": "/physical/path/to/data-ja",
             "quota": "ストレージクォータ",
             "quotaPlaceholder": "0 は無制限",
-            "pool": "ストレージプール（プール名）",
-            "poolPlaceholder": "デフォルト",
             "s3Credentials": "S3 認証情報",
             "s3AccessKey": "S3 アクセスキー",
             "s3SecretKey": "S3 シークレットキー",
@@ -6969,5 +6864,5 @@ export const adminByResourceLocale = {
     de: adminBundle.de,
     fr: adminBundle.fr,
     ru: adminBundle.ru,
-    ja: adminBundle.ja,
+    ja: adminBundle.ja
 } satisfies Record<FrontendResourceLocale, AdminMessages>;

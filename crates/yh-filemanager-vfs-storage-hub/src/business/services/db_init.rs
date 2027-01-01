@@ -118,10 +118,17 @@ pub async fn init_vfs_tables(db: &Arc<sea_orm::DatabaseConnection>) -> Result<()
         .if_not_exists()
         .to_owned();
     let idx_vfs_remote_mount_due = Index::create()
-        .name("idx_vfs_remote_mount_due")
+        .name("idx_vfs_mount_user_enable")
         .table(remote_mount::Entity)
+        .col(remote_mount::Column::UserId)
         .col(remote_mount::Column::Enable)
-        .col(remote_mount::Column::NextSyncAt)
+        .if_not_exists()
+        .to_owned();
+    let idx_vfs_file_index_mount = Index::create()
+        .name("idx_vfs_file_index_mount")
+        .table(file_index::Entity)
+        .col(file_index::Column::UserId)
+        .col(file_index::Column::MountId)
         .if_not_exists()
         .to_owned();
     let uidx_vfs_remote_mount_user_dir = Index::create()
@@ -145,6 +152,7 @@ pub async fn init_vfs_tables(db: &Arc<sea_orm::DatabaseConnection>) -> Result<()
     db.execute(backend.build(&idx_vfs_remote_mount_user))
         .await?;
     db.execute(backend.build(&idx_vfs_remote_mount_due)).await?;
+    db.execute(backend.build(&idx_vfs_file_index_mount)).await?;
     db.execute(backend.build(&uidx_vfs_remote_mount_user_dir))
         .await?;
 

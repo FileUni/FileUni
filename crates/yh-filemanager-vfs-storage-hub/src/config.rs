@@ -62,11 +62,25 @@ mod mobile_fs_guard {
     }
 }
 
+pub fn normalize_local_path(path: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            value => parts.push(value),
+        }
+    }
+    format!("/{}", parts.join("/"))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ConfigDoc)]
 pub struct VfsConnectorConfig {
     #[config(
-        desc_zh = "存储连接器唯一标识名称，用于存储池引用",
-        desc_en = "Unique identifier name of storage connector for storage pool reference",
+        desc_zh = "储存后端唯一标识名称",
+        desc_en = "Unique identifier name of the storage backend",
         example = "local-fs"
     )]
     pub name: Option<Arc<str>>,
@@ -83,13 +97,19 @@ pub struct VfsConnectorConfig {
     )]
     pub root: Option<Arc<str>>,
     #[config(
-        desc_zh = "是否启用此连接器，禁用后将无法用于文件操作",
-        desc_en = "Whether to enable this connector, file operations will not be available when disabled",
+        desc_zh = "是否启用此储存后端，禁用后用户不能挂载",
+        desc_en = "Whether to enable this storage backend; disabled backends cannot be mounted",
         example = "true"
     )]
     pub enable: Option<bool>,
     #[config(
-        desc_zh = "连接器特定配置选项，键值对形式传递给OpenDAL底层驱动",
+        desc_zh = "是否启用回收站，删除文件移到挂载目标内的隐藏子目录",
+        desc_en = "Whether the recycle bin is enabled; deleted files move to a hidden subdirectory inside the mount target",
+        example = "true"
+    )]
+    pub enable_recycle_bin: Option<bool>,
+    #[config(
+        desc_zh = "储存后端特定配置选项，键值对形式传递给OpenDAL底层驱动",
         desc_en = "Connector-specific configuration options passed to OpenDAL underlying driver in key-value pairs",
         example = "{}"
     )]
@@ -109,20 +129,20 @@ impl VfsConnectorConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ConfigDoc)]
 pub struct VfsPoolConfig {
     #[config(
-        desc_zh = "存储池唯一标识名称，用于策略映射和引用",
-        desc_en = "Unique identifier name of storage pool for policy mapping and reference",
+        desc_zh = "内部储存分组名称",
+        desc_en = "Internal storage group name",
         example = "default-pool"
     )]
     pub name: Option<Arc<str>>,
     #[config(
-        desc_zh = "主存储连接器名称，用于正常读写操作",
-        desc_en = "Primary storage connector name for normal read/write operations",
+        desc_zh = "储存后端名称，用于正常读写操作",
+        desc_en = "Storage backend name for normal read/write operations",
         example = "local-fs"
     )]
     pub primary_connector: Option<Arc<str>>,
     #[config(
-        desc_zh = "备用存储连接器名称，仅用于只读兜底（read/stat/list 等）；写入仍只落主连接器，不做双写复制",
-        desc_en = "Backup storage connector name used for read-only failover (read/stat/list). Writes still go to the primary connector only and are not mirrored",
+        desc_zh = "备用储存后端名称，仅用于只读兜底；写入只落主储存后端",
+        desc_en = "Backup storage backend name used for read-only failover. Writes go to the primary storage backend only",
         example = "local-backup"
     )]
     pub backup_connector: Option<Arc<str>>,
@@ -133,8 +153,8 @@ pub struct VfsPoolConfig {
     )]
     pub enable_write_cache: Option<bool>,
     #[config(
-        desc_zh = "是否启用此存储池，禁用后将无法分配给用户",
-        desc_en = "Whether to enable this storage pool, cannot be assigned to users when disabled",
+        desc_zh = "是否启用此内部储存分组",
+        desc_en = "Whether to enable this internal storage group",
         example = "true"
     )]
     pub enable: Option<bool>,
@@ -153,43 +173,31 @@ impl VfsPoolConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ConfigDoc)]
-pub struct VfsPolicyConfig {
+pub struct VfsGroupStorageBackendConfig {
     #[config(
-        desc_zh = "用户角色ID，用于区分不同用户群体的存储策略",
-        desc_en = "User role ID for distinguishing storage policies of different user groups",
-        example = "0"
+        desc_zh = "用户组角色ID",
+        desc_en = "User group role ID",
+        example = "100"
     )]
     pub role_id: Option<Arc<str>>,
     #[config(
-        desc_zh = "分配给此角色的存储池名称，决定文件存储位置",
-        desc_en = "Storage pool name assigned to this role, determines file storage location",
-        example = "default-pool"
+        desc_zh = "此用户组能用的储存后端名称列表",
+        desc_en = "Storage backend names this user group may use",
+        example = "[\"local-fs\"]"
     )]
-    pub pool_name: Option<Arc<str>>,
+    pub backend_names: Option<Vec<Arc<str>>>,
     #[config(
-        desc_zh = "此角色用户的默认存储配额（字节），超出将无法上传",
-        desc_en = "Default storage quota (bytes) for users of this role, uploads will be rejected when exceeded",
-        example = "10737418240"
+        desc_zh = "此用户组每个用户允许的挂载数量上限；0 表示不允许自助挂载",
+        desc_en = "Maximum mounts per user in this group; 0 disables self-service mounts",
+        example = "8"
     )]
-    pub default_quota: Option<i64>,
+    pub max_mounts: Option<usize>,
     #[config(
-        desc_zh = "此角色用户允许创建的私有远程挂载数量上限；0 表示不允许自助挂载",
-        desc_en = "Maximum number of private remote mounts allowed for users of this role; 0 disables self-service mounts",
-        example = "3"
+        desc_zh = "新建挂载的默认配额（字节），0 表示不限",
+        desc_en = "Default quota in bytes for a new mount; 0 means unlimited",
+        example = "0"
     )]
-    pub max_private_mounts: Option<usize>,
-    #[config(
-        desc_zh = "此角色用户允许设置的最小同步频率（分钟）；用户不能设置得更低",
-        desc_en = "Minimum sync interval in minutes allowed for users of this role; users cannot choose a lower value",
-        example = "5"
-    )]
-    pub min_mount_sync_interval_minutes: Option<u64>,
-    #[config(
-        desc_zh = "此角色用户单次远程挂载同步任务允许的最长执行时间（秒）",
-        desc_en = "Maximum execution time in seconds for a single remote mount sync task for users of this role",
-        example = "900"
-    )]
-    pub max_mount_sync_timeout_secs: Option<u64>,
+    pub default_quota_bytes: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ConfigDoc)]
@@ -1571,7 +1579,7 @@ pub struct VfsThumbnailConfig {
     )]
     pub enabled: Option<bool>,
     #[config(
-        desc_zh = "缩略图目录模式: dir/per_directory(每个目录下 .fileuni-thumbnail)|global/user_root(用户根目录 /.fileuni-thumbnail)|none(不缓存)",
+        desc_zh = "缩略图目录模式: dir/per_directory(每个目录下 .fileuni-thumbnail)|global/user_root(每个挂载根目录下 .fileuni-thumbnail)|none(不缓存)",
         desc_en = "Thumbnail directory mode",
         example = "user_root"
     )]
@@ -2302,29 +2310,29 @@ impl VfsProtectedStorageConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ConfigDoc)]
 pub struct VfsStorageHubConfig {
     #[config(
-        desc_zh = "存储连接器配置列表，定义所有可用的存储后端",
-        desc_en = "Storage connector configuration list, defines all available storage backends",
-        example = "[{\"name\": \"local-fs\", \"driver\": \"fs\", \"root\": \"{RUNTIMEDIR}/vfs\", \"enable\": true, \"options\": {}}]"
+        desc_zh = "储存后端列表，本地储存后端和云储存后端都在这里配置，云储存的地址账号密码也在这里",
+        desc_en = "Storage backend list; local and cloud storage backends are configured here, including cloud address and credentials",
+        example = "[{\"name\": \"local-fs\", \"driver\": \"fs\", \"root\": \"{RUNTIMEDIR}/vfs\", \"enable\": true, \"enable_recycle_bin\": true, \"options\": {}}]"
     )]
-    pub connectors: Option<Vec<VfsConnectorConfig>>,
+    pub storage_backends: Option<Vec<VfsConnectorConfig>>,
     #[config(
-        desc_zh = "存储池配置列表，定义可用的存储池",
-        desc_en = "Storage pool configuration list, defines available storage pools",
-        example = "[{\"name\": \"default-pool\", \"primary_connector\": \"local-fs\", \"backup_connector\": \"local-fs\", \"enable_write_cache\": false, \"enable\": true, \"options\": {}}]"
+        desc_zh = "本地挂载路径白名单，所有本地挂载路径必须在白名单目录内，管理员也受限",
+        desc_en = "Local mount path whitelist; every local mount path must be inside a whitelisted directory, administrators included",
+        example = "[\"{RUNTIMEDIR}\"]"
     )]
-    pub pools: Option<Vec<VfsPoolConfig>>,
+    pub local_mount_whitelist: Option<Vec<Arc<str>>>,
     #[config(
-        desc_zh = "存储策略配置列表，定义不同角色的存储分配策略",
-        desc_en = "Storage policy configuration list, defines storage allocation policies for different roles",
-        example = "[]"
+        desc_zh = "普通用户可挂本地目录的允许目录列表，普通用户只能挂允许目录下以自己用户名命名的子目录，可以配多个",
+        desc_en = "Allowed base directories for normal users mounting local storage; a normal user may only mount the subdirectory named after their username under an allowed base; multiple bases are allowed",
+        example = "[\"{RUNTIMEDIR}/user-mounts\"]"
     )]
-    pub policies: Option<Vec<VfsPolicyConfig>>,
+    pub user_local_mount_bases: Option<Vec<Arc<str>>>,
     #[config(
-        desc_zh = "默认存储池名称，未指定策略时使用的存储池",
-        desc_en = "Default storage pool name, used when no policy is specified",
-        example = "default-pool"
+        desc_zh = "每个用户组能用哪些储存后端，管理员按用户组设置",
+        desc_en = "Which storage backends each user group may use, set by the administrator per user group",
+        example = "[{\"role_id\": \"100\", \"backend_names\": [\"local-fs\"], \"max_mounts\": 8, \"default_quota_bytes\": 0}, {\"role_id\": \"0\", \"backend_names\": [\"local-fs\"], \"max_mounts\": 8, \"default_quota_bytes\": 0}]"
     )]
-    pub default_pool: Option<Arc<str>>,
+    pub group_storage_backends: Option<Vec<VfsGroupStorageBackendConfig>>,
     #[config(
         desc_zh = "临时文件管理配置",
         desc_en = "Temporary file management configuration"
@@ -2369,7 +2377,6 @@ pub struct VfsStorageHubConfig {
 impl VfsStorageHubConfig {
     pub fn validate(&self, section: &str, errors: &mut Vec<String>) {
         let s = section;
-        yh_config_infra::config_collect_not_empty!(self.default_pool, s, "default_pool", errors);
         if let Some(tf) = &self.temp_file {
             yh_config_infra::config_collect_not_empty!(tf.dir, s, "temp_file.dir", errors);
             yh_config_infra::config_collect_gt_zero!(tf.max_age, s, "temp_file.max_age", errors);
@@ -3429,329 +3436,135 @@ impl VfsStorageHubConfig {
         }
 
 
-        yh_config_infra::config_collect_not_empty_vec!(self.connectors, s, "connectors", errors);
-        yh_config_infra::config_collect_not_empty_vec!(self.pools, s, "pools", errors);
-        if self.policies.is_none() {
-            errors.push(format!("[{}] policies is required (even if empty [])", s));
+        yh_config_infra::config_collect_not_empty_vec!(self.storage_backends, s, "storage_backends", errors);
+        if self.local_mount_whitelist.is_none() {
+            errors.push(format!("[{}] local_mount_whitelist is required (even if empty [])", s));
+        }
+        if self.user_local_mount_bases.is_none() {
+            errors.push(format!("[{}] user_local_mount_bases is required (even if empty [])", s));
+        }
+        if self.group_storage_backends.is_none() {
+            errors.push(format!("[{}] group_storage_backends is required (even if empty [])", s));
         }
 
-        let mut connector_name_set: HashSet<String> = HashSet::new();
-        if let Some(connectors) = &self.connectors {
-            for (i, conn) in connectors.iter().enumerate() {
-                yh_config_infra::config_collect_not_empty!(
-                    conn.name,
-                    s,
-                    format!("connectors[{}].name", i),
-                    errors
-                );
-                yh_config_infra::config_collect_not_empty!(
-                    conn.driver,
-                    s,
-                    format!("connectors[{}].driver", i),
-                    errors
-                );
-                yh_config_infra::config_collect_not_empty!(
-                    conn.root,
-                    s,
-                    format!("connectors[{}].root", i),
-                    errors
-                );
-
-                if let Some(name) = conn
-                    .name
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|v| !v.is_empty())
-                    && !connector_name_set.insert(name.to_string())
+        let mut backend_name_set: HashSet<String> = HashSet::new();
+        if let Some(backends) = &self.storage_backends {
+            for (i, conn) in backends.iter().enumerate() {
+                yh_config_infra::config_collect_not_empty!(conn.name, s, format!("storage_backends[{}].name", i), errors);
+                yh_config_infra::config_collect_not_empty!(conn.driver, s, format!("storage_backends[{}].driver", i), errors);
+                yh_config_infra::config_collect_not_empty!(conn.root, s, format!("storage_backends[{}].root", i), errors);
+                if let Some(name) = conn.name.as_deref().map(str::trim).filter(|v| !v.is_empty())
+                    && !backend_name_set.insert(name.to_string())
                 {
-                    errors.push(format!(
-                        "[{}] connectors[{}].name '{}' is duplicated",
-                        s, i, name
-                    ));
+                    errors.push(format!("[{}] storage_backends[{}].name '{}' is duplicated", s, i, name));
                 }
-
-                if matches!(conn.enable, Some(true))
-                    && conn.driver.as_deref() == Some("android_saf")
+                if matches!(conn.enable, Some(true)) && conn.driver.as_deref() == Some("android_saf")
                     && let Some(root) = conn.root.as_deref()
                     && !root.trim().starts_with("content://")
                 {
-                    errors.push(format!(
-                        "[{}] connectors[{}].root must be a SAF tree uri (content://...) for android_saf",
-                        s, i
-                    ));
+                    errors.push(format!("[{}] storage_backends[{}].root must be a SAF tree uri (content://...) for android_saf", s, i));
                 }
-
-                if matches!(conn.enable, Some(true))
-                    && conn.driver.as_deref() == Some("ios_scoped_fs")
+                if matches!(conn.enable, Some(true)) && conn.driver.as_deref() == Some("ios_scoped_fs")
                     && let Some(root) = conn.root.as_deref()
                     && !root.trim().starts_with("bookmark_b64:")
                 {
-                    errors.push(format!(
-                        "[{}] connectors[{}].root must start with 'bookmark_b64:' for ios_scoped_fs",
-                        s, i
-                    ));
+                    errors.push(format!("[{}] storage_backends[{}].root must start with 'bookmark_b64:' for ios_scoped_fs", s, i));
                 }
-
                 if matches!(conn.enable, Some(true)) && conn.driver.as_deref() == Some("telegram") {
                     let options = conn.options.clone().unwrap_or_default();
                     for key in ["api_id", "api_hash"] {
-                        if options
-                            .get(key)
-                            .map(|value| value.trim().is_empty())
-                            .unwrap_or(true)
-                        {
-                            errors.push(format!(
-                                "[{}] connectors[{}].options.{} is required for telegram",
-                                s, i, key
-                            ));
+                        if options.get(key).map(|value| value.trim().is_empty()).unwrap_or(true) {
+                            errors.push(format!("[{}] storage_backends[{}].options.{} is required for telegram", s, i, key));
                         }
                     }
-                    let proxy_mode = options
-                        .get("proxy_mode")
-                        .map(|value| value.trim().to_ascii_lowercase())
-                        .unwrap_or_else(|| "web".to_string());
+                    let proxy_mode = options.get("proxy_mode").map(|value| value.trim().to_ascii_lowercase()).unwrap_or_else(|| "web".to_string());
                     match proxy_mode.as_str() {
                         "web" => {
                             for key in ["web_proxy_url", "web_proxy_secret"] {
-                                if options
-                                    .get(key)
-                                    .map(|value| value.trim().is_empty())
-                                    .unwrap_or(true)
-                                {
-                                    errors.push(format!(
-                                        "[{}] connectors[{}].options.{} is required for telegram proxy_mode web",
-                                        s, i, key
-                                    ));
+                                if options.get(key).map(|value| value.trim().is_empty()).unwrap_or(true) {
+                                    errors.push(format!("[{}] storage_backends[{}].options.{} is required for telegram proxy_mode web", s, i, key));
                                 }
                             }
                         }
                         "socks5" => {
-                            if options
-                                .get("socks5_url")
-                                .map(|value| value.trim().is_empty())
-                                .unwrap_or(true)
-                            {
-                                errors.push(format!(
-                                    "[{}] connectors[{}].options.socks5_url is required for telegram proxy_mode socks5",
-                                    s, i
-                                ));
+                            if options.get("socks5_url").map(|value| value.trim().is_empty()).unwrap_or(true) {
+                                errors.push(format!("[{}] storage_backends[{}].options.socks5_url is required for telegram proxy_mode socks5", s, i));
                             }
                         }
                         "direct" => {}
                         other => {
-                            errors.push(format!(
-                                "[{}] connectors[{}].options.proxy_mode must be web, socks5 or direct, got '{}'",
-                                s, i, other
-                            ));
+                            errors.push(format!("[{}] storage_backends[{}].options.proxy_mode must be web, socks5 or direct, got '{}'", s, i, other));
                         }
                     }
                 }
-
                 #[cfg(any(target_os = "android", target_os = "ios"))]
                 {
                     if matches!(conn.enable, Some(true)) && conn.driver.as_deref() == Some("fs") {
                         if let Some(root) = conn.root.as_deref() {
-                            if let Err(e) =
-                                mobile_fs_guard::validate_fs_root_under_runtime_dir(root)
-                            {
-                                errors.push(format!("[{}] connectors[{}].root: {}", s, i, e));
+                            if let Err(e) = mobile_fs_guard::validate_fs_root_under_runtime_dir(root) {
+                                errors.push(format!("[{}] storage_backends[{}].root: {}", s, i, e));
                             }
                         }
                     }
                 }
-
-                yh_config_infra::config_collect_bool!(
-                    conn.enable,
-                    s,
-                    format!("connectors[{}].enable", i),
-                    errors
-                );
+                yh_config_infra::config_collect_bool!(conn.enable, s, format!("storage_backends[{}].enable", i), errors);
+                yh_config_infra::config_collect_bool!(conn.enable_recycle_bin, s, format!("storage_backends[{}].enable_recycle_bin", i), errors);
             }
         }
-
-        let mut pool_name_set: HashSet<String> = HashSet::new();
-        if let Some(pools) = &self.pools {
-            for (i, pool) in pools.iter().enumerate() {
-                yh_config_infra::config_collect_not_empty!(
-                    pool.name,
-                    s,
-                    format!("pools[{}].name", i),
-                    errors
-                );
-                yh_config_infra::config_collect_not_empty!(
-                    pool.primary_connector,
-                    s,
-                    format!("pools[{}].primary_connector", i),
-                    errors
-                );
-
-
-                if let Some(backup) = pool.backup_connector.as_deref()
-                    && backup.trim().is_empty()
-                {
-                    errors.push(format!(
-                        "[{}] pools[{}].backup_connector cannot be empty (omit field or set a connector name)",
-                        s, i
-                    ));
+        if let Some(groups) = &self.group_storage_backends {
+            for (i, group) in groups.iter().enumerate() {
+                yh_config_infra::config_collect_not_empty!(group.role_id, s, format!("group_storage_backends[{}].role_id", i), errors);
+                if group.backend_names.is_none() {
+                    errors.push(format!("[{}] group_storage_backends[{}].backend_names is required (even if empty [])", s, i));
                 }
-
-                yh_config_infra::config_collect_bool!(
-                    pool.enable_write_cache,
-                    s,
-                    format!("pools[{}].enable_write_cache", i),
-                    errors
-                );
-                if pool.enable_write_cache == Some(true) {
-                    errors.push(format!(
-                        "[{}] pools[{}].enable_write_cache=true is not supported; scoped engine already performs safe staging and this field must remain false",
-                        s, i
-                    ));
+                if group.max_mounts.is_none() {
+                    errors.push(format!("[{}] group_storage_backends[{}].max_mounts is required (number >= 0)", s, i));
                 }
-                yh_config_infra::config_collect_bool!(
-                    pool.enable,
-                    s,
-                    format!("pools[{}].enable", i),
-                    errors
-                );
-
-                if let Some(name) = pool
-                    .name
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|v| !v.is_empty())
-                    && !pool_name_set.insert(name.to_string())
-                {
-                    errors.push(format!(
-                        "[{}] pools[{}].name '{}' is duplicated",
-                        s, i, name
-                    ));
-                }
-
-
-                if !connector_name_set.is_empty()
-                    && let Some(primary) = pool
-                        .primary_connector
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|v| !v.is_empty())
-                    && !connector_name_set.contains(primary)
-                {
-                    errors.push(format!(
-                        "[{}] pools[{}].primary_connector references unknown connector '{}'",
-                        s, i, primary
-                    ));
-                }
-
-                if !connector_name_set.is_empty()
-                    && let Some(backup) = pool
-                        .backup_connector
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|v| !v.is_empty())
-                    && !connector_name_set.contains(backup)
-                {
-                    errors.push(format!(
-                        "[{}] pools[{}].backup_connector references unknown connector '{}'",
-                        s, i, backup
-                    ));
-                }
-            }
-        }
-
-
-        if let Some(default_pool) = self
-            .default_pool
-            .as_deref()
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-            && !pool_name_set.is_empty()
-            && !pool_name_set.contains(default_pool)
-        {
-            errors.push(format!(
-                "[{}] default_pool '{}' must match an existing pool name in pools",
-                s, default_pool
-            ));
-        }
-
-        if let Some(policies) = &self.policies {
-            for (i, poly) in policies.iter().enumerate() {
-                yh_config_infra::config_collect_not_empty!(
-                    poly.role_id,
-                    s,
-                    format!("policies[{}].role_id", i),
-                    errors
-                );
-                yh_config_infra::config_collect_not_empty!(
-                    poly.pool_name,
-                    s,
-                    format!("policies[{}].pool_name", i),
-                    errors
-                );
-                match poly.default_quota {
+                match group.default_quota_bytes {
                     Some(v) if v >= 0 => {}
-                    Some(_) => errors.push(format!(
-                        "[{}] policies[{}].default_quota cannot be negative",
-                        s, i
-                    )),
-                    None => errors.push(format!(
-                        "[{}] policies[{}].default_quota is required (number >= 0)",
-                        s, i
-                    )),
+                    Some(_) => errors.push(format!("[{}] group_storage_backends[{}].default_quota_bytes cannot be negative", s, i)),
+                    None => errors.push(format!("[{}] group_storage_backends[{}].default_quota_bytes is required (number >= 0)", s, i)),
                 }
-                if poly.max_private_mounts.is_none() {
-                    errors.push(format!(
-                        "[{}] policies[{}].max_private_mounts is required (number >= 0)",
-                        s, i
-                    ));
-                }
-                match poly.min_mount_sync_interval_minutes {
-                    Some(v) if v > 0 => {}
-                    Some(_) => errors.push(format!(
-                        "[{}] policies[{}].min_mount_sync_interval_minutes must be > 0",
-                        s, i
-                    )),
-                    None => errors.push(format!(
-                        "[{}] policies[{}].min_mount_sync_interval_minutes is required (number > 0)",
-                        s, i
-                    )),
-                }
-                match poly.max_mount_sync_timeout_secs {
-                    Some(v) if v > 0 => {}
-                    Some(_) => errors.push(format!(
-                        "[{}] policies[{}].max_mount_sync_timeout_secs must be > 0",
-                        s, i
-                    )),
-                    None => errors.push(format!(
-                        "[{}] policies[{}].max_mount_sync_timeout_secs is required (number > 0)",
-                        s, i
-                    )),
-                }
-
-                if let Some(pool_name) = poly
-                    .pool_name
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|v| !v.is_empty())
-                    && !pool_name_set.is_empty()
-                    && !pool_name_set.contains(pool_name)
-                {
-                    errors.push(format!(
-                        "[{}] policies[{}].pool_name references unknown pool '{}'",
-                        s, i, pool_name
-                    ));
+                if let Some(names) = &group.backend_names {
+                    for name in names {
+                        if !backend_name_set.is_empty() && !backend_name_set.contains(name.as_ref()) {
+                            errors.push(format!("[{}] group_storage_backends[{}].backend_names references unknown storage backend '{}'", s, i, name));
+                        }
+                    }
                 }
             }
         }
     }
-    pub fn get_connectors(&self) -> &Vec<VfsConnectorConfig> {
-        yh_config_infra::config_require!(self.connectors, "vfs_storage_hub", "connectors")
+    pub fn get_storage_backends(&self) -> &Vec<VfsConnectorConfig> {
+        yh_config_infra::config_require!(self.storage_backends, "vfs_storage_hub", "storage_backends")
     }
-
-    pub fn get_pools(&self) -> &Vec<VfsPoolConfig> {
-        yh_config_infra::config_require!(self.pools, "vfs_storage_hub", "pools")
+    pub fn get_local_mount_whitelist(&self) -> &Vec<Arc<str>> {
+        yh_config_infra::config_require!(self.local_mount_whitelist, "vfs_storage_hub", "local_mount_whitelist")
     }
-    pub fn get_policies(&self) -> &Vec<VfsPolicyConfig> {
-        yh_config_infra::config_require!(self.policies, "vfs_storage_hub", "policies")
+    pub fn get_user_local_mount_bases(&self) -> &Vec<Arc<str>> {
+        yh_config_infra::config_require!(self.user_local_mount_bases, "vfs_storage_hub", "user_local_mount_bases")
+    }
+    pub fn get_group_storage_backends(&self) -> &Vec<VfsGroupStorageBackendConfig> {
+        yh_config_infra::config_require!(self.group_storage_backends, "vfs_storage_hub", "group_storage_backends")
+    }
+    pub fn storage_backend_by_name(&self, name: &str) -> Option<&VfsConnectorConfig> {
+        self.get_storage_backends().iter().find(|backend| backend.get_name() == name)
+    }
+    pub fn group_storage_backend(&self, role_id: &str) -> Option<&VfsGroupStorageBackendConfig> {
+        self.get_group_storage_backends().iter().find(|group| group.role_id.as_deref() == Some(role_id))
+    }
+    pub fn expand_runtime_dir(value: &str) -> String {
+        match yh_config_infra::utils::get_runtime_dir() {
+            Some(runtime_dir) => value.replace("{RUNTIMEDIR}", runtime_dir.as_ref()),
+            None => value.to_string(),
+        }
+    }
+    pub fn is_local_path_whitelisted(&self, path: &str) -> bool {
+        let candidate = normalize_local_path(&Self::expand_runtime_dir(path));
+        self.get_local_mount_whitelist().iter().any(|entry| {
+            let base = normalize_local_path(&Self::expand_runtime_dir(entry));
+            candidate == base || candidate.starts_with(&format!("{}/", base.trim_end_matches('/')))
+        })
     }
     pub fn get_temp_file(&self) -> &VfsTempFileConfig {
         yh_config_infra::config_require!(self.temp_file, "vfs_storage_hub", "temp_file")
@@ -3818,8 +3631,8 @@ impl VfsStorageHubConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ConfigDoc)]
 pub struct VfsStorageHubAppConfig {
     #[config(
-        desc_zh = "VFS 存储枢纽核心配置 (连接器、池、策略)",
-        desc_en = "VFS Storage Hub core configuration (Connectors, Pools, Policies)"
+        desc_zh = "VFS 储存配置（储存后端、白名单、用户组）",
+        desc_en = "VFS storage configuration (storage backends, whitelist, user groups)"
     )]
     pub vfs_storage_hub: VfsStorageHubConfig,
 }

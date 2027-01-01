@@ -13,14 +13,14 @@ export type TelegramLoginStatus = {
   step: TelegramLoginStep;
   account_label?: string | null;
   password_hint?: string | null;
-  pool_name?: string;
+  backend_name?: string;
 };
 
 type Props = {
-  poolName: string;
+  backendName: string;
 };
 
-export const TelegramLoginPanel: React.FC<Props> = ({ poolName }) => {
+export const TelegramLoginPanel: React.FC<Props> = ({ backendName }) => {
   const { t } = useTranslation();
   const isDark = useResolvedTheme() === "dark";
   const [status, setStatus] = useState<TelegramLoginStatus | null>(null);
@@ -67,7 +67,7 @@ export const TelegramLoginPanel: React.FC<Props> = ({ poolName }) => {
     run(async () => {
       const { data, error } = await client.POST(
         "/api/v1/file/admin/telegram/login/phone",
-        { body: { pool_name: poolName, phone } },
+        { body: { backend_name: backendName, phone } },
       );
       applyResult(data, error);
     });
@@ -76,7 +76,7 @@ export const TelegramLoginPanel: React.FC<Props> = ({ poolName }) => {
     run(async () => {
       const { data, error } = await client.POST(
         "/api/v1/file/admin/telegram/login/code",
-        { body: { pool_name: poolName, code } },
+        { body: { backend_name: backendName, code } },
       );
       applyResult(data, error);
     });
@@ -85,7 +85,7 @@ export const TelegramLoginPanel: React.FC<Props> = ({ poolName }) => {
     run(async () => {
       const { data, error } = await client.POST(
         "/api/v1/file/admin/telegram/login/password",
-        { body: { pool_name: poolName, password } },
+        { body: { backend_name: backendName, password } },
       );
       applyResult(data, error);
       setPassword("");
@@ -95,7 +95,7 @@ export const TelegramLoginPanel: React.FC<Props> = ({ poolName }) => {
     run(async () => {
       const { data, error } = await client.POST(
         "/api/v1/file/admin/telegram/rebuild-index",
-        { body: { pool_name: poolName } },
+        { body: { backend_name: backendName } },
       );
       if (!error && data?.data) {
         setRebuildMessage(

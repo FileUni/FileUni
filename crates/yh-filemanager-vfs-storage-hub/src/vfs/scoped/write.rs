@@ -17,7 +17,7 @@ fn parent_path(path: &str) -> String {
 
 impl ScopedVfsStorageEngine {
     fn should_prune_stale_recycle_index(path: &str, err: &VfsError) -> bool {
-        if !path.starts_with("/.recycle_bin/") {
+        if !path.contains("/.recycle_bin/") {
             return false;
         }
         match err {
@@ -50,6 +50,13 @@ impl ScopedVfsStorageEngine {
         }
         if self.is_refresh_trigger(&normalized).await {
             return self.stat_impl(&normalized).await;
+        }
+        if !self.is_thumbnail_cache_path(&normalized) {
+            let current_size = self.get_file_size(&normalized).await;
+            let diff = data.len() as i64 - current_size;
+            if diff > 0 {
+                self.check_quota(diff).await?;
+            }
         }
         if let Some(info) = self
             .try_enqueue_write_cache(&normalized, data.clone())
@@ -530,7 +537,26 @@ impl ScopedVfsStorageEngine {
                 self.journal_log("MKDIR", &normalized, None, true, None)
                     .await;
                 self.cache.invalidate_parent_ls(&normalized).await;
-                let info = self.pool.stat(&physical_path).await?;
+                let dir_path = format!("{}/", physical_path.trim_end_matches('/'));
+                let info = match self.pool.stat(&dir_path).await {
+                    Ok(info) => info,
+                    Err(_) => crate::vfs::VfsFileInfo {
+                        name: normalized
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or_default()
+                            .into(),
+                        path: normalized.clone().into(),
+                        is_dir: true,
+                        size: 0,
+                        modified: None,
+                        favorite_color: 0,
+                        has_active_share: None,
+                        has_active_direct: None,
+                        trashed_at: None,
+                        original_path: None,
+                    },
+                };
                 let translated = self.translate_file_info(info, false);
                 if let Err(err) = self.upsert_index_helper(&normalized, &translated).await {
                     self.fail_wal(

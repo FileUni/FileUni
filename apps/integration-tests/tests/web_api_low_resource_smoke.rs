@@ -11,7 +11,7 @@ async fn web_api_low_resource_smoke_keeps_basic_file_lifecycle_available() -> Re
 
     let result: Result<(), String> = async {
         let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
-        verify_basic_low_resource_web_api_flow(&client, "/low-resource-suite").await
+        verify_basic_low_resource_web_api_flow(&client, "/disk/low-resource-suite").await
     }
     .await;
 

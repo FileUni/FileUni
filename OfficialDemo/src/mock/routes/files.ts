@@ -35,9 +35,13 @@ const demoArchiveEntries = [
 
 const demoMountPolicy = {
   current_mounts: 0,
-  max_private_mounts: 8,
-  min_sync_interval_minutes: 5,
-  max_sync_timeout_secs: 3600,
+  max_mounts: 8,
+  default_quota_bytes: 0,
+  available_backends: [
+    { name: 'local-fs', driver: 'fs', enable_recycle_bin: true },
+    { name: 'showcase-webdav', driver: 'webdav', enable_recycle_bin: true },
+  ],
+  user_local_mount_bases: ['{RUNTIMEDIR}/user-mounts'],
 };
 
 const inferInlineMode = (url: URL) => {
@@ -196,13 +200,13 @@ const getFilePresentation = (session: DemoSession, path: string) => {
     ...(mount ? {
       mount_id: mount.id,
       mount_name: mount.name,
-      mount_driver: mount.driver,
+      mount_driver: mount.backend_name ?? mount.kind,
       mount_dir: mount.mount_dir,
       is_mount_root: true,
       delete_behavior: 'remote_direct' as const,
       mount_sync_status: mount.last_sync_status,
       mount_last_sync_at: mount.last_sync_at,
-      mount_next_sync_at: mount.next_sync_at,
+      mount_next_sync_at: null,
       mount_last_error: mount.last_error,
     } : {}),
   };
@@ -461,8 +465,6 @@ export const handleFileRequest = async (
   if (pathname === '/api/v1/file/user-settings' && request.method === 'GET') {
     return ok({
       user_id: session.currentUser?.id ?? DEMO_ADMIN_USER_ID,
-      base_dir: '/',
-      pool_name: session.userFileSettings.pool_name,
       s3_access_key: null,
       s3_secret_key: null,
       sftp_enable_password: false,

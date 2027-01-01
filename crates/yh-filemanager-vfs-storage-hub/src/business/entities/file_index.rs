@@ -14,6 +14,7 @@ pub struct Model {
     pub path: String,
     pub is_dir: bool,
 
+    pub mount_id: Option<String>,
     pub storage_id: Option<String>,
     pub backend_type: Option<String>,
     #[sea_orm(column_type = "Text", nullable)]

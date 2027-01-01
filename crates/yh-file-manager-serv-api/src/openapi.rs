@@ -15,7 +15,8 @@ use crate::handlers::media_playback::{
 };
 use crate::handlers::mounts::{
     AdminRemoteMountListDto, AdminRemoteMountRecordDto, AdminRemoteMountUserDto, RemoteMountDto,
-    RemoteMountListDto, RemoteMountPolicyDto, RemoteMountUpsertRequest,
+    MountSyncRequest, RemoteMountListDto, RemoteMountPolicyDto, RemoteMountUpsertRequest,
+    StorageBackendDto,
 };
 use crate::handlers::preview::{LatexRenderRequest, LatexRenderResponse};
 use crate::handlers::system::{
@@ -53,14 +54,14 @@ use yh_task_registry::{BatchFailedItem, BatchOperationStatistics, entity::Model 
         crate::handlers::mounts::admin_create_mount,
         crate::handlers::mounts::admin_update_mount,
         crate::handlers::mounts::admin_delete_mount,
-        crate::handlers::mounts::admin_sync_mount,
+        crate::handlers::mounts::admin_sync_mounts,
 
         crate::handlers::file::get_my_storage_stats,
         crate::handlers::mounts::list_mounts,
         crate::handlers::mounts::create_mount,
         crate::handlers::mounts::update_mount,
         crate::handlers::mounts::delete_mount,
-        crate::handlers::mounts::sync_mount,
+        crate::handlers::mounts::sync_mounts,
         crate::handlers::file::list_files,
         crate::handlers::file::get_file_stat,
         crate::handlers::file::manual_sync_index,
@@ -210,6 +211,8 @@ use yh_task_registry::{BatchFailedItem, BatchOperationStatistics, entity::Model 
             AdminRemoteMountRecordDto,
             AdminRemoteMountListDto,
             RemoteMountUpsertRequest,
+            StorageBackendDto,
+            MountSyncRequest,
             RespStorageStats,
             PaginatedResponse<ShareListItem>,
             AppsQuery,

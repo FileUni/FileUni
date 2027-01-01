@@ -70,13 +70,13 @@ async fn connect_wal_database_for_runtime(
 async fn wal_recovery_smoke_recovers_seeded_create_and_delete_operations() -> Result<(), String> {
     let mut server = TestServer::start().await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
-    let delete_target = "/wal-recovery/delete-me.txt";
-    let recovered_dir = "/wal-recovery/recovered-dir";
+    let delete_target = "/disk/wal-recovery/delete-me.txt";
+    let recovered_dir = "/disk/wal-recovery/recovered-dir";
 
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/wal-recovery" }),
+            json!({ "path": "/disk/wal-recovery" }),
         )
         .await?;
     client
@@ -137,7 +137,7 @@ async fn wal_recovery_smoke_recovers_seeded_create_and_delete_operations() -> Re
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/wal-recovery/recovered-dir/post-restart-check.txt",
+                "path": "/disk/wal-recovery/recovered-dir/post-restart-check.txt",
                 "content": "service remains writable after WAL recovery",
                 "is_base64": false,
             }),
@@ -161,14 +161,14 @@ async fn wal_recovery_smoke_handles_real_inflight_stream_upload_when_enabled() -
     )
     .await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
-    let logical_path = "/wal-recovery/inflight-upload.bin";
+    let logical_path = "/disk/wal-recovery/inflight-upload.bin";
     let chunk_count = INFLIGHT_WAL_FILE_SIZE / INFLIGHT_WAL_CHUNK_SIZE as u64;
     let chunk = Bytes::from(vec![b'R'; INFLIGHT_WAL_CHUNK_SIZE]);
 
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/wal-recovery" }),
+            json!({ "path": "/disk/wal-recovery" }),
         )
         .await?;
 
@@ -219,7 +219,7 @@ async fn wal_recovery_smoke_handles_real_inflight_stream_upload_when_enabled() -
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/wal-recovery/inflight-post-restart-check.txt",
+                "path": "/disk/wal-recovery/inflight-post-restart-check.txt",
                 "content": "service remains writable after inflight WAL recovery",
                 "is_base64": false,
             }),
@@ -233,14 +233,14 @@ async fn wal_recovery_smoke_handles_real_inflight_stream_upload_when_enabled() -
 async fn wal_recovery_smoke_repairs_copy_metadata_after_physical_copy() -> Result<(), String> {
     let mut server = TestServer::start_with_forced_wal().await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
-    let src_path = "/wal-recovery-copy/source.txt";
-    let dst_path = "/wal-recovery-copy/copied.txt";
+    let src_path = "/disk/wal-recovery-copy/source.txt";
+    let dst_path = "/disk/wal-recovery-copy/copied.txt";
     let content = b"copy wal recovery payload".to_vec();
 
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/wal-recovery-copy" }),
+            json!({ "path": "/disk/wal-recovery-copy" }),
         )
         .await?;
     client.upload_raw(src_path, content.clone()).await?;
@@ -308,10 +308,10 @@ async fn wal_recovery_smoke_repairs_protected_copy_metadata_from_planned_copy_wa
     )
     .await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
-    let protected_root = "/wal-protected";
-    let src_dir = "/wal-protected/src";
-    let dst_dir = "/wal-protected/dst";
-    let dst_file = "/wal-protected/dst/a.txt";
+    let protected_root = "/disk/wal-protected";
+    let src_dir = "/disk/wal-protected/src";
+    let dst_dir = "/disk/wal-protected/dst";
+    let dst_file = "/disk/wal-protected/dst/a.txt";
     let content = b"protected planned copy wal payload".to_vec();
 
     client
@@ -327,7 +327,7 @@ async fn wal_recovery_smoke_repairs_protected_copy_metadata_from_planned_copy_wa
         .post_json("/api/v1/file/create-dir", json!({ "path": src_dir }))
         .await?;
     client
-        .upload_raw("/wal-protected/src/a.txt", content.clone())
+        .upload_raw("/disk/wal-protected/src/a.txt", content.clone())
         .await?;
 
     let copy_task = client

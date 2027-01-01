@@ -113,13 +113,28 @@ impl ScopedVfsStorageEngine {
     pub(super) async fn get_physical_path(&self, logical_path: &str) -> VfsResult<String> {
 
         let validated = self.validate_file_operation(logical_path).await?;
-        let path = validated.trim_start_matches('/');
-        Ok(format!("{}/{}", self.user_id, path))
+        let inner = if self.mount_dir.as_ref() == "/" || self.mount_dir.is_empty() {
+            validated.trim_start_matches('/').to_string()
+        } else if validated == self.mount_dir.as_ref() {
+            String::new()
+        } else {
+            validated
+                .strip_prefix(self.mount_dir.as_ref())
+                .map(|rest| rest.trim_start_matches('/').to_string())
+                .unwrap_or_else(|| validated.trim_start_matches('/').to_string())
+        };
+        if self.physical_prefix.is_empty() {
+            Ok(inner)
+        } else if inner.is_empty() {
+            Ok(self.physical_prefix.to_string())
+        } else {
+            Ok(format!("{}/{}", self.physical_prefix, inner))
+        }
     }
     pub(super) fn should_use_write_cache(&self, logical_path: &str, size: usize) -> bool {
         if self.is_temp_path(logical_path)
             || self.is_thumbnail_cache_path(logical_path)
-            || logical_path.starts_with("/.recycle_bin/")
+            || logical_path.contains("/.recycle_bin/")
         {
             return false;
         }
@@ -297,10 +312,9 @@ impl ScopedVfsStorageEngine {
     pub(super) fn is_protected_blob_path(&self, path: &str) -> bool {
         let normalized = path.trim_end_matches('/');
         normalized == crate::vfs::protected::PROTECTED_STORAGE_DIR
-            || normalized.starts_with(&format!(
-                "{}/",
-                crate::vfs::protected::PROTECTED_STORAGE_DIR
-            ))
+            || normalized.starts_with(&format!("{}/", crate::vfs::protected::PROTECTED_STORAGE_DIR))
+            || normalized.ends_with(crate::vfs::protected::PROTECTED_STORAGE_DIR)
+            || normalized.contains(&format!("{}/", crate::vfs::protected::PROTECTED_STORAGE_DIR))
     }
     pub(super) fn is_hidden_storage_path(&self, path: &str) -> bool {
         self.is_thumbnail_cache_path(path) || self.is_protected_blob_path(path)
@@ -316,45 +330,53 @@ impl ScopedVfsStorageEngine {
         path.ends_with("/._refresh_here_.txt")
     }
     pub(super) async fn update_quota(&self, delta: i64) -> VfsResult<()> {
+        if !self.mount_id.is_empty() {
+            crate::business::services::RemoteMountService::update_storage_used(&self.db, &self.mount_id, delta)
+                .await
+                .map_err(|e| VfsError::Internal(e.to_string()))?;
+        }
         UserSettingsService::update_storage_used(&self.db, &self.user_id, delta)
             .await
             .map_err(|e| VfsError::Internal(e.to_string()))
     }
     pub(super) async fn check_quota(&self, additional_size: i64) -> VfsResult<()> {
-        let pending_delta = self.pool.pending_quota_delta(&self.user_id);
-        let settings = UserSettingsService::get_user_settings(&self.db, &self.user_id)
-            .await
-            .map_err(|e| VfsError::Internal(e.to_string()))?;
-        if let Some(settings) = settings
-            && settings.storage_quota > 0
-        {
-            let projected = settings
-                .storage_used
+        if self.quota_bytes > 0 {
+            let pending_delta = self.pool.pending_quota_delta(&self.user_id);
+            let used = if self.mount_id.is_empty() {
+                0
+            } else {
+                crate::business::services::RemoteMountService::get_user_mount(&self.db, &self.user_id, &self.mount_id)
+                    .await
+                    .map_err(|e| VfsError::Internal(e.to_string()))?
+                    .map(|mount| mount.model.storage_used)
+                    .unwrap_or(0)
+            };
+            let projected = used
                 .saturating_add(pending_delta)
                 .saturating_add(additional_size);
-            if projected > settings.storage_quota {
+            if projected > self.quota_bytes {
                 return Err(VfsError::QuotaExceeded);
             }
         }
         Ok(())
     }
     pub(super) async fn get_quota_impl(&self) -> VfsResult<(u64, Option<u64>)> {
-        let settings = UserSettingsService::get_user_settings(&self.db, &self.user_id)
-            .await
-            .map_err(|e| VfsError::Internal(e.to_string()))?;
-        if let Some(s) = settings {
-            let quota = if s.storage_quota > 0 {
-                Some(s.storage_quota as u64)
-            } else {
-                None
-            };
-            let used = s
-                .storage_used
-                .saturating_add(self.pool.pending_quota_delta(&self.user_id));
-            Ok((used.max(0) as u64, quota))
+        let quota = if self.quota_bytes > 0 {
+            Some(self.quota_bytes as u64)
         } else {
-            Ok((0, None))
+            None
+        };
+        let used = if self.mount_id.is_empty() {
+            0
+        } else {
+            crate::business::services::RemoteMountService::get_user_mount(&self.db, &self.user_id, &self.mount_id)
+                .await
+                .map_err(|e| VfsError::Internal(e.to_string()))?
+                .map(|mount| mount.model.storage_used)
+                .unwrap_or(0)
         }
+        .saturating_add(self.pool.pending_quota_delta(&self.user_id));
+        Ok((used.max(0) as u64, quota))
     }
     pub(super) async fn get_user_settings_snapshot(
         &self,
@@ -483,7 +505,12 @@ impl ScopedVfsStorageEngine {
         &self,
         key_slot_id: &str,
     ) -> VfsResult<String> {
-        let logical_blob_path = crate::vfs::protected::next_blob_logical_path(key_slot_id);
+        let blob_path = crate::vfs::protected::next_blob_logical_path(key_slot_id);
+        let logical_blob_path = if self.mount_dir.as_ref() == "/" || self.mount_dir.is_empty() {
+            blob_path
+        } else {
+            format!("{}{}", self.mount_dir, blob_path)
+        };
         let physical_blob_path = self.get_physical_path(&logical_blob_path).await?;
         if let Some(parent) = std::path::Path::new(&physical_blob_path).parent()
             && let Some(parent_str) = parent.to_str()
@@ -517,6 +544,7 @@ impl ScopedVfsStorageEngine {
                 logical_path,
                 info,
                 Some(self.pool.config.get_name()),
+                if self.mount_id.is_empty() { None } else { Some(self.mount_id.as_ref()) },
                 Some(backend_type.as_str()),
                 backend_key,
                 physical_size,
@@ -575,6 +603,10 @@ impl ScopedVfsStorageEngine {
     }
     pub(super) fn translate_file_info(&self, info: VfsFileInfo, is_temp: bool) -> VfsFileInfo {
         let mut info = info;
+        if info.name.is_empty() {
+            let base = info.path.trim_end_matches('/');
+            info.name = base.rsplit('/').next().unwrap_or_default().to_string().into();
+        }
         if is_temp {
             let mut new_path = String::with_capacity(LOGICAL_TEMP_PREFIX.len() + info.path.len());
             new_path.push_str(LOGICAL_TEMP_PREFIX);
@@ -587,17 +619,39 @@ impl ScopedVfsStorageEngine {
             } else {
                 Cow::Borrowed(raw_path)
             };
-            if let Some(logical) = normalized_path.strip_prefix(self.user_path_prefix.as_ref()) {
-                info.path =
-                    format!("/{}", logical.trim_start_matches('/').trim_end_matches('/')).into();
-            } else if normalized_path == self.user_id.as_ref()
+            if !self.user_path_prefix.is_empty()
+                && let Some(logical) = normalized_path.strip_prefix(self.user_path_prefix.as_ref())
+            {
+                let inner = logical.trim_start_matches('/').trim_end_matches('/');
+                info.path = if self.mount_dir.as_ref() == "/" || self.mount_dir.is_empty() {
+                    format!("/{}", inner).into()
+                } else if inner.is_empty() {
+                    self.mount_dir.to_string().into()
+                } else {
+                    format!("{}/{}", self.mount_dir, inner).into()
+                };
+            } else if normalized_path == self.physical_prefix.as_ref()
                 || normalized_path == self.user_path_prefix.as_ref()
                 || normalized_path == "."
                 || normalized_path == "./"
+                || normalized_path.is_empty()
             {
-                info.path = "/".into();
+                info.path = if self.mount_dir.is_empty() {
+                    "/".into()
+                } else {
+                    self.mount_dir.to_string().into()
+                };
+            } else if self.physical_prefix.is_empty() {
+                let inner = normalized_path.trim_start_matches('/').trim_end_matches('/');
+                info.path = if self.mount_dir.as_ref() == "/" || self.mount_dir.is_empty() {
+                    format!("/{}", inner).into()
+                } else if inner.is_empty() {
+                    self.mount_dir.to_string().into()
+                } else {
+                    format!("{}/{}", self.mount_dir, inner).into()
+                };
             } else {
-                let search_pattern = format!("/{}/", self.user_id);
+                let search_pattern = format!("/{}/", self.physical_prefix);
                 if let Some(pos) = normalized_path.find(&search_pattern) {
                     let start = pos + search_pattern.len();
                     if let Some(logical) = normalized_path.get(start..) {
@@ -630,8 +684,13 @@ impl ScopedVfsStorageEngine {
         if self.recycle_bin_initialized.load(Ordering::Relaxed) {
             return Ok(());
         }
+        let recycle_dir = if self.mount_dir.as_ref() == "/" || self.mount_dir.is_empty() {
+            "/.recycle_bin".to_string()
+        } else {
+            format!("{}/.recycle_bin", self.mount_dir)
+        };
         self.pool
-            .create_dir_all(&self.get_physical_path("/.recycle_bin").await?)
+            .create_dir_all(&self.get_physical_path(&recycle_dir).await?)
             .await?;
         self.recycle_bin_initialized.store(true, Ordering::Relaxed);
         Ok(())
@@ -679,19 +738,24 @@ impl ScopedVfsStorageEngine {
         let mut total_written = 0u64;
         let skip_quota = self.is_thumbnail_cache_path(normalized);
         let initial_file_size = self.get_file_size(normalized).await;
-        let quota_projection = if skip_quota {
+        let quota_projection = if skip_quota || self.quota_bytes <= 0 {
             None
         } else {
             let pending_delta = self.pool.pending_quota_delta(&self.user_id);
-            let settings = UserSettingsService::get_user_settings(&self.db, &self.user_id)
+            let used = if self.mount_id.is_empty() {
+                0
+            } else {
+                crate::business::services::RemoteMountService::get_user_mount(
+                    &self.db,
+                    &self.user_id,
+                    &self.mount_id,
+                )
                 .await
-                .map_err(|e| VfsError::Internal(e.to_string()))?;
-            settings.and_then(|settings| {
-                (settings.storage_quota > 0).then_some((
-                    settings.storage_used.saturating_add(pending_delta),
-                    settings.storage_quota,
-                ))
-            })
+                .map_err(|e| VfsError::Internal(e.to_string()))?
+                .map(|mount| mount.model.storage_used)
+                .unwrap_or(0)
+            };
+            Some((used.saturating_add(pending_delta), self.quota_bytes))
         };
         while let Some(chunk) = stream.next().await {
             let data = chunk?;

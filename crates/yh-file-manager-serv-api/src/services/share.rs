@@ -182,7 +182,7 @@ fn validate_active_share_file(
     share: &file_share::Model,
     file: &file_index::Model,
 ) -> Result<(), String> {
-    if file.file_trashed_at.is_some() || file.path.starts_with("/.recycle_bin") {
+    if file.file_trashed_at.is_some() || file.path.contains("/.recycle_bin/") || file.path.ends_with("/.recycle_bin") {
         return Err("NOT_FOUND".into());
     }
     if let Some(exp) = share.expire_at
@@ -875,6 +875,7 @@ mod tests {
             name: "indexed.txt".to_string(),
             path: "/Docs/indexed.txt".to_string(),
             is_dir: false,
+            mount_id: None,
             storage_id: None,
             backend_type: None,
             backend_key: None,

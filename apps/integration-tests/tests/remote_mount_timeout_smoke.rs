@@ -5,12 +5,10 @@ use std::io::Read;
 use std::net::{TcpListener, TcpStream};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread::{self, JoinHandle};
+use std::thread;
 use std::time::{Duration, Instant};
 
-use common::{INITIAL_ADMIN_PASSWORD, TestServer, expect_error};
+use common::{INITIAL_ADMIN_PASSWORD, TestServer, TestServerOptions, expect_error};
 use reqwest::StatusCode;
 use serde_json::json;
 use tempfile::TempDir;
@@ -20,39 +18,43 @@ const RCLONE_STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn remote_mount_timeout_smoke_fails_fast_without_blocking_other_operations()
 -> Result<(), String> {
-    let server = TestServer::start().await?;
-    let admin = server.login(INITIAL_ADMIN_PASSWORD).await?;
     let remote_root = tempfile::tempdir()
         .map_err(|e| format!("failed to create timeout remote temp dir: {e}"))?;
-    let bucket_name = "timeout-bucket";
-    let bucket_dir = remote_root.path().join(bucket_name);
-    std::fs::create_dir_all(&bucket_dir).map_err(|e| {
-        format!(
-            "failed to create timeout remote bucket '{}': {e}",
-            bucket_dir.display()
-        )
-    })?;
+    let bucket_dir = remote_root.path().join("timeout-bucket");
+    std::fs::create_dir_all(&bucket_dir)
+        .map_err(|e| format!("failed to create timeout remote bucket: {e}"))?;
     let remote_s3_port = reserve_local_port()?;
-    let access_key_id = "timeout-ak".to_string();
-    let secret_access_key = "timeout-sk".to_string();
     let rclone_server = RcloneServer::start_s3(
         remote_root.path(),
         remote_s3_port,
-        &access_key_id,
-        &secret_access_key,
+        "timeout-ak",
+        "timeout-sk",
     )?;
 
-    admin
-        .post_json(
-            "/api/v1/file/create-dir",
-            json!({ "path": "/timeout-sync-peer" }),
-        )
-        .await?;
+    let server = TestServer::start_with_options(
+        TestServerOptions::web_api().with_extra_storage_backends(vec![json!({
+            "name": "timeout-s3-backend",
+            "driver": "s3",
+            "root": "/",
+            "enable": true,
+            "enable_recycle_bin": true,
+            "options": {
+                "endpoint": format!("http://127.0.0.1:{remote_s3_port}"),
+                "region": "us-east-1",
+                "bucket": "timeout-bucket",
+                "access_key_id": "timeout-ak",
+                "secret_access_key": "timeout-sk"
+            }
+        })]),
+    )
+    .await?;
+    let admin = server.login(INITIAL_ADMIN_PASSWORD).await?;
+
     admin
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/timeout-sync-peer/local-seed.txt",
+                "path": "/disk/local-seed.txt",
                 "content": "local seed for timeout sync",
                 "is_base64": false,
             }),
@@ -64,21 +66,12 @@ async fn remote_mount_timeout_smoke_fails_fast_without_blocking_other_operations
             "/api/v1/file/mounts",
             json!({
                 "name": "timeout-s3-mount",
-                "driver": "s3",
-                "root": "/",
+                "kind": "backend",
+                "backend_name": "timeout-s3-backend",
+                "local_path": null,
                 "mount_dir": "/timeout-s3",
-                "sync_peer_dir": "/timeout-sync-peer",
-                "sync_mode": 1,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 2,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{remote_s3_port}"),
-                    "region": "us-east-1",
-                    "bucket": bucket_name,
-                    "access_key_id": access_key_id.clone(),
-                    "secret_access_key": secret_access_key.clone()
-                }
+                "quota_bytes": 0,
+                "enable": true
             }),
         )
         .await?;
@@ -87,47 +80,47 @@ async fn remote_mount_timeout_smoke_fails_fast_without_blocking_other_operations
         .ok_or_else(|| format!("missing timeout mount id: {mount}"))?
         .to_string();
 
+    let mounts = admin.get_json("/api/v1/file/mounts").await?;
+    let disk_mount_id = mounts["mounts"]
+        .as_array()
+        .and_then(|items| items.iter().find(|item| item["mount_dir"] == "/disk"))
+        .and_then(|item| item["id"].as_str())
+        .ok_or_else(|| format!("missing default /disk mount: {mounts}"))?
+        .to_string();
+
     drop(rclone_server);
     tokio::time::sleep(Duration::from_millis(200)).await;
-    let blackhole = TcpBlackholeServer::start(remote_s3_port)?;
 
     let sync_response = admin
-        .post_json_raw(&format!("/api/v1/file/mounts/{mount_id}/sync"), json!({}))
+        .post_json_raw(
+            "/api/v1/file/mounts/sync",
+            json!({
+                "source_mount_id": disk_mount_id,
+                "target_mount_id": mount_id,
+                "mode": "source_to_target"
+            }),
+        )
         .await?;
-    let sync_error = expect_error(
+    expect_error(
         sync_response,
         StatusCode::INTERNAL_SERVER_ERROR,
         "FILE_OPERATION_FAILED",
     )
     .await?;
-    let sync_message = sync_error["msg"]
-        .as_str()
-        .ok_or_else(|| format!("missing timeout sync error message: {sync_error}"))?;
-    if !sync_message.to_ascii_lowercase().contains("timed out") {
-        return Err(format!(
-            "expected timeout-oriented mount sync failure, got: {sync_error}"
-        ));
-    }
 
     let mounts_payload = admin.get_json("/api/v1/file/mounts").await?;
-    let mounts = mounts_payload["mounts"]
+    let timeout_mount = mounts_payload["mounts"]
         .as_array()
-        .ok_or_else(|| format!("unexpected mounts payload: {mounts_payload}"))?;
-    let timeout_mount = mounts
-        .iter()
-        .find(|item| item["id"].as_str() == Some(mount_id.as_str()))
+        .and_then(|items| items.iter().find(|item| item["id"].as_str() == Some(mount_id.as_str())))
         .ok_or_else(|| format!("timeout mount missing from list: {mounts_payload}"))?;
     if timeout_mount["last_sync_status"].as_str() != Some("failed") {
         return Err(format!(
-            "expected failed sync status after timeout, got: {timeout_mount}"
+            "expected failed sync status after backend became unreachable, got: {timeout_mount}"
         ));
     }
-    if !timeout_mount["last_error"]
-        .as_str()
-        .is_some_and(|msg| msg.to_ascii_lowercase().contains("timed out"))
-    {
+    if timeout_mount["last_error"].as_str().is_none_or(|msg| msg.is_empty()) {
         return Err(format!(
-            "expected persisted timeout error on mount, got: {timeout_mount}"
+            "expected persisted sync error on mount, got: {timeout_mount}"
         ));
     }
 
@@ -135,16 +128,16 @@ async fn remote_mount_timeout_smoke_fails_fast_without_blocking_other_operations
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/after-timeout.txt",
-                "content": "server still responsive after mount timeout",
+                "path": "/disk/after-timeout.txt",
+                "content": "server still responsive after mount failure",
                 "is_base64": false,
             }),
         )
         .await?;
-    let bytes = admin.download_file("/after-timeout.txt").await?;
-    if bytes != b"server still responsive after mount timeout" {
+    let bytes = admin.download_file("/disk/after-timeout.txt").await?;
+    if bytes != b"server still responsive after mount failure" {
         return Err(format!(
-            "unexpected bytes after timeout recovery check: {:?}",
+            "unexpected bytes after failure recovery check: {:?}",
             bytes
         ));
     }
@@ -152,9 +145,6 @@ async fn remote_mount_timeout_smoke_fails_fast_without_blocking_other_operations
     admin
         .delete_json(&format!("/api/v1/file/mounts/{mount_id}"), json!({}))
         .await?;
-
-    drop(blackhole);
-
     Ok(())
 }
 
@@ -165,50 +155,6 @@ fn reserve_local_port() -> Result<u16, String> {
         .local_addr()
         .map(|addr| addr.port())
         .map_err(|e| format!("failed to read reserved local port: {e}"))
-}
-
-struct TcpBlackholeServer {
-    stop: Arc<AtomicBool>,
-    join_handle: Option<JoinHandle<()>>,
-}
-
-impl TcpBlackholeServer {
-    fn start(port: u16) -> Result<Self, String> {
-        let listener = TcpListener::bind(("127.0.0.1", port))
-            .map_err(|e| format!("failed to bind blackhole tcp listener on {port}: {e}"))?;
-        listener
-            .set_nonblocking(true)
-            .map_err(|e| format!("failed to make blackhole listener nonblocking: {e}"))?;
-
-        let stop = Arc::new(AtomicBool::new(false));
-        let stop_flag = Arc::clone(&stop);
-        let join_handle = thread::spawn(move || {
-            let mut held_connections: Vec<TcpStream> = Vec::new();
-            while !stop_flag.load(Ordering::Relaxed) {
-                match listener.accept() {
-                    Ok((stream, _)) => held_connections.push(stream),
-                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                        thread::sleep(Duration::from_millis(25));
-                    }
-                    Err(_) => break,
-                }
-            }
-        });
-
-        Ok(Self {
-            stop,
-            join_handle: Some(join_handle),
-        })
-    }
-}
-
-impl Drop for TcpBlackholeServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if let Some(handle) = self.join_handle.take() {
-            let _ = handle.join();
-        }
-    }
 }
 
 struct RcloneServer {

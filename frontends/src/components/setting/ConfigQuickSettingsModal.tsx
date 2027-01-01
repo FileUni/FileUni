@@ -1231,44 +1231,36 @@ const buildPerformanceTuningPlan = (
 };
 
 const ensureVfsLocalStorageDefaults = (vfsHub: ConfigObject): void => {
-  const defaultConnectorName = "local-fs";
-  const defaultPoolName = "default-pool";
+  const defaultBackendName = "local-fs";
   const defaultRoot = "{RUNTIMEDIR}/vfs";
-
-  const connectors = vfsHub["connectors"];
-  if (!Array.isArray(connectors) || connectors.length === 0) {
-    vfsHub["connectors"] = [
+  delete vfsHub["connectors"];
+  delete vfsHub["pools"];
+  delete vfsHub["default_pool"];
+  delete vfsHub["policies"];
+  const backends = vfsHub["storage_backends"];
+  if (!Array.isArray(backends) || backends.length === 0) {
+    vfsHub["storage_backends"] = [
       {
-        name: defaultConnectorName,
+        name: defaultBackendName,
         driver: "fs",
         root: defaultRoot,
         enable: true,
+        enable_recycle_bin: true,
         options: {},
       },
     ];
   }
-
-  const pools = vfsHub["pools"];
-  if (!Array.isArray(pools) || pools.length === 0) {
-    vfsHub["pools"] = [
-      {
-        name: defaultPoolName,
-        primary_connector: defaultConnectorName,
-        backup_connector: defaultConnectorName,
-        enable_write_cache: false,
-        enable: true,
-        options: {},
-      },
+  if (!Array.isArray(vfsHub["local_mount_whitelist"]) || vfsHub["local_mount_whitelist"].length === 0) {
+    vfsHub["local_mount_whitelist"] = ["{RUNTIMEDIR}"];
+  }
+  if (!Array.isArray(vfsHub["user_local_mount_bases"]) || vfsHub["user_local_mount_bases"].length === 0) {
+    vfsHub["user_local_mount_bases"] = ["{RUNTIMEDIR}/user-mounts"];
+  }
+  if (!Array.isArray(vfsHub["group_storage_backends"]) || vfsHub["group_storage_backends"].length === 0) {
+    vfsHub["group_storage_backends"] = [
+      { role_id: "100", backend_names: [defaultBackendName], max_mounts: 8, default_quota_bytes: 0 },
+      { role_id: "0", backend_names: [defaultBackendName], max_mounts: 8, default_quota_bytes: 0 },
     ];
-  }
-
-  if (!Array.isArray(vfsHub["policies"])) {
-    vfsHub["policies"] = [];
-  }
-
-  const defaultPool = vfsHub["default_pool"];
-  if (typeof defaultPool !== "string" || defaultPool.trim().length === 0) {
-    vfsHub["default_pool"] = defaultPoolName;
   }
 };
 

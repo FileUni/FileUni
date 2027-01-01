@@ -5,8 +5,6 @@ let userSettingsPromise: Promise<UserFileSettings | null> | null = null;
 
 export interface UserFileSettings {
   user_id?: string;
-  pool_name?: string;
-  base_dir?: string;
   storage_type?: string;
   storage_quota?: number;
   storage_used?: number;
@@ -26,7 +24,6 @@ export interface UserFileSettings {
 }
 
 export type UserFileSettingsUpdate = Partial<Pick<UserFileSettings,
-  | "pool_name"
   | "storage_quota"
   | "thumbnail_disable_text"
   | "thumbnail_disable_markdown"

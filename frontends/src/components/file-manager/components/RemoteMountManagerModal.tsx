@@ -1,27 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GlassModalShell } from '@fileuni/ts-shared/modal-shell';
-import {
-  AlertCircle,
-  Cloud,
-  Database,
-  FolderSync,
-  Server,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Cloud, FolderSync, HardDrive, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { client, extractData, handleApiError } from '@/lib/api';
 import type { components } from '@/lib/api';
 import { useToastStore } from '@/stores/toast';
 import { useThemeStore } from '@/stores/theme';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { PasswordInput } from '@/components/common/PasswordInput';
 import { cn } from '@/lib/utils';
 
-type Driver = 'fs' | 's3' | 'webdav' | 'android_saf' | 'ios_scoped_fs' | 'memory';
-type RemoteDriver = 's3' | 'webdav';
 type MountDto = components['schemas']['RemoteMountDto'];
 type MountListDto = components['schemas']['RemoteMountListDto'];
 type MountPolicyDto = components['schemas']['RemoteMountPolicyDto'];
@@ -29,246 +17,44 @@ type AdminMountListDto = components['schemas']['AdminRemoteMountListDto'];
 
 interface Draft {
   name: string;
-  driver: RemoteDriver;
-  root: string;
+  kind: 'backend' | 'local';
+  backend_name: string;
+  local_path: string;
   mount_dir: string;
-  sync_enabled: boolean;
-  sync_peer_dir: string;
-  sync_mode: number;
-  sync_interval_minutes: string;
-  sync_timeout_secs: string;
+  quota_bytes: string;
   enable: boolean;
-  options: Record<string, string>;
 }
 
-const DRIVER_FIELDS: Record<RemoteDriver, { key: string; secret?: boolean; wide?: boolean }[]> = {
-  s3: [
-    { key: 'endpoint', wide: true },
-    { key: 'region' },
-    { key: 'bucket' },
-    { key: 'access_key_id' },
-    { key: 'secret_access_key', secret: true },
-  ],
-  webdav: [
-    { key: 'endpoint', wide: true },
-    { key: 'username' },
-    { key: 'password', secret: true },
-  ],
-};
-
-const trimTrailingSlashes = (value: string): string => {
-  let next = value;
-  while (next.length > 1 && next.endsWith('/')) {
-    next = next.slice(0, -1);
-  }
-  return next;
-};
-
-const normalizePathInput = (value: string): string => {
-  const trimmed = value.trim().replaceAll('\\', '/');
-  if (!trimmed) return '';
-  const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return normalized === '/' ? '/' : trimTrailingSlashes(normalized);
-};
-
-const defaultSubdirMountPath = (path: string): string => {
-  const normalized = normalizePathInput(path) || '/';
-  return normalized === '/' ? '/remote-storage' : `${normalized}/remote-storage`;
-};
-
-const translateDriverLabel = (_t: TFunction, driver: Driver): string => {
-  switch (driver) {
-    case 's3': return 'S3';
-    case 'webdav': return 'WebDAV';
-    default: return driver;
-  }
-};
-
-const translateFieldLabel = (t: TFunction, driver: Driver, key: string): string => {
-  switch (driver) {
-    case 's3':
-      switch (key) {
-        case 'endpoint': return t('filemanager.mounts.fields.endpoint');
-        case 'region': return t('filemanager.mounts.fields.region');
-        case 'bucket': return t('filemanager.mounts.fields.bucket');
-        case 'access_key_id': return t('filemanager.mounts.fields.accessKeyId');
-        case 'secret_access_key': return t('filemanager.mounts.fields.secretAccessKey');
-      }
-      break;
-    case 'webdav':
-      switch (key) {
-        case 'endpoint': return t('filemanager.mounts.fields.endpoint');
-        case 'username': return t('filemanager.mounts.fields.username');
-        case 'password': return t('filemanager.mounts.fields.password');
-      }
-      break;
-  }
-  return key;
-};
-
-const driverIcon = (driver: Driver, className?: string) => {
-  switch (driver) {
-    case 's3': return <Database className={className} />;
-    case 'webdav': return <Server className={className} />;
-    default: return <Cloud className={className} />;
-  }
-};
-
-const createDraft = (path: string): Draft => ({
+const createDraft = (policy: MountPolicyDto | null): Draft => ({
   name: '',
-  driver: 'webdav',
-  root: '/',
-  mount_dir: defaultSubdirMountPath(path),
-  sync_enabled: false,
-  sync_peer_dir: '',
-  sync_mode: 5,
-  sync_interval_minutes: '1440',
-  sync_timeout_secs: '3600',
+  kind: 'backend',
+  backend_name: policy?.available_backends[0]?.name ?? '',
+  local_path: '',
+  mount_dir: '/disk2',
+  quota_bytes: String(policy?.default_quota_bytes ?? 0),
   enable: true,
-  options: {},
 });
 
 const mountToDraft = (mount: MountDto): Draft => ({
   name: mount.name,
-  driver: mount.driver as RemoteDriver,
-  root: mount.root,
+  kind: mount.kind === 'local' ? 'local' : 'backend',
+  backend_name: mount.backend_name ?? '',
+  local_path: mount.local_path ?? '',
   mount_dir: mount.mount_dir,
-  sync_enabled: Boolean(mount.sync_peer_dir),
-  sync_peer_dir: mount.sync_peer_dir || '',
-  sync_mode: mount.sync_mode,
-  sync_interval_minutes: mount.sync_interval_minutes.toString(),
-  sync_timeout_secs: mount.sync_timeout_secs.toString(),
+  quota_bytes: String(mount.quota_bytes),
   enable: mount.enable,
-  options: mount.options,
 });
 
-const parseInteger = (value: string): number | null => {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
-const DRIVER_ORDER: RemoteDriver[] = ['s3', 'webdav'];
-
-
-const HighContrastSwitch = ({
-  checked,
-  onChange,
-  disabled = false,
-  isDark,
-}: {
-  checked: boolean;
-  onChange: (val: boolean) => void;
-  disabled?: boolean;
-  isDark: boolean;
-}) => {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-all duration-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-        'disabled:cursor-not-allowed',
-        checked
-          ? 'bg-primary shadow-md'
-          : isDark
-            ? 'bg-white/30'
-            : 'bg-gray-400'
-      )}
-    >
-      <span
-        className={cn(
-          'pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200',
-          checked ? 'translate-x-4' : 'translate-x-0.5'
-        )}
-      />
-    </button>
-  );
-};
-
-
-const DriverTabButton = ({
-  driver,
-  isActive,
-  onClick,
-  t,
-  isDark,
-}: {
-  driver: RemoteDriver;
-  isActive: boolean;
-  onClick: () => void;
-  t: TFunction;
-  isDark: boolean;
-}) => {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'group relative inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2',
-        'text-sm font-black tracking-wide transition-all duration-200 sm:flex-none border',
-        isActive
-          ? 'bg-primary border-primary text-white shadow-md'
-          : isDark
-            ? 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:text-white hover:border-white/20'
-            : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-400'
-      )}
-    >
-      {driverIcon(driver, cn(
-        'h-4 w-4 transition-colors',
-        isActive ? 'text-white' : isDark ? 'text-white/50 group-hover:text-white/70' : 'text-gray-400 group-hover:text-gray-600'
-      ))}
-      <span>{translateDriverLabel(t, driver)}</span>
-    </button>
-  );
-};
-
-
-const LocationSegmentedControl = ({
-  value,
-  onChange,
-  options,
-  disabled = false,
-  isDark,
-}: {
-  value: string;
-  onChange: (val: string) => void;
-  options: { value: string; label: string }[];
-  disabled?: boolean;
-  isDark: boolean;
-}) => {
-  return (
-    <div className={cn(
-      'inline-flex rounded-xl p-1 border',
-      isDark ? 'bg-white/5 border-white/10' : 'bg-gray-100 border-gray-200'
-    )}>
-      {options.map((opt) => {
-        const isActive = value === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => !disabled && onChange(opt.value)}
-            disabled={disabled}
-            className={cn(
-              'relative px-4 py-2 text-sm font-black tracking-wide rounded-lg transition-all duration-200',
-              isActive
-                ? 'bg-primary text-white shadow-md'
-                : isDark
-                  ? 'text-white/60 hover:text-white hover:bg-white/5'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-white',
-              disabled && 'opacity-40 cursor-not-allowed'
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+const formatBytes = (value: number): string => {
+  if (!Number.isFinite(value) || value <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let size = value;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  return `${size.toFixed(size >= 100 ? 0 : 1)} ${units[unit]}`;
 };
 
 export const RemoteMountManagerModal: React.FC<{
@@ -278,18 +64,20 @@ export const RemoteMountManagerModal: React.FC<{
   onChanged?: () => void;
   targetUserId?: string;
   title?: string;
-}> = ({ isOpen, onClose, currentPath, onChanged, targetUserId, title }) => {
+}> = ({ isOpen, onClose, onChanged, targetUserId, title }) => {
   const { t } = useTranslation();
   const { addToast } = useToastStore();
   const { theme } = useThemeStore();
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [mounts, setMounts] = useState<MountDto[]>([]);
   const [policy, setPolicy] = useState<MountPolicyDto | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => createDraft(currentPath));
+  const [draft, setDraft] = useState<Draft>(() => createDraft(null));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [syncSourceId, setSyncSourceId] = useState('');
+  const [syncTargetId, setSyncTargetId] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -304,7 +92,7 @@ export const RemoteMountManagerModal: React.FC<{
         const result = await extractData<AdminMountListDto>(client.GET('/api/v1/file/admin/mounts', {}));
         const userItems = result.items.filter((item) => item.user.user_id === targetUserId);
         setMounts(userItems.map((item) => item.mount));
-        setPolicy(userItems[0]?.policy ?? null);
+        setPolicy(result.users.find((item) => item.user.user_id === targetUserId)?.policy ?? userItems[0]?.policy ?? null);
       } else {
         const result = await extractData<MountListDto>(client.GET('/api/v1/file/mounts', {}));
         setMounts(result.mounts);
@@ -325,89 +113,54 @@ export const RemoteMountManagerModal: React.FC<{
   useEffect(() => {
     if (!isOpen || loading) return;
     const firstMount = mounts[0] ?? null;
-    if (firstMount) {
+    if (firstMount && editingId === null) {
       setEditingId(firstMount.id);
       setDraft(mountToDraft(firstMount));
-    } else {
-      setEditingId(null);
-      setDraft(createDraft(currentPath));
     }
-  }, [currentPath, isOpen, loading, mounts]);
+    const secondMount = mounts[1] ?? null;
+    if (firstMount && secondMount) {
+      setSyncSourceId((prev) => (mounts.some((mount) => mount.id === prev) ? prev : firstMount.id));
+      setSyncTargetId((prev) => (mounts.some((mount) => mount.id === prev && mount.id !== firstMount.id) ? prev : secondMount.id));
+    }
+  }, [editingId, isOpen, loading, mounts]);
 
-  useEffect(() => {
-    if (isOpen) return;
-    setEditingId(null);
-    setDraft(createDraft(currentPath));
-  }, [currentPath, isOpen]);
-
-  const syncModes = useMemo(
-    () => [
-      { id: 1, label: t('filemanager.mounts.syncModes.1'), description: t('filemanager.mounts.syncModeDescriptions.1') },
-      { id: 2, label: t('filemanager.mounts.syncModes.2'), description: t('filemanager.mounts.syncModeDescriptions.2') },
-      { id: 3, label: t('filemanager.mounts.syncModes.3'), description: t('filemanager.mounts.syncModeDescriptions.3') },
-      { id: 4, label: t('filemanager.mounts.syncModes.4'), description: t('filemanager.mounts.syncModeDescriptions.4') },
-      { id: 5, label: t('filemanager.mounts.syncModes.5'), description: t('filemanager.mounts.syncModeDescriptions.5') },
-    ],
-    [t],
+  const editingMount = useMemo(
+    () => mounts.find((mount) => mount.id === editingId) ?? null,
+    [editingId, mounts],
   );
+  const syncSource = mounts.find((mount) => mount.id === syncSourceId) ?? null;
+  const syncTarget = mounts.find((mount) => mount.id === syncTargetId) ?? null;
 
-  const mountTargetMode = draft.mount_dir === '/' ? 'home' : 'subdir';
-  const effectiveSyncEnabled = mountTargetMode === 'subdir' && draft.sync_enabled;
-  const selectedSyncMode = syncModes.find((item) => item.id === draft.sync_mode) ?? {
-    id: 5,
-    label: t('filemanager.mounts.syncModes.5'),
-    description: t('filemanager.mounts.syncModeDescriptions.5'),
-  };
-  const editingMount = mounts.find((mount) => mount.id === editingId) ?? mounts[0] ?? null;
-
-  const changeMountTargetMode = (mode: 'home' | 'subdir') => {
-    setDraft((prev) => ({
-      ...prev,
-      mount_dir: mode === 'home' ? '/' : prev.mount_dir === '/' ? defaultSubdirMountPath(currentPath) : prev.mount_dir,
-      sync_enabled: mode === 'home' ? false : prev.sync_enabled,
-      sync_peer_dir: mode === 'home' ? '' : prev.sync_peer_dir,
-    }));
+  const startNew = () => {
+    setEditingId(null);
+    setDraft(createDraft(policy));
   };
 
   const handleSave = async () => {
-    const normalizedMountDir = mountTargetMode === 'home' ? '/' : normalizePathInput(draft.mount_dir);
-    const normalizedRoot = normalizePathInput(draft.root) || '/';
-    const normalizedPeerDir = effectiveSyncEnabled ? normalizePathInput(draft.sync_peer_dir) : '';
-    const syncInterval = parseInteger(draft.sync_interval_minutes);
-    const syncTimeout = parseInteger(draft.sync_timeout_secs);
-
-    if (!normalizedMountDir) {
-      addToast(t('filemanager.mounts.messages.mountPathRequired'), 'error');
-      return;
-    }
-    if (effectiveSyncEnabled && !normalizedPeerDir) {
-      addToast(t('filemanager.mounts.messages.syncPeerRequired'), 'error');
-      return;
-    }
-    if (syncInterval === null || syncTimeout === null) {
+    const quota = Number.parseInt(draft.quota_bytes, 10);
+    if (!draft.name.trim() || !draft.mount_dir.trim() || !Number.isFinite(quota) || quota < 0) {
       addToast(t('filemanager.mounts.messages.invalidNumber'), 'error');
       return;
     }
-
+    if (draft.kind === 'backend' && !draft.backend_name) {
+      addToast(t('filemanager.mounts.messages.backendRequired'), 'error');
+      return;
+    }
+    if (draft.kind === 'local' && !draft.local_path.trim()) {
+      addToast(t('filemanager.mounts.messages.localPathRequired'), 'error');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
-        name: draft.name.trim() || translateDriverLabel(t, draft.driver),
-        driver: draft.driver,
-        root: normalizedRoot,
-        mount_dir: normalizedMountDir,
-        sync_peer_dir: effectiveSyncEnabled ? normalizedPeerDir : null,
-        sync_mode: draft.sync_mode,
-        sync_interval_minutes: syncInterval,
-        sync_timeout_secs: syncTimeout,
+        name: draft.name.trim(),
+        kind: draft.kind,
+        backend_name: draft.kind === 'backend' ? draft.backend_name : targetUserId && draft.backend_name ? draft.backend_name : null,
+        local_path: draft.kind === 'local' ? draft.local_path.trim() : null,
+        mount_dir: draft.mount_dir.trim(),
+        quota_bytes: quota,
         enable: draft.enable,
-        options: Object.fromEntries(
-          Object.entries(draft.options)
-            .filter(([key]) => key.trim().length > 0)
-            .map(([key, value]) => [key.trim(), value]),
-        ),
       };
-
       const request = targetUserId
         ? editingId
           ? client.PUT('/api/v1/file/admin/mounts/{user_id}/{mount_id}', { params: { path: { user_id: targetUserId, mount_id: editingId } }, body: payload })
@@ -415,7 +168,6 @@ export const RemoteMountManagerModal: React.FC<{
         : editingId
           ? client.PUT('/api/v1/file/mounts/{mount_id}', { params: { path: { mount_id: editingId } }, body: payload })
           : client.POST('/api/v1/file/mounts', { body: payload });
-
       await extractData(request);
       addToast(t('filemanager.mounts.messages.saved'), 'success');
       await refreshMounts();
@@ -444,12 +196,14 @@ export const RemoteMountManagerModal: React.FC<{
     }
   };
 
-  const handleSyncNow = async (mountId: string) => {
-    setSyncingId(mountId);
+  const handleSync = async (mode: 'source_to_target' | 'target_to_source' | 'merge_latest') => {
+    if (!syncSource || !syncTarget || syncSource.id === syncTarget.id) return;
+    setSyncing(true);
     try {
+      const body = { source_mount_id: syncSource.id, target_mount_id: syncTarget.id, mode };
       const request = targetUserId
-        ? client.POST('/api/v1/file/admin/mounts/{user_id}/{mount_id}/sync', { params: { path: { user_id: targetUserId, mount_id: mountId } } })
-        : client.POST('/api/v1/file/mounts/{mount_id}/sync', { params: { path: { mount_id: mountId } } });
+        ? client.POST('/api/v1/file/admin/mounts/{user_id}/sync', { params: { path: { user_id: targetUserId } }, body })
+        : client.POST('/api/v1/file/mounts/sync', { body });
       await extractData(request);
       addToast(t('filemanager.mounts.messages.synced'), 'success');
       await refreshMounts();
@@ -457,27 +211,33 @@ export const RemoteMountManagerModal: React.FC<{
     } catch (error) {
       addToast(handleApiError(error, t), 'error');
     } finally {
-      setSyncingId(null);
+      setSyncing(false);
     }
   };
 
-  if (!isOpen) {
-    return null;
-  }
+  if (!isOpen) return null;
+
+  const sectionClass = cn(
+    'rounded-2xl border p-4 sm:p-5',
+    isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-gray-200 shadow-sm',
+  );
+  const labelClass = cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700');
+  const selectClass = cn(
+    'h-10 w-full rounded-lg border px-3 text-sm font-mono',
+    isDark ? 'border-white/15 bg-black/30 text-white' : 'border-gray-300 bg-white text-gray-900',
+  );
 
   return (
     <GlassModalShell
       title={title || t('filemanager.mounts.title')}
-      subtitle={editingMount?.name || t('filemanager.mounts.button') || 'Mounts'}
+      subtitle={editingMount?.name || t('filemanager.mounts.button')}
       icon={<Cloud size={24} />}
       onClose={onClose}
       compact="all"
       maxWidthClassName="max-w-5xl"
       panelClassName={cn(
         'h-[calc(100dvh-1rem)] overflow-hidden sm:h-auto',
-        isDark
-          ? 'bg-zinc-900 border-white/10 text-white'
-          : 'bg-white border-gray-200 text-gray-900'
+        isDark ? 'bg-zinc-900 border-white/10 text-white' : 'bg-white border-gray-200 text-gray-900',
       )}
       bodyClassName="overflow-hidden p-0"
       closeButton={(
@@ -486,294 +246,224 @@ export const RemoteMountManagerModal: React.FC<{
         </Button>
       )}
     >
-      <div className={cn(
-        'flex h-full min-h-0 flex-col sm:min-h-[560px]',
-        isDark ? 'bg-zinc-900' : 'bg-gray-50'
-      )}>
+      <div className={cn('flex h-full min-h-0 flex-col sm:min-h-[560px]', isDark ? 'bg-zinc-900' : 'bg-gray-50')}>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar px-3 py-3 sm:px-6 sm:py-5">
           {loading ? (
-            <div className={cn(
-              'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-2xl',
-              isDark ? 'bg-white/[0.03] text-white/50' : 'bg-white border border-gray-200 text-gray-400'
-            )}>
+            <div className={cn('flex min-h-[280px] items-center justify-center rounded-2xl', isDark ? 'bg-white/[0.03] text-white/50' : 'bg-white border border-gray-200 text-gray-400')}>
               <p className="text-sm">{t('common.loading')}</p>
             </div>
           ) : (
-            <div className="min-h-0 space-y-4">
-                {}
-                <section className={cn(
-                  'rounded-2xl border p-4 sm:p-5',
-                  isDark
-                    ? 'bg-zinc-900 border-white/10'
-                    : 'bg-white border-gray-200 shadow-sm'
-                )}>
-                  <div className="mb-4 flex flex-wrap items-center gap-2">
-                    {DRIVER_ORDER.map((driver) => (
-                      <DriverTabButton
-                        key={driver}
-                        driver={driver}
-                        isActive={draft.driver === driver}
-                        onClick={() => setDraft((prev) => ({ ...prev, driver, options: {} }))}
-                        t={t}
-                        isDark={isDark}
-                      />
-                    ))}
-                  </div>
+            <div className="space-y-4">
+              <div className={cn('rounded-xl border p-4 text-sm leading-6', isDark ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-100' : 'border-cyan-200 bg-cyan-50 text-cyan-900')}>
+                <p>{t('filemanager.mounts.virtualRootNotice')}</p>
+                <p className="mt-1">{t('filemanager.mounts.clientFolderNotice')}</p>
+                {policy && (
+                  <p className="mt-1">
+                    {t('filemanager.mounts.policySummary', { current: policy.current_mounts, max: policy.max_mounts })}
+                  </p>
+                )}
+              </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2 md:col-span-2">
-                      <label htmlFor="mount-name" className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                        {t('common.name')}
-                      </label>
-                      <Input
-                        id="mount-name"
-                        value={draft.name}
-                        onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))}
-                      />
-                    </div>
-
-                    {DRIVER_FIELDS[draft.driver].map((field, idx) => (
-                      <div key={field.key} className={cn('space-y-2', field.wide && 'md:col-span-2')}>
-                        <label htmlFor={`field-${draft.driver}-${field.key}-${idx}`} className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                          {translateFieldLabel(t, draft.driver, field.key)}
-                        </label>
-                        {field.secret ? (
-                          <PasswordInput
-                            id={`field-${draft.driver}-${field.key}-${idx}`}
-                            value={draft.options[field.key] ?? ''}
-                            onChange={(event) => setDraft((prev) => ({ ...prev, options: { ...prev.options, [field.key]: event.target.value } }))}
-                          />
-                        ) : (
-                          <Input
-                            id={`field-${draft.driver}-${field.key}-${idx}`}
-                            value={draft.options[field.key] ?? ''}
-                            onChange={(event) => setDraft((prev) => ({ ...prev, options: { ...prev.options, [field.key]: event.target.value } }))}
-                            className={cn(field.key === 'endpoint' ? 'font-mono' : undefined)}
-                          />
+              <section className={sectionClass}>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-black">{t('filemanager.mounts.myMounts')}</h3>
+                  <Button variant="outline" size="sm" onClick={startNew}>
+                    <Plus size={16} className="mr-1" />
+                    {t('filemanager.mounts.add')}
+                  </Button>
+                </div>
+                {mounts.length === 0 ? (
+                  <p className={cn('text-sm', isDark ? 'text-white/50' : 'text-gray-500')}>{t('filemanager.mounts.noMounts')}</p>
+                ) : (
+                  <div className="grid gap-2 md:grid-cols-2">
+                    {mounts.map((mount) => (
+                      <button
+                        key={mount.id}
+                        type="button"
+                        onClick={() => {
+                          setEditingId(mount.id);
+                          setDraft(mountToDraft(mount));
+                        }}
+                        className={cn(
+                          'rounded-xl border p-3 text-left',
+                          editingId === mount.id
+                            ? 'border-primary bg-primary/10'
+                            : isDark ? 'border-white/10 bg-white/[0.03]' : 'border-gray-200 bg-gray-50',
                         )}
-                      </div>
+                      >
+                        <div className="flex items-center gap-2 font-black">
+                          <HardDrive size={16} />
+                          <span className="truncate">{mount.name}</span>
+                          <span className="font-mono text-sm opacity-70">{mount.mount_dir}</span>
+                        </div>
+                        <div className={cn('mt-1 text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>
+                          {mount.kind === 'local'
+                            ? `${t('filemanager.mounts.localKind')}: ${mount.local_path ?? ''}`
+                            : `${t('filemanager.mounts.backendKind')}: ${mount.backend_name ?? ''}`}
+                          {' · '}
+                          {formatBytes(mount.storage_used)}
+                          {mount.quota_bytes > 0 ? ` / ${formatBytes(mount.quota_bytes)}` : ''}
+                          {mount.enable ? '' : ` · ${t('filemanager.mounts.disabled')}`}
+                        </div>
+                        {mount.last_error && <div className="mt-1 text-xs text-rose-500">{mount.last_error}</div>}
+                      </button>
                     ))}
-
-                    <div className="space-y-2 md:col-span-2">
-                      <label htmlFor="mount-root" className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                        {t('filemanager.mounts.root')}
-                      </label>
-                      <Input
-                        id="mount-root"
-                        value={draft.root}
-                        onChange={(event) => setDraft((prev) => ({ ...prev, root: event.target.value }))}
-                        className="font-mono"
-                        placeholder="/"
-                      />
-                    </div>
                   </div>
-                </section>
+                )}
+              </section>
 
-                {}
-                <section className={cn(
-                  'rounded-2xl border p-4 sm:p-5',
-                  isDark
-                    ? 'bg-zinc-900 border-white/10'
-                    : 'bg-white border-gray-200 shadow-sm'
-                )}>
-                  <div className="mb-4 flex items-center justify-between gap-4 flex-wrap">
-                    <h3 className="text-sm font-black tracking-tight">{t('filemanager.mounts.ui.locationTitle')}</h3>
-                    <LocationSegmentedControl
-                      value={mountTargetMode}
-                      onChange={(val) => changeMountTargetMode(val as 'home' | 'subdir')}
-                      options={[
-                        { value: 'home', label: t('filemanager.mounts.ui.mainFolder') },
-                        { value: 'subdir', label: t('filemanager.mounts.ui.separateFolder') },
-                      ]}
-                      isDark={isDark}
-                    />
+              <section className={sectionClass}>
+                <h3 className="mb-4 text-sm font-black">
+                  {editingId ? t('filemanager.mounts.editMount') : t('filemanager.mounts.add')}
+                </h3>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <label htmlFor="mount-name" className={labelClass}>{t('common.name')}</label>
+                    <Input id="mount-name" value={draft.name} onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))} />
                   </div>
-
-                  {mountTargetMode === 'subdir' && (
-                    <div className="mt-4 space-y-2">
-                      <label htmlFor="mount-dir" className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                        {t('filemanager.mounts.mountDir')}
-                      </label>
-                      <Input
-                        id="mount-dir"
-                        value={draft.mount_dir}
-                        onChange={(event) => setDraft((prev) => ({ ...prev, mount_dir: event.target.value }))}
-                        placeholder={defaultSubdirMountPath(currentPath)}
-                        className="font-mono"
-                      />
-                    </div>
-                  )}
-                </section>
-
-                {}
-                <section className={cn(
-                  'rounded-2xl border p-4 sm:p-5',
-                  isDark
-                    ? 'bg-gradient-to-br from-primary/[0.08] via-zinc-900 to-zinc-900 border-white/10'
-                    : 'bg-gradient-to-br from-blue-50/50 via-white to-white border-blue-100 shadow-sm'
-                )}>
-                  <div className="mb-4 flex items-center justify-between gap-4">
-                    <h3 className="text-sm font-black tracking-tight">{t('filemanager.mounts.ui.syncTitle')}</h3>
-                    <div className="flex items-center gap-3">
-                      <span className={cn(
-                        'text-sm font-bold transition-colors',
-                        effectiveSyncEnabled ? 'text-primary' : isDark ? 'text-white/50' : 'text-gray-500'
-                      )}>
-                        {t('filemanager.mounts.ui.enableSync')}
-                      </span>
-                      <HighContrastSwitch
-                        checked={effectiveSyncEnabled}
-                        onChange={(value) => setDraft((prev) => ({ ...prev, sync_enabled: value }))}
-                        disabled={mountTargetMode === 'home'}
-                        isDark={isDark}
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <label htmlFor="mount-dir" className={labelClass}>{t('filemanager.mounts.mountDir')}</label>
+                    <Input id="mount-dir" value={draft.mount_dir} onChange={(event) => setDraft((prev) => ({ ...prev, mount_dir: event.target.value }))} className="font-mono" placeholder="/disk" />
+                    <p className={cn('text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>{t('filemanager.mounts.mountDirHint')}</p>
                   </div>
-
-                  {mountTargetMode === 'home' ? (
-                    <div className={cn(
-                      'rounded-xl p-4 text-sm border',
-                      isDark
-                        ? 'bg-white/[0.05] text-white/50 border-white/10'
-                        : 'bg-gray-100 text-gray-500 border-gray-200'
-                    )}>
-                      {t('filemanager.mounts.ui.homeNoSyncHint')}
-                    </div>
-                  ) : effectiveSyncEnabled ? (
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <label htmlFor="sync-peer-dir" className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                          {t('filemanager.mounts.ui.localFolder')}
-                        </label>
-                        <Input
-                          id="sync-peer-dir"
-                          value={draft.sync_peer_dir}
-                          onChange={(event) => setDraft((prev) => ({ ...prev, sync_peer_dir: event.target.value }))}
-                          placeholder={currentPath === '/' ? '/work-folder' : currentPath}
-                          className="font-mono"
-                        />
-                      </div>
-
-                      <div className="grid gap-2">
-                        {syncModes.map((mode) => (
-                          <button
-                            key={mode.id}
-                            type="button"
-                            onClick={() => setDraft((prev) => ({ ...prev, sync_mode: mode.id }))}
-                            className={cn(
-                              'rounded-xl px-4 py-3 text-left transition-all border',
-                              draft.sync_mode === mode.id
-                                ? 'bg-primary/10 border-primary/40 shadow-sm'
-                                : isDark
-                                  ? 'bg-white/[0.05] border-white/10 hover:bg-white/[0.08] hover:border-white/20'
-                                  : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                            )}
-                          >
-                            <div className={cn(
-                              'text-sm font-bold',
-                              draft.sync_mode === mode.id ? 'text-primary' : isDark ? 'text-white/80' : 'text-gray-700'
-                            )}>
-                              {mode.label}
-                            </div>
-                          </button>
+                  <div className="space-y-2">
+                    <label htmlFor="mount-kind" className={labelClass}>{t('filemanager.mounts.kind')}</label>
+                    <select
+                      id="mount-kind"
+                      className={selectClass}
+                      value={draft.kind}
+                      disabled={Boolean(editingId)}
+                      onChange={(event) => setDraft((prev) => ({ ...prev, kind: event.target.value as Draft['kind'] }))}
+                    >
+                      <option value="backend">{t('filemanager.mounts.backendKind')}</option>
+                      <option value="local">{t('filemanager.mounts.localKind')}</option>
+                    </select>
+                  </div>
+                  {draft.kind === 'backend' ? (
+                    <div className="space-y-2">
+                      <label htmlFor="mount-backend" className={labelClass}>{t('filemanager.mounts.storageBackend')}</label>
+                      <select
+                        id="mount-backend"
+                        className={selectClass}
+                        value={draft.backend_name}
+                        disabled={Boolean(editingId)}
+                        onChange={(event) => setDraft((prev) => ({ ...prev, backend_name: event.target.value }))}
+                      >
+                        <option value="">{t('common.none')}</option>
+                        {(policy?.available_backends ?? []).map((backend) => (
+                          <option key={backend.name} value={backend.name}>
+                            {backend.name} ({backend.driver})
+                          </option>
                         ))}
-                      </div>
-
-                      <div className={cn(
-                        'rounded-xl p-4 text-sm leading-6 border',
-                        isDark
-                          ? 'bg-white/[0.05] text-white/60 border-white/10'
-                          : 'bg-blue-50/50 text-gray-600 border-blue-100'
-                      )}>
-                        {selectedSyncMode.description}
-                      </div>
-
-                      {(draft.sync_mode === 2 || draft.sync_mode === 4) && (
-                        <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-500">
-                          <AlertCircle size={18} className="mt-0.5 shrink-0" />
-                          <p className="text-sm leading-6">{t('filemanager.mounts.ui.syncDeleteWarning')}</p>
-                        </div>
-                      )}
-
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div className="space-y-2">
-                          <label htmlFor="sync-interval" className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                            {t('filemanager.mounts.syncInterval')}
-                          </label>
-                          <Input
-                            id="sync-interval"
-                            type="number"
-                            inputMode="numeric"
-                            min={policy?.min_sync_interval_minutes ?? 1}
-                            value={draft.sync_interval_minutes}
-                            onChange={(event) => setDraft((prev) => ({ ...prev, sync_interval_minutes: event.target.value }))}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="sync-timeout" className={cn('text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
-                            {t('filemanager.mounts.syncTimeout')}
-                          </label>
-                          <Input
-                            id="sync-timeout"
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={policy?.max_sync_timeout_secs ?? undefined}
-                            value={draft.sync_timeout_secs}
-                            onChange={(event) => setDraft((prev) => ({ ...prev, sync_timeout_secs: event.target.value }))}
-                          />
-                        </div>
-                      </div>
+                        {editingMount?.backend_name && !(policy?.available_backends ?? []).some((backend) => backend.name === editingMount.backend_name) && (
+                          <option value={editingMount.backend_name}>{editingMount.backend_name}</option>
+                        )}
+                      </select>
+                      <p className={cn('text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>{t('filemanager.mounts.backendHint')}</p>
                     </div>
                   ) : (
-                    <div className={cn(
-                      'rounded-xl p-4 text-sm border',
-                      isDark
-                        ? 'bg-white/[0.05] text-white/50 border-white/10'
-                        : 'bg-gray-100 text-gray-500 border-gray-200'
-                    )}>
-                      {t('filemanager.mounts.ui.syncOff')}
+                    <>
+                    <div className="space-y-2">
+                      <label htmlFor="mount-local-path" className={labelClass}>{t('filemanager.mounts.localPath')}</label>
+                      <Input id="mount-local-path" value={draft.local_path} disabled={Boolean(editingId)} onChange={(event) => setDraft((prev) => ({ ...prev, local_path: event.target.value }))} className="font-mono" />
+                      <p className={cn('text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>
+                        {t('filemanager.mounts.localPathHint')}
+                        {(policy?.user_local_mount_bases ?? []).length > 0 && (
+                          <span className="font-mono"> {(policy?.user_local_mount_bases ?? []).join(', ')}</span>
+                        )}
+                      </p>
+                    </div>
+                    {targetUserId && (
+                      <div className="space-y-2">
+                        <label htmlFor="mount-local-backend" className={labelClass}>{t('filemanager.mounts.storageBackend')}</label>
+                        <select
+                          id="mount-local-backend"
+                          className={selectClass}
+                          value={draft.backend_name}
+                          disabled={Boolean(editingId)}
+                          onChange={(event) => setDraft((prev) => ({ ...prev, backend_name: event.target.value }))}
+                        >
+                          <option value="">{t('common.none')}</option>
+                          {(policy?.available_backends ?? []).filter((backend) => backend.driver === 'fs').map((backend) => (
+                            <option key={backend.name} value={backend.name}>
+                              {backend.name} ({backend.driver})
+                            </option>
+                          ))}
+                        </select>
+                        <p className={cn('text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>{t('filemanager.mounts.backendHint')}</p>
+                      </div>
+                    )}
+                    </>
+                  )}
+                  <div className="space-y-2">
+                    <label htmlFor="mount-quota" className={labelClass}>{t('filemanager.mounts.quotaBytes')}</label>
+                    <Input id="mount-quota" type="number" inputMode="numeric" min={0} value={draft.quota_bytes} onChange={(event) => setDraft((prev) => ({ ...prev, quota_bytes: event.target.value }))} />
+                    <p className={cn('text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>{t('filemanager.mounts.quotaHint')}</p>
+                  </div>
+                  <label className={cn('flex items-center gap-3 self-end pb-2 text-sm font-bold', isDark ? 'text-white/70' : 'text-gray-700')}>
+                    <input type="checkbox" className="h-5 w-5" checked={draft.enable} onChange={(event) => setDraft((prev) => ({ ...prev, enable: event.target.checked }))} />
+                    {t('filemanager.mounts.enabled')}
+                  </label>
+                </div>
+                {editingId && (
+                  <p className={cn('mt-3 text-xs', isDark ? 'text-white/50' : 'text-gray-500')}>{t('filemanager.mounts.targetLockedHint')}</p>
+                )}
+              </section>
+
+              {mounts.length >= 2 && (
+                <section className={sectionClass}>
+                  <h3 className="mb-2 flex items-center gap-2 text-sm font-black">
+                    <FolderSync size={16} />
+                    {t('filemanager.mounts.manualSync')}
+                  </h3>
+                  <p className={cn('mb-4 text-sm leading-6', isDark ? 'text-white/60' : 'text-gray-600')}>
+                    {t('filemanager.mounts.manualSyncHint')}
+                  </p>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <label htmlFor="sync-source" className={labelClass}>{t('filemanager.mounts.syncFirst')}</label>
+                      <select id="sync-source" className={selectClass} value={syncSourceId} onChange={(event) => setSyncSourceId(event.target.value)}>
+                        {mounts.map((mount) => (
+                          <option key={mount.id} value={mount.id}>{mount.mount_dir} ({mount.name})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label htmlFor="sync-target" className={labelClass}>{t('filemanager.mounts.syncSecond')}</label>
+                      <select id="sync-target" className={selectClass} value={syncTargetId} onChange={(event) => setSyncTargetId(event.target.value)}>
+                        {mounts.map((mount) => (
+                          <option key={mount.id} value={mount.id}>{mount.mount_dir} ({mount.name})</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {syncSource && syncTarget && syncSource.id !== syncTarget.id && (
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                      <Button variant="outline" disabled={syncing} onClick={() => void handleSync('source_to_target')}>
+                        {t('filemanager.mounts.syncDirection', { from: syncSource.mount_dir, to: syncTarget.mount_dir })}
+                      </Button>
+                      <Button variant="outline" disabled={syncing} onClick={() => void handleSync('target_to_source')}>
+                        {t('filemanager.mounts.syncDirection', { from: syncTarget.mount_dir, to: syncSource.mount_dir })}
+                      </Button>
+                      <Button variant="outline" disabled={syncing} onClick={() => void handleSync('merge_latest')}>
+                        {t('filemanager.mounts.syncMergeLatest')}
+                      </Button>
                     </div>
                   )}
                 </section>
+              )}
             </div>
           )}
         </div>
 
-        <div className={cn(
-          'shrink-0 border-t px-3 pt-3 pb-[calc(0.75rem+var(--safe-area-bottom))] sm:px-6 sm:py-4 backdrop-blur-xl',
-          isDark
-            ? 'border-white/10 bg-zinc-900/95'
-            : 'border-gray-200 bg-white/95'
-        )}>
-          <div className={cn('text-sm leading-6 sm:hidden', isDark ? 'text-white/50' : 'text-gray-500')}>
-            {t('filemanager.mounts.remoteDeleteNotice')}
-          </div>
-
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-            <div className={cn('hidden text-sm sm:mr-auto sm:block sm:self-center', isDark ? 'text-white/50' : 'text-gray-500')}>
-              {t('filemanager.mounts.remoteDeleteNotice')}
-            </div>
-
-            {editingMount?.sync_peer_dir && (
-              <Button
-                variant="outline"
-                className="h-11 w-full rounded-xl text-sm sm:w-auto"
-                onClick={() => void handleSyncNow(editingMount.id)}
-                disabled={syncingId === editingMount.id}
-              >
-                <FolderSync size={16} className={cn('mr-2', syncingId === editingMount.id && 'animate-spin')} />
-                {syncingId === editingMount.id ? t('filemanager.mounts.ui.syncing') : t('filemanager.mounts.syncNow')}
-              </Button>
-            )}
-
+        <div className={cn('shrink-0 border-t px-3 py-3 sm:px-6 sm:py-4', isDark ? 'border-white/10 bg-zinc-900/95' : 'border-gray-200 bg-white/95')}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
             {editingId && (
               <Button variant="destructive" className="h-11 w-full rounded-xl text-sm sm:w-auto" onClick={() => void handleDelete(editingId)}>
                 <Trash2 size={16} className="mr-2" />
                 {t('filemanager.mounts.ui.deleteMount')}
               </Button>
             )}
-
             <Button className="h-11 w-full rounded-xl text-sm font-bold sm:w-auto" onClick={() => void handleSave()} disabled={saving}>
               {saving ? t('common.processing') : editingId ? t('filemanager.mounts.ui.applyChanges') : t('filemanager.mounts.ui.establishConnection')}
             </Button>

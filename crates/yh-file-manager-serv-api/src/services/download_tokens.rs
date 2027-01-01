@@ -15,14 +15,9 @@ impl FileManagerService {
             .get_binary_download_token_key()
             .await
             .map_err(std::io::Error::other)?;
-        let user_settings = self
-            .get_user_file_settings_snapshot(user_id, role_id)
-            .await
-            .map_err(std::io::Error::other)?;
         generate_file_download_token(
             user_id,
             role_id,
-            user_settings.pool_name.as_str(),
             relative_path,
             &token_key,
             expire_minutes,

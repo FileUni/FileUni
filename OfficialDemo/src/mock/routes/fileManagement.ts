@@ -160,18 +160,30 @@ export const handleFileManagementRequest = async (
     }
   }
 
-  const selfMountSyncMatch = pathname.match(/^\/api\/v1\/file\/mounts\/([^/]+)\/sync$/);
-  if (selfMountSyncMatch && request.method === 'POST') {
-    const existing = session.mounts.find((item) => item.id === (selfMountSyncMatch[1] ?? ''));
-    if (!existing) {
+  if (pathname === '/api/v1/file/mounts/sync' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const source = session.mounts.find((item) => item.id === body.source_mount_id);
+    const target = session.mounts.find((item) => item.id === body.target_mount_id);
+    if (!source || !target || source.id === target.id) {
       return fail(40404, 'Mount not found.', 'MOUNT_NOT_FOUND', { status: 404 });
     }
-    return ok(markMountSynced(existing));
+    markMountSynced(source);
+    markMountSynced(target);
+    return ok({ success: true });
   }
 
   if (pathname === '/api/v1/file/admin/mounts' && request.method === 'GET') {
+    const items = getAdminMountItems(session);
+    const usersById = new Map<string, { user: typeof DEMO_ADMIN_USER; policy: ReturnType<typeof buildRemoteMountPolicy> }>();
+    usersById.set(DEMO_ADMIN_USER.user_id, { user: DEMO_ADMIN_USER, policy: buildRemoteMountPolicy(session.mounts.length) });
+    for (const item of items) {
+      if (!usersById.has(item.user.user_id)) {
+        usersById.set(item.user.user_id, { user: item.user, policy: item.policy });
+      }
+    }
     return ok({
-      items: getAdminMountItems(session),
+      items,
+      users: [...usersById.values()],
     });
   }
 
@@ -186,7 +198,7 @@ export const handleFileManagementRequest = async (
     return ok(mount);
   }
 
-  const adminMountItemMatch = pathname.match(/^\/api\/v1\/file\/admin\/mounts\/([^/]+)\/([^/]+)$/);
+  const adminMountItemMatch = pathname.endsWith('/sync') ? null : pathname.match(/^\/api\/v1\/file\/admin\/mounts\/([^/]+)\/([^/]+)$/);
   if (adminMountItemMatch) {
     const userId = adminMountItemMatch[1] ?? '';
     const mountId = adminMountItemMatch[2] ?? '';
@@ -204,15 +216,18 @@ export const handleFileManagementRequest = async (
     }
   }
 
-  const adminMountSyncMatch = pathname.match(/^\/api\/v1\/file\/admin\/mounts\/([^/]+)\/([^/]+)\/sync$/);
+  const adminMountSyncMatch = pathname.match(/^\/api\/v1\/file\/admin\/mounts\/([^/]+)\/sync$/);
   if (adminMountSyncMatch && request.method === 'POST') {
     const userId = adminMountSyncMatch[1] ?? '';
-    const mountId = adminMountSyncMatch[2] ?? '';
-    const record = findAdminMountRecord(session, userId, mountId);
-    if (!record) {
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const source = findAdminMountRecord(session, userId, String(body.source_mount_id ?? ''));
+    const target = findAdminMountRecord(session, userId, String(body.target_mount_id ?? ''));
+    if (!source || !target || source.mount.id === target.mount.id) {
       return fail(40404, 'Mount not found.', 'MOUNT_NOT_FOUND', { status: 404 });
     }
-    return ok(syncAdminMountRecord(record));
+    syncAdminMountRecord(source);
+    syncAdminMountRecord(target);
+    return ok({ success: true });
   }
 
   if (pathname === '/api/v1/file/admin/storage-stats' && request.method === 'GET') {

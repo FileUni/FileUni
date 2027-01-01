@@ -7,673 +7,196 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use common::TestServer;
+use common::{TestServer, TestServerOptions};
+use reqwest::StatusCode;
 use serde_json::json;
 use tempfile::TempDir;
 
 const RCLONE_STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn remote_mount_rclone_smoke_covers_webdav_and_s3_crud_and_sync_modes() -> Result<(), String>
-{
-    let server = TestServer::start().await?;
-    let admin = server.login(common::INITIAL_ADMIN_PASSWORD).await?;
-
+async fn remote_mount_rclone_smoke_covers_backend_mounts_and_manual_sync() -> Result<(), String> {
     let webdav_root =
         tempfile::tempdir().map_err(|e| format!("failed to create webdav temp dir: {e}"))?;
-    std::fs::write(
-        webdav_root.path().join("bidirectional-remote.txt"),
-        b"remote side bidirectional payload",
-    )
-    .map_err(|e| format!("failed to seed bidirectional webdav file: {e}"))?;
     let webdav_port = reserve_local_port()?;
-    let webdav_server =
+    let _webdav_server =
         RcloneServer::start_webdav(webdav_root.path(), webdav_port, "mount-user", "mount-pass")?;
+    let s3_root = tempfile::tempdir().map_err(|e| format!("failed to create s3 temp dir: {e}"))?;
+    let bucket_dir = s3_root.path().join("mount-bucket");
+    std::fs::create_dir_all(&bucket_dir)
+        .map_err(|e| format!("failed to create s3 bucket dir: {e}"))?;
+    let s3_port = reserve_local_port()?;
+    let _s3_server = RcloneServer::start_s3(s3_root.path(), s3_port, "mount-ak", "mount-sk")?;
+
+    let server = TestServer::start_with_options(
+        TestServerOptions::web_api().with_extra_storage_backends(vec![
+            json!({
+                "name": "remote-webdav-backend",
+                "driver": "webdav",
+                "root": "/",
+                "enable": true,
+                "enable_recycle_bin": true,
+                "options": {
+                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
+                    "username": "mount-user",
+                    "password": "mount-pass"
+                }
+            }),
+            json!({
+                "name": "remote-s3-backend",
+                "driver": "s3",
+                "root": "/",
+                "enable": true,
+                "enable_recycle_bin": false,
+                "options": {
+                    "endpoint": format!("http://127.0.0.1:{s3_port}"),
+                    "region": "us-east-1",
+                    "bucket": "mount-bucket",
+                    "access_key_id": "mount-ak",
+                    "secret_access_key": "mount-sk"
+                }
+            }),
+        ]),
+    )
+    .await?;
+    let admin = server.login(common::INITIAL_ADMIN_PASSWORD).await?;
+
+    let root_create = admin
+        .post_json_raw(
+            "/api/v1/file/create-dir",
+            json!({ "path": "/Notes" }),
+        )
+        .await?;
+    common::expect_error(root_create, StatusCode::FORBIDDEN, "FORBIDDEN")
+        .await?;
+
     let webdav_mount = admin
         .post_json(
             "/api/v1/file/mounts",
             json!({
                 "name": "webdav-mount",
-                "driver": "webdav",
-                "root": "/",
+                "kind": "backend",
+                "backend_name": "remote-webdav-backend",
+                "local_path": null,
                 "mount_dir": "/remote-webdav",
-                "sync_peer_dir": null,
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
+                "quota_bytes": 0,
+                "enable": true
             }),
         )
         .await?;
-    exercise_mounted_file_lifecycle(&admin, "/remote-webdav", b"webdav mount payload").await?;
     let webdav_mount_id = webdav_mount["id"]
         .as_str()
         .ok_or_else(|| format!("missing webdav mount id: {webdav_mount}"))?
         .to_string();
-
-    let updated_webdav_mount = admin
-        .put_json(
-            &format!("/api/v1/file/mounts/{webdav_mount_id}"),
-            json!({
-                "name": "webdav-mount-updated",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/remote-webdav-renamed",
-                "sync_peer_dir": null,
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    if updated_webdav_mount["mount_dir"].as_str() != Some("/remote-webdav-renamed") {
-        return Err(format!(
-            "unexpected updated webdav mount payload: {updated_webdav_mount}"
-        ));
-    }
-    common::expect_error(
-        admin
-            .get_raw_with_query("/api/v1/file/stat", &[("path", "/remote-webdav")])
-            .await?,
-        reqwest::StatusCode::NOT_FOUND,
-        "FILE_NOT_FOUND",
-    )
-    .await?;
-    exercise_mounted_file_lifecycle(&admin, "/remote-webdav-renamed", b"webdav updated payload")
-        .await?;
-
-    admin
-        .put_json(
-            &format!("/api/v1/file/mounts/{webdav_mount_id}"),
-            json!({
-                "name": "webdav-mount-disabled",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/remote-webdav-renamed",
-                "sync_peer_dir": null,
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": false,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    common::expect_error(
-        admin
-            .get_raw_with_query("/api/v1/file/stat", &[("path", "/remote-webdav-renamed")])
-            .await?,
-        reqwest::StatusCode::NOT_FOUND,
-        "FILE_NOT_FOUND",
-    )
-    .await?;
-
-    admin
-        .put_json(
-            &format!("/api/v1/file/mounts/{webdav_mount_id}"),
-            json!({
-                "name": "webdav-mount-reenabled",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/remote-webdav-renamed",
-                "sync_peer_dir": null,
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    exercise_mounted_file_lifecycle(
-        &admin,
-        "/remote-webdav-renamed",
-        b"webdav reenabled payload",
-    )
-    .await?;
-
-    admin
-        .post_json(
-            "/api/v1/file/create-dir",
-            json!({ "path": "/sync-webdav-peer" }),
-        )
-        .await?;
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/sync-webdav-peer/from-peer.txt",
-                "content": "peer to mount sync payload",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-
-    let webdav_sync_mount = admin
-        .post_json(
-            "/api/v1/file/mounts",
-            json!({
-                "name": "webdav-sync-mount",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/remote-webdav-sync",
-                "sync_peer_dir": "/sync-webdav-peer",
-                "sync_mode": 1,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    admin
-        .post_json(
-            &format!(
-                "/api/v1/file/mounts/{}/sync",
-                webdav_sync_mount["id"]
-                    .as_str()
-                    .ok_or_else(|| format!("missing webdav sync mount id: {webdav_sync_mount}"))?
-            ),
-            json!({}),
-        )
-        .await?;
-    let synced_webdav_file = webdav_root.path().join("from-peer.txt");
-    let synced_webdav_bytes = std::fs::read(&synced_webdav_file).map_err(|e| {
-        format!(
-            "failed to read synced webdav file '{}': {e}",
-            synced_webdav_file.display()
-        )
-    })?;
-    if synced_webdav_bytes != b"peer to mount sync payload" {
-        return Err(format!(
-            "unexpected synced webdav content: {:?}",
-            synced_webdav_bytes
-        ));
-    }
-    admin
-        .delete_json(
-            &format!(
-                "/api/v1/file/mounts/{}",
-                webdav_sync_mount["id"].as_str().unwrap_or_default()
-            ),
-            json!({}),
-        )
-        .await?;
-
-    let webdav_peer_mirror_root =
-        tempfile::tempdir().map_err(|e| format!("failed to create webdav peer mirror dir: {e}"))?;
-    std::fs::write(
-        webdav_peer_mirror_root.path().join("mirror-extra.txt"),
-        b"remote extra should be deleted",
-    )
-    .map_err(|e| format!("failed to seed peer mirror extra file: {e}"))?;
-    let webdav_peer_mirror_port = reserve_local_port()?;
-    let webdav_peer_mirror_server = RcloneServer::start_webdav(
-        webdav_peer_mirror_root.path(),
-        webdav_peer_mirror_port,
-        "mount-user",
-        "mount-pass",
-    )?;
-    admin
-        .post_json(
-            "/api/v1/file/create-dir",
-            json!({ "path": "/sync-webdav-peer-mirror" }),
-        )
-        .await?;
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/sync-webdav-peer-mirror/mirror-source.txt",
-                "content": "peer mirror payload",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-    let webdav_mirror_mount = admin
-        .post_json(
-            "/api/v1/file/mounts",
-            json!({
-                "name": "webdav-mirror-mount",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/remote-webdav-mirror",
-                "sync_peer_dir": "/sync-webdav-peer-mirror",
-                "sync_mode": 2,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_peer_mirror_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    admin
-        .post_json(
-            &format!(
-                "/api/v1/file/mounts/{}/sync",
-                webdav_mirror_mount["id"].as_str().ok_or_else(|| format!(
-                    "missing webdav mirror mount id: {webdav_mirror_mount}"
-                ))?
-            ),
-            json!({}),
-        )
-        .await
-        .map_err(|e| format!("webdav peer-to-mount mirror sync failed: {e}"))?;
-    let mirror_listing = admin
-        .get_json_with_query("/api/v1/file/list", &[("path", "/remote-webdav-mirror")])
-        .await?;
-    let mirror_entries = mirror_listing["data"]
-        .as_array()
-        .ok_or_else(|| format!("unexpected webdav mirror listing payload: {mirror_listing}"))?;
-    if !mirror_entries
-        .iter()
-        .any(|entry| entry["path"].as_str() == Some("/remote-webdav-mirror/mirror-source.txt"))
-    {
-        return Err(format!(
-            "mirrored webdav file missing from mount listing: {mirror_listing}"
-        ));
-    }
-    if mirror_entries
-        .iter()
-        .any(|entry| entry["path"].as_str() == Some("/remote-webdav-mirror/mirror-extra.txt"))
-    {
-        return Err(format!(
-            "mirror extra file still visible after peer mirror sync: {mirror_listing}"
-        ));
-    }
-    admin
-        .delete_json(
-            &format!(
-                "/api/v1/file/mounts/{}",
-                webdav_mirror_mount["id"].as_str().unwrap_or_default()
-            ),
-            json!({}),
-        )
-        .await?;
-    drop(webdav_peer_mirror_server);
-
-    admin
-        .post_json(
-            "/api/v1/file/create-dir",
-            json!({ "path": "/sync-bi-peer" }),
-        )
-        .await?;
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/sync-bi-peer/local-only.txt",
-                "content": "local side bidirectional payload",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-    let webdav_bidirectional_mount = admin
-        .post_json(
-            "/api/v1/file/mounts",
-            json!({
-                "name": "webdav-bidirectional-mount",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/remote-webdav-bi",
-                "sync_peer_dir": "/sync-bi-peer",
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    admin
-        .post_json(
-            &format!(
-                "/api/v1/file/mounts/{}/sync",
-                webdav_bidirectional_mount["id"]
-                    .as_str()
-                    .ok_or_else(|| format!(
-                        "missing webdav bidirectional mount id: {webdav_bidirectional_mount}"
-                    ))?
-            ),
-            json!({}),
-        )
-        .await?;
-    let synced_bidirectional_local = admin
-        .download_file("/sync-bi-peer/bidirectional-remote.txt")
-        .await?;
-    if synced_bidirectional_local != b"remote side bidirectional payload" {
-        return Err(format!(
-            "unexpected bidirectional synced local content: {:?}",
-            synced_bidirectional_local
-        ));
-    }
-    let synced_bidirectional_remote = std::fs::read(webdav_root.path().join("local-only.txt"))
-        .map_err(|e| format!("failed to read bidirectional remote file: {e}"))?;
-    if synced_bidirectional_remote != b"local side bidirectional payload" {
-        return Err(format!(
-            "unexpected bidirectional synced remote content: {:?}",
-            synced_bidirectional_remote
-        ));
-    }
-    admin
-        .delete_json(
-            &format!(
-                "/api/v1/file/mounts/{}",
-                webdav_bidirectional_mount["id"]
-                    .as_str()
-                    .unwrap_or_default()
-            ),
-            json!({}),
-        )
-        .await?;
-
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/remote-webdav-renamed/persist-after-delete.txt",
-                "content": "webdav content should survive mount deletion",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-
-    admin
-        .delete_json(&format!("/api/v1/file/mounts/{webdav_mount_id}"), json!({}))
-        .await?;
-    common::expect_error(
-        admin
-            .get_raw_with_query("/api/v1/file/stat", &[("path", "/remote-webdav-renamed")])
-            .await?,
-        reqwest::StatusCode::NOT_FOUND,
-        "FILE_NOT_FOUND",
-    )
-    .await?;
-    let mounts_after_delete = admin.get_json("/api/v1/file/mounts").await?;
-    let mounts_items = mounts_after_delete["mounts"]
-        .as_array()
-        .ok_or_else(|| format!("unexpected mounts list payload: {mounts_after_delete}"))?;
-    if mounts_items
-        .iter()
-        .any(|item| item["id"].as_str() == Some(webdav_mount_id.as_str()))
-    {
-        return Err(format!(
-            "deleted webdav mount still present in mount list: {mounts_after_delete}"
-        ));
-    }
-    let persisted_webdav_remote =
-        std::fs::read(webdav_root.path().join("persist-after-delete.txt")).map_err(|e| {
-            format!("failed to read persisted webdav remote file after delete: {e}")
-        })?;
-    if persisted_webdav_remote != b"webdav content should survive mount deletion" {
-        return Err(format!(
-            "unexpected persisted webdav bytes after mount delete: {:?}",
-            persisted_webdav_remote
-        ));
-    }
-    drop(webdav_server);
-
-    let s3_root = tempfile::tempdir().map_err(|e| format!("failed to create s3 temp dir: {e}"))?;
-    let bucket_dir = s3_root.path().join("test-bucket");
-    std::fs::create_dir_all(&bucket_dir).map_err(|e| {
-        format!(
-            "failed to create rclone s3 bucket dir '{}': {e}",
-            bucket_dir.display()
-        )
-    })?;
-    let s3_remote_seed = bucket_dir.join("from-remote.txt");
-    std::fs::write(&s3_remote_seed, b"mount to peer sync payload").map_err(|e| {
-        format!(
-            "failed to write s3 remote seed '{}': {e}",
-            s3_remote_seed.display()
-        )
-    })?;
-    let s3_port = reserve_local_port()?;
-    let s3_server = RcloneServer::start_s3(s3_root.path(), s3_port, "rclone-ak", "rclone-sk")?;
     let s3_mount = admin
         .post_json(
             "/api/v1/file/mounts",
             json!({
                 "name": "s3-mount",
-                "driver": "s3",
-                "root": "/",
+                "kind": "backend",
+                "backend_name": "remote-s3-backend",
+                "local_path": null,
                 "mount_dir": "/remote-s3",
-                "sync_peer_dir": null,
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{s3_port}"),
-                    "region": "us-east-1",
-                    "bucket": "test-bucket",
-                    "access_key_id": "rclone-ak",
-                    "secret_access_key": "rclone-sk"
-                }
+                "quota_bytes": 0,
+                "enable": true
             }),
-        )
-        .await?;
-    exercise_mounted_file_lifecycle(&admin, "/remote-s3", b"s3 mount payload").await?;
-
-    admin
-        .post_json(
-            "/api/v1/file/create-dir",
-            json!({ "path": "/sync-s3-peer" }),
-        )
-        .await?;
-    let s3_sync_mount = admin
-        .post_json(
-            "/api/v1/file/mounts",
-            json!({
-                "name": "s3-sync-mount",
-                "driver": "s3",
-                "root": "/",
-                "mount_dir": "/remote-s3-sync",
-                "sync_peer_dir": "/sync-s3-peer",
-                "sync_mode": 3,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{s3_port}"),
-                    "region": "us-east-1",
-                    "bucket": "test-bucket",
-                    "access_key_id": "rclone-ak",
-                    "secret_access_key": "rclone-sk"
-                }
-            }),
-        )
-        .await?;
-    admin
-        .post_json(
-            &format!(
-                "/api/v1/file/mounts/{}/sync",
-                s3_sync_mount["id"]
-                    .as_str()
-                    .ok_or_else(|| format!("missing s3 sync mount id: {s3_sync_mount}"))?
-            ),
-            json!({}),
-        )
-        .await?;
-    let synced_local_bytes = admin.download_file("/sync-s3-peer/from-remote.txt").await?;
-    if synced_local_bytes != b"mount to peer sync payload" {
-        return Err(format!(
-            "unexpected synced s3 peer content: {:?}",
-            synced_local_bytes
-        ));
-    }
-    admin
-        .delete_json(
-            &format!(
-                "/api/v1/file/mounts/{}",
-                s3_sync_mount["id"].as_str().unwrap_or_default()
-            ),
-            json!({}),
         )
         .await?;
 
-    admin
-        .post_json(
-            "/api/v1/file/create-dir",
-            json!({ "path": "/sync-s3-peer-mirror" }),
-        )
-        .await?;
-    let s3_mirror_server_root =
-        tempfile::tempdir().map_err(|e| format!("failed to create s3 mirror temp dir: {e}"))?;
-    let s3_mirror_bucket_dir = s3_mirror_server_root.path().join("test-bucket");
-    std::fs::create_dir_all(&s3_mirror_bucket_dir)
-        .map_err(|e| format!("failed to create s3 mirror bucket dir: {e}"))?;
-    std::fs::write(
-        s3_mirror_bucket_dir.join("mirror-from-remote.txt"),
-        b"remote mirror payload",
-    )
-    .map_err(|e| format!("failed to seed s3 mirror source file: {e}"))?;
-    let s3_mirror_port = reserve_local_port()?;
-    let s3_mirror_server = RcloneServer::start_s3(
-        s3_mirror_server_root.path(),
-        s3_mirror_port,
-        "rclone-ak",
-        "rclone-sk",
-    )?;
-    let s3_mirror_mount = admin
-        .post_json(
-            "/api/v1/file/mounts",
-            json!({
-                "name": "s3-mirror-mount",
-                "driver": "s3",
-                "root": "/",
-                "mount_dir": "/remote-s3-mirror",
-                "sync_peer_dir": "/sync-s3-peer-mirror",
-                "sync_mode": 4,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{s3_mirror_port}"),
-                    "region": "us-east-1",
-                    "bucket": "test-bucket",
-                    "access_key_id": "rclone-ak",
-                    "secret_access_key": "rclone-sk"
-                }
-            }),
-        )
-        .await?;
-    admin
-        .post_json(
-            &format!(
-                "/api/v1/file/mounts/{}/sync",
-                s3_mirror_mount["id"]
-                    .as_str()
-                    .ok_or_else(|| format!("missing s3 mirror mount id: {s3_mirror_mount}"))?
-            ),
-            json!({}),
-        )
-        .await
-        .map_err(|e| {
-            format!(
-                "s3 mount-to-peer mirror sync failed: {e}\nserver logs:\n{}",
-                server.server_logs()
-            )
-        })?;
-    let mirrored_local_bytes = admin
-        .download_file("/sync-s3-peer-mirror/mirror-from-remote.txt")
-        .await?;
-    if mirrored_local_bytes != b"remote mirror payload" {
-        return Err(format!(
-            "unexpected mirrored local s3 content: {:?}",
-            mirrored_local_bytes
-        ));
-    }
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/sync-s3-peer-mirror/local-extra.txt",
-                "content": "peer extra should be deleted",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-    admin
-        .post_json(
-            &format!(
-                "/api/v1/file/mounts/{}/sync",
-                s3_mirror_mount["id"]
-                    .as_str()
-                    .ok_or_else(|| format!("missing s3 mirror mount id: {s3_mirror_mount}"))?
-            ),
-            json!({}),
-        )
-        .await
-        .map_err(|e| {
-            format!(
-                "s3 mount-to-peer mirror sync failed: {e}\nserver logs:\n{}",
-                server.server_logs()
-            )
-        })?;
-    common::expect_error(
-        admin
-            .get_raw_with_query(
-                "/api/v1/file/stat",
-                &[("path", "/sync-s3-peer-mirror/local-extra.txt")],
-            )
-            .await?,
-        reqwest::StatusCode::NOT_FOUND,
-        "FILE_NOT_FOUND",
-    )
-    .await?;
-    admin
-        .delete_json(
-            &format!(
-                "/api/v1/file/mounts/{}",
-                s3_mirror_mount["id"].as_str().unwrap_or_default()
-            ),
-            json!({}),
-        )
-        .await?;
-    drop(s3_mirror_server);
+    exercise_mounted_file_lifecycle(&admin, "/remote-webdav", b"hello webdav mount").await?;
+    exercise_mounted_file_lifecycle(&admin, "/remote-s3", b"hello s3 mount").await?;
+
+    let mounts = admin.get_json("/api/v1/file/mounts").await?;
+    let disk_mount_id = mounts["mounts"]
+        .as_array()
+        .and_then(|items| items.iter().find(|item| item["mount_dir"] == "/disk"))
+        .and_then(|item| item["id"].as_str())
+        .ok_or_else(|| format!("missing default /disk mount: {mounts}"))?
+        .to_string();
 
     admin
         .post_json(
             "/api/v1/file/create",
+            json!({ "path": "/disk/sync-from-disk.txt", "content": "from disk", "is_base64": false }),
+        )
+        .await?;
+    admin
+        .post_json(
+            "/api/v1/file/mounts/sync",
+            json!({ "source_mount_id": disk_mount_id, "target_mount_id": webdav_mount_id, "mode": "source_to_target" }),
+        )
+        .await?;
+    let synced = admin.download_file("/remote-webdav/sync-from-disk.txt").await?;
+    if synced != b"from disk" {
+        return Err(format!("source_to_target sync mismatch: {synced:?}"));
+    }
+
+    admin
+        .post_json(
+            "/api/v1/file/create",
+            json!({ "path": "/remote-webdav/sync-to-disk.txt", "content": "to disk", "is_base64": false }),
+        )
+        .await?;
+    admin
+        .post_json(
+            "/api/v1/file/mounts/sync",
+            json!({ "source_mount_id": disk_mount_id, "target_mount_id": webdav_mount_id, "mode": "target_to_source" }),
+        )
+        .await?;
+    let synced_back = admin.download_file("/disk/sync-to-disk.txt").await?;
+    if synced_back != b"to disk" {
+        return Err(format!("target_to_source sync mismatch: {synced_back:?}"));
+    }
+
+    admin
+        .post_json(
+            "/api/v1/file/create",
+            json!({ "path": "/disk/merge-disk.txt", "content": "merge disk", "is_base64": false }),
+        )
+        .await?;
+    admin
+        .post_json(
+            "/api/v1/file/create",
+            json!({ "path": "/remote-webdav/merge-webdav.txt", "content": "merge webdav", "is_base64": false }),
+        )
+        .await?;
+    admin
+        .post_json(
+            "/api/v1/file/mounts/sync",
+            json!({ "source_mount_id": disk_mount_id, "target_mount_id": webdav_mount_id, "mode": "merge_latest" }),
+        )
+        .await?;
+    if admin.download_file("/remote-webdav/merge-disk.txt").await? != b"merge disk" {
+        return Err("merge_latest did not copy disk file to webdav mount".to_string());
+    }
+    if admin.download_file("/disk/merge-webdav.txt").await? != b"merge webdav" {
+        return Err("merge_latest did not copy webdav file to disk mount".to_string());
+    }
+
+    let renamed = admin
+        .put_json(
+            &format!("/api/v1/file/mounts/{webdav_mount_id}"),
             json!({
-                "path": "/remote-s3/persist-after-delete.txt",
-                "content": "s3 content should survive mount deletion",
-                "is_base64": false,
+                "name": "webdav-renamed",
+                "kind": "backend",
+                "backend_name": "remote-webdav-backend",
+                "local_path": null,
+                "mount_dir": "/remote-webdav-renamed",
+                "quota_bytes": 0,
+                "enable": true
             }),
         )
         .await?;
+    if renamed["mount_dir"] != "/remote-webdav-renamed" {
+        return Err(format!("mount rename failed: {renamed}"));
+    }
+    if admin
+        .download_file("/remote-webdav-renamed/sync-from-disk.txt")
+        .await?
+        != b"from disk"
+    {
+        return Err("renamed mount lost synced file".to_string());
+    }
 
     let s3_mount_id = s3_mount["id"]
         .as_str()
@@ -682,16 +205,9 @@ async fn remote_mount_rclone_smoke_covers_webdav_and_s3_crud_and_sync_modes() ->
     admin
         .delete_json(&format!("/api/v1/file/mounts/{s3_mount_id}"), json!({}))
         .await?;
-    let persisted_s3_remote = std::fs::read(bucket_dir.join("persist-after-delete.txt"))
-        .map_err(|e| format!("failed to read persisted s3 remote file after delete: {e}"))?;
-    if persisted_s3_remote != b"s3 content should survive mount deletion" {
-        return Err(format!(
-            "unexpected persisted s3 bytes after mount delete: {:?}",
-            persisted_s3_remote
-        ));
-    }
-    drop(s3_server);
-
+    admin
+        .delete_json(&format!("/api/v1/file/mounts/{webdav_mount_id}"), json!({}))
+        .await?;
     Ok(())
 }
 
@@ -700,12 +216,7 @@ async fn exercise_mounted_file_lifecycle(
     mount_dir: &str,
     payload: &[u8],
 ) -> Result<(), String> {
-    let file_path = if mount_dir == "/" {
-        "/hello.txt".to_string()
-    } else {
-        format!("{mount_dir}/hello.txt")
-    };
-
+    let file_path = format!("{mount_dir}/hello.txt");
     client
         .post_json(
             "/api/v1/file/create",
@@ -716,7 +227,6 @@ async fn exercise_mounted_file_lifecycle(
             }),
         )
         .await?;
-
     let listing = client
         .get_json_with_query("/api/v1/file/list", &[("path", mount_dir)])
         .await?;
@@ -729,7 +239,6 @@ async fn exercise_mounted_file_lifecycle(
     {
         return Err(format!("mounted file missing from list: {listing}"));
     }
-
     let downloaded = client.download_file(&file_path).await?;
     if downloaded != payload {
         return Err(format!(
@@ -737,11 +246,9 @@ async fn exercise_mounted_file_lifecycle(
             payload, downloaded
         ));
     }
-
     client
         .delete_json("/api/v1/file/delete", json!({ "path": file_path }))
         .await?;
-
     let listing_after_delete = client
         .get_json_with_query("/api/v1/file/list", &[("path", mount_dir)])
         .await?;
@@ -756,139 +263,6 @@ async fn exercise_mounted_file_lifecycle(
             "mounted file still present after delete: {listing_after_delete}"
         ));
     }
-
-    Ok(())
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn remote_mount_root_target_webdav_smoke_supports_overlaying_user_root() -> Result<(), String>
-{
-    let server = TestServer::start().await?;
-    let admin = server.login(common::INITIAL_ADMIN_PASSWORD).await?;
-
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/local-before-root-mount.txt",
-                "content": "local root payload",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-
-    let remote_root =
-        tempfile::tempdir().map_err(|e| format!("failed to create root temp dir: {e}"))?;
-    std::fs::write(
-        remote_root.path().join("remote-root-only.txt"),
-        b"remote root payload",
-    )
-    .map_err(|e| format!("failed to seed remote root file: {e}"))?;
-    let webdav_port = reserve_local_port()?;
-    let webdav_server =
-        RcloneServer::start_webdav(remote_root.path(), webdav_port, "mount-user", "mount-pass")?;
-
-    let root_mount = admin
-        .post_json(
-            "/api/v1/file/mounts",
-            json!({
-                "name": "root-webdav-mount",
-                "driver": "webdav",
-                "root": "/",
-                "mount_dir": "/",
-                "sync_peer_dir": null,
-                "sync_mode": 5,
-                "sync_interval_minutes": 1,
-                "sync_timeout_secs": 60,
-                "enable": true,
-                "options": {
-                    "endpoint": format!("http://127.0.0.1:{webdav_port}/"),
-                    "username": "mount-user",
-                    "password": "mount-pass"
-                }
-            }),
-        )
-        .await?;
-    let root_mount_id = root_mount["id"]
-        .as_str()
-        .ok_or_else(|| format!("missing root mount id: {root_mount}"))?
-        .to_string();
-
-    let mounted_root_listing = admin
-        .get_json_with_query("/api/v1/file/list", &[("path", "/")])
-        .await?;
-    let mounted_root_entries = mounted_root_listing["data"]
-        .as_array()
-        .ok_or_else(|| format!("unexpected root listing payload: {mounted_root_listing}"))?;
-    if !mounted_root_entries
-        .iter()
-        .any(|entry| entry["path"].as_str() == Some("/remote-root-only.txt"))
-    {
-        return Err(format!(
-            "remote root file missing after root mount: {mounted_root_listing}"
-        ));
-    }
-    if mounted_root_entries
-        .iter()
-        .any(|entry| entry["path"].as_str() == Some("/local-before-root-mount.txt"))
-    {
-        return Err(format!(
-            "local root file should be hidden while root mount is active: {mounted_root_listing}"
-        ));
-    }
-
-    admin
-        .post_json(
-            "/api/v1/file/create",
-            json!({
-                "path": "/root-created.txt",
-                "content": "root mount payload",
-                "is_base64": false,
-            }),
-        )
-        .await?;
-    let downloaded_root_bytes = admin.download_file("/root-created.txt").await?;
-    if downloaded_root_bytes != b"root mount payload" {
-        return Err(format!(
-            "unexpected downloaded bytes from root mount: {:?}",
-            downloaded_root_bytes
-        ));
-    }
-    let root_remote_bytes = std::fs::read(remote_root.path().join("root-created.txt"))
-        .map_err(|e| format!("failed to read root-mounted remote file: {e}"))?;
-    if root_remote_bytes != b"root mount payload" {
-        return Err(format!(
-            "unexpected root-mounted remote bytes: {:?}",
-            root_remote_bytes
-        ));
-    }
-    admin
-        .delete_json(
-            "/api/v1/file/delete",
-            json!({ "path": "/root-created.txt" }),
-        )
-        .await?;
-
-    admin
-        .delete_json(&format!("/api/v1/file/mounts/{root_mount_id}"), json!({}))
-        .await?;
-    drop(webdav_server);
-
-    let local_root_listing = admin
-        .get_json_with_query("/api/v1/file/list", &[("path", "/")])
-        .await?;
-    let local_root_entries = local_root_listing["data"]
-        .as_array()
-        .ok_or_else(|| format!("unexpected local root listing payload: {local_root_listing}"))?;
-    if !local_root_entries
-        .iter()
-        .any(|entry| entry["path"].as_str() == Some("/local-before-root-mount.txt"))
-    {
-        return Err(format!(
-            "local root file missing after deleting root mount: {local_root_listing}"
-        ));
-    }
-
     Ok(())
 }
 

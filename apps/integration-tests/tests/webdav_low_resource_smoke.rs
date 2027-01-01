@@ -24,8 +24,8 @@ async fn webdav_low_resource_smoke_keeps_basic_crud_available() -> Result<(), St
         .map_err(|e| format!("failed to build low-resource WebDAV client: {e}"))?;
 
     let root_url = dav_url(&server, "/");
-    let suite_dir_url = dav_url(&server, "/low-resource-webdav/");
-    let file_url = dav_url(&server, "/low-resource-webdav/hello.txt");
+    let suite_dir_url = dav_url(&server, "/disk/low-resource-webdav/");
+    let file_url = dav_url(&server, "/disk/low-resource-webdav/hello.txt");
     let file_body = b"hello from low resource webdav smoke".to_vec();
 
     let options_response = send_webdav_request(

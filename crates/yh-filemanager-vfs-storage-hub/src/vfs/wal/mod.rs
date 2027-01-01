@@ -470,7 +470,7 @@ impl VfsWalManager {
 
         if result.failed == 0 {
             for user_id in &result.affected_users {
-                if let Err(err) = self.recalibrate_storage_used(hub.as_ref(), user_id).await {
+                if let Err(err) = self.recalibrate_storage_used(&hub, user_id).await {
                     yh_console_log::yhlog(
                         "warn",
                         &format!(
@@ -635,8 +635,17 @@ impl VfsWalManager {
             .map_err(|e| e.to_string())?;
         let op: WalOperation =
             serde_json::from_str(&row.operation_data).map_err(|e| e.to_string())?;
+        let recovery_path = match &op {
+            WalOperation::Write { path, .. } => path.clone(),
+            WalOperation::Delete { path } => path.clone(),
+            WalOperation::Copy { dst, .. } => dst.clone(),
+            WalOperation::Move { dst, .. } => dst.clone(),
+            WalOperation::MoveToTrash { path, .. } => path.clone(),
+            WalOperation::RestoreTrash { original_path, .. } => original_path.clone(),
+            _ => "/".to_string(),
+        };
         let engine = self
-            .create_recovery_engine(row.user_id.as_str(), hub)
+            .create_recovery_engine(row.user_id.as_str(), hub, &recovery_path)
             .await?;
 
         let recover_res = match op {
@@ -695,22 +704,11 @@ impl VfsWalManager {
         &self,
         user_id: &str,
         hub: &Arc<VfsStorageHub>,
+        path: &str,
     ) -> Result<Arc<ScopedVfsStorageEngine>, String> {
-        let pool = hub
-            .route_for_user(self.db.as_ref(), user_id, "100")
+        hub.create_engine_for_path(Arc::clone(&self.db), user_id, path)
             .await
-            .map_err(|e| e.to_string())?;
-        let task_handler = hub.task_handler.as_ref().map(Arc::clone);
-        let engine = ScopedVfsStorageEngine::new(
-            Arc::clone(&self.db),
-            user_id.to_string(),
-            pool,
-            None,
-            task_handler,
-            None,
-        )
-        .map_err(|e| e.to_string())?;
-        Ok(Arc::new(engine))
+            .map_err(|e| e.to_string())
     }
 
     async fn load_user_settings(
@@ -875,6 +873,7 @@ impl VfsWalManager {
                                 path,
                                 &info,
                                 Some(engine.pool.config.get_name()),
+                                if engine.mount_id.is_empty() { None } else { Some(engine.mount_id.as_ref()) },
                                 Some(engine.pool.get_backend_type().as_str()),
                                 Some(meta.backend_key.as_str()),
                                 Some(meta.physical_size),
@@ -929,6 +928,7 @@ impl VfsWalManager {
                             path,
                             &info,
                             Some(engine.pool.config.get_name()),
+                            if engine.mount_id.is_empty() { None } else { Some(engine.mount_id.as_ref()) },
                             Some(engine.pool.get_backend_type().as_str()),
                             Some(meta.backend_key.as_str()),
                             Some(meta.physical_size),
@@ -1099,6 +1099,7 @@ impl VfsWalManager {
                     dst,
                     &copied_info,
                     src_meta.storage_id.as_deref(),
+                    src_meta.mount_id.as_deref(),
                     src_meta.backend_type.as_deref(),
                     src_meta.backend_key.as_deref(),
                     src_meta.physical_size,
@@ -1187,6 +1188,7 @@ impl VfsWalManager {
                     &entry.dst_path,
                     &info,
                     entry.storage_id.as_deref(),
+                    if engine.mount_id.is_empty() { None } else { Some(engine.mount_id.as_ref()) },
                     entry.backend_type.as_deref(),
                     entry.dst_backend_key.as_deref(),
                     entry.physical_size,
@@ -1443,27 +1445,35 @@ impl VfsWalManager {
 
     async fn recalibrate_storage_used(
         &self,
-        hub: &VfsStorageHub,
+        hub: &Arc<VfsStorageHub>,
         user_id: &str,
     ) -> Result<(), String> {
-        let pool = hub
-            .route_for_user(self.db.as_ref(), user_id, "100")
+        let mounts = crate::business::services::RemoteMountService::list_user_mounts(&self.db, user_id)
             .await
             .map_err(|e| e.to_string())?;
-        let task_handler = hub.task_handler.as_ref().map(Arc::clone);
-        let engine = ScopedVfsStorageEngine::new(
-            Arc::clone(&self.db),
-            user_id.to_string(),
-            pool,
-            None,
-            task_handler,
-            None,
-        )
-        .map_err(|e| e.to_string())?;
-        let total_used = engine
-            .get_recursive_size("/")
-            .await
-            .map_err(|e| e.to_string())?;
+        let mut total_used = 0_i64;
+        for mount in mounts {
+            let storage = hub
+                .create_mount_engine(
+                    Arc::clone(&self.db),
+                    user_id,
+                    &mount.model,
+                    None,
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+            let used = storage
+                .get_recursive_size(&mount.model.mount_dir)
+                .await
+                .map_err(|e| e.to_string())?;
+            total_used = total_used.saturating_add(used);
+            let mut active: crate::business::entities::remote_mount::ActiveModel =
+                mount.model.clone().into();
+            active.storage_used = sea_orm::Set(used.max(0));
+            sea_orm::ActiveModelTrait::update(active, &*self.db)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
         UserSettingsService::update_user_settings_patch(
             &self.db,
             user_id,

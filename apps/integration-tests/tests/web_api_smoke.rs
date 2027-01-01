@@ -106,13 +106,13 @@ async fn web_api_smoke_covers_auth_and_basic_file_lifecycle() -> Result<(), Stri
             .is_some_and(|token| !token.is_empty())
     );
 
-    let suite_dir = "/integration-suite";
-    let created_file = "/integration-suite/created.txt";
-    let renamed_file = "/integration-suite/renamed.txt";
-    let copied_file = "/integration-suite/copied.txt";
-    let moved_dir = "/integration-suite/nested";
-    let moved_file = "/integration-suite/nested/moved.txt";
-    let raw_uploaded_file = "/integration-suite/hello.txt";
+    let suite_dir = "/disk/integration-suite";
+    let created_file = "/disk/integration-suite/created.txt";
+    let renamed_file = "/disk/integration-suite/renamed.txt";
+    let copied_file = "/disk/integration-suite/copied.txt";
+    let moved_dir = "/disk/integration-suite/nested";
+    let moved_file = "/disk/integration-suite/nested/moved.txt";
+    let raw_uploaded_file = "/disk/integration-suite/hello.txt";
     let created_body = "created by integration smoke test";
     let updated_body = "updated by integration smoke test";
     let raw_upload_body = b"hello from integration smoke test".to_vec();
@@ -355,11 +355,11 @@ async fn web_api_smoke_covers_recycle_bin_directory_lifecycle() -> Result<(), St
     let server = TestServer::start().await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
-    let suite_dir = "/recycle-suite";
-    let recycle_dir = "/recycle-suite/folder";
-    let nested_file = "/recycle-suite/folder/nested.txt";
-    let first_file = "/recycle-suite/first.txt";
-    let second_file = "/recycle-suite/second.txt";
+    let suite_dir = "/disk/recycle-suite";
+    let recycle_dir = "/disk/recycle-suite/folder";
+    let nested_file = "/disk/recycle-suite/folder/nested.txt";
+    let first_file = "/disk/recycle-suite/first.txt";
+    let second_file = "/disk/recycle-suite/second.txt";
     let nested_body = b"nested payload for recycle lifecycle".to_vec();
     let first_body = b"first payload for recycle lifecycle".to_vec();
     let second_body = b"second payload for recycle lifecycle".to_vec();
@@ -535,8 +535,8 @@ async fn web_api_smoke_reports_partial_failure_for_recycle_bin_batches() -> Resu
     let server = TestServer::start().await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
-    let suite_dir = "/recycle-batch-suite";
-    let file_path = "/recycle-batch-suite/item.txt";
+    let suite_dir = "/disk/recycle-batch-suite";
+    let file_path = "/disk/recycle-batch-suite/item.txt";
     let file_body = b"batch failure payload".to_vec();
 
     client
@@ -557,7 +557,7 @@ async fn web_api_smoke_reports_partial_failure_for_recycle_bin_batches() -> Resu
         .and_then(|entry| entry["path"].as_str())
         .ok_or_else(|| format!("trashed file missing from recycle bin: {recycle_listing}"))?
         .to_string();
-    let invalid_path = "/.recycle_bin/does-not-exist";
+    let invalid_path = "/disk/.recycle_bin/does-not-exist";
 
     let restore_response = client
         .post_json_raw(
@@ -657,10 +657,17 @@ async fn web_api_smoke_marks_clear_all_task_failed_on_partial_failure() -> Resul
     let server = TestServer::start().await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
+    let mounts = client.get_json("/api/v1/file/mounts").await?;
+    let mount_id = mounts["mounts"]
+        .as_array()
+        .and_then(|items| items.iter().find(|item| item["mount_dir"] == "/disk"))
+        .and_then(|item| item["id"].as_str())
+        .ok_or_else(|| format!("missing default /disk mount: {mounts}"))?
+        .to_string();
     let (db, backend) = connect_test_database(&server).await?;
     db.execute(Statement::from_string(
         backend,
-        build_insert_ghost_recycle_entry_sql(backend, client.user_id()),
+        build_insert_ghost_recycle_entry_sql(backend, client.user_id(), &mount_id),
     ))
     .await
     .map_err(|e| {
@@ -691,8 +698,8 @@ async fn web_api_smoke_can_trigger_expired_trash_cleanup_now() -> Result<(), Str
     let server = TestServer::start().await?;
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
-    let suite_dir = "/recycle-expire-suite";
-    let file_path = "/recycle-expire-suite/item.txt";
+    let suite_dir = "/disk/recycle-expire-suite";
+    let file_path = "/disk/recycle-expire-suite/item.txt";
     client
         .post_json("/api/v1/file/create-dir", json!({ "path": suite_dir }))
         .await?;
@@ -756,43 +763,40 @@ async fn web_api_smoke_rejects_quota_exceeded_without_partial_write() -> Result<
     let client = server.login(INITIAL_ADMIN_PASSWORD).await?;
 
     client
-        .post_json("/api/v1/file/create-dir", json!({ "path": "/quota-suite" }))
+        .post_json("/api/v1/file/create-dir", json!({ "path": "/disk/quota-suite" }))
         .await?;
 
-    let settings_path = format!("/api/v1/file/admin/user-settings/{}", client.user_id());
-    let current_settings = client.get_json(&settings_path).await?;
+    let mounts = client.get_json("/api/v1/file/mounts").await?;
+    let mount = mounts["mounts"]
+        .as_array()
+        .and_then(|items| items.iter().find(|item| item["mount_dir"] == "/disk"))
+        .ok_or_else(|| format!("expected default /disk mount, got: {mounts}"))?
+        .clone();
+    let mount_id = mount["id"]
+        .as_str()
+        .ok_or_else(|| format!("expected mount id, got: {mount}"))?;
     client
         .put_json(
-            &settings_path,
+            &format!("/api/v1/file/mounts/{mount_id}"),
             json!({
-                "user_id": client.user_id(),
-                "pool_name": current_settings["pool_name"],
-                "base_dir": current_settings["base_dir"],
-                "storage_type": current_settings["storage_type"],
-                "sftp_enable_password": current_settings["sftp_enable_password"],
-                "thumbnail_disable_text": current_settings["thumbnail_disable_text"],
-                "thumbnail_disable_markdown": current_settings["thumbnail_disable_markdown"],
-                "thumbnail_disable_pdf": current_settings["thumbnail_disable_pdf"],
-                "thumbnail_disable_image": current_settings["thumbnail_disable_image"],
-                "thumbnail_disable_video": current_settings["thumbnail_disable_video"],
-                "thumbnail_disable_audio": current_settings["thumbnail_disable_audio"],
-                "thumbnail_disable_office": current_settings["thumbnail_disable_office"],
-                "thumbnail_disable_tex": current_settings["thumbnail_disable_tex"],
-                "s3_access_key": current_settings["s3_access_key"],
-                "s3_secret_key": current_settings["s3_secret_key"],
-                "storage_quota": 1024,
-                "storage_used": current_settings["storage_used"],
+                "name": mount["name"],
+                "kind": mount["kind"],
+                "backend_name": mount["backend_name"],
+                "local_path": mount["local_path"],
+                "mount_dir": mount["mount_dir"],
+                "quota_bytes": 1024,
+                "enable": true,
             }),
         )
         .await?;
     client
-        .upload_raw("/quota-suite/existing.txt", vec![b'a'; 900])
+        .upload_raw("/disk/quota-suite/existing.txt", vec![b'a'; 900])
         .await?;
 
     let overflow_chunk = Bytes::from(vec![b'b'; 256]);
     let overflow_response = client
         .upload_raw_stream_raw(
-            "/quota-suite/overflow.bin",
+            "/disk/quota-suite/overflow.bin",
             256,
             stream::iter([Ok::<Bytes, std::io::Error>(overflow_chunk)]).boxed(),
         )
@@ -805,7 +809,7 @@ async fn web_api_smoke_rejects_quota_exceeded_without_partial_write() -> Result<
     .await?;
 
     assert_eq!(
-        client.download_file("/quota-suite/existing.txt").await?,
+        client.download_file("/disk/quota-suite/existing.txt").await?,
         vec![b'a'; 900]
     );
 
@@ -813,7 +817,7 @@ async fn web_api_smoke_rejects_quota_exceeded_without_partial_write() -> Result<
         client
             .get_raw_with_query(
                 "/api/v1/file/stat",
-                &[("path", "/quota-suite/overflow.bin")],
+                &[("path", "/disk/quota-suite/overflow.bin")],
             )
             .await?,
         StatusCode::NOT_FOUND,
@@ -895,18 +899,21 @@ fn build_backdate_trash_sql(backend: DbBackend, file_path: &str) -> String {
     }
 }
 
-fn build_insert_ghost_recycle_entry_sql(backend: DbBackend, user_id: &str) -> String {
+fn build_insert_ghost_recycle_entry_sql(backend: DbBackend, user_id: &str, mount_id: &str) -> String {
     let escaped_user_id = user_id.replace('\'', "''");
+    let escaped_mount_id = mount_id.replace('\'', "''");
     match backend {
         DbBackend::Postgres => format!(
-            "INSERT INTO yh_vfs_file_index (id, user_id, parent_path, name, path, is_dir, size, row_created_at, row_updated_at, row_deleted_at, favorite_color, file_trashed_at, original_path) VALUES ('{}', '{}', '/.recycle_bin', 'ghost.txt', '/.recycle_bin/ghost.txt', FALSE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 0, CURRENT_TIMESTAMP, '/ghost.txt')",
+            "INSERT INTO yh_vfs_file_index (id, user_id, mount_id, parent_path, name, path, is_dir, size, row_created_at, row_updated_at, row_deleted_at, favorite_color, file_trashed_at, original_path) VALUES ('{}', '{}', '{}', '/disk/.recycle_bin', 'ghost.txt', '/disk/.recycle_bin/ghost.txt', FALSE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 0, CURRENT_TIMESTAMP, '/disk/ghost.txt')",
             uuid::Uuid::now_v7(),
             escaped_user_id,
+            escaped_mount_id,
         ),
         _ => format!(
-            "INSERT INTO yh_vfs_file_index (id, user_id, parent_path, name, path, is_dir, size, row_created_at, row_updated_at, row_deleted_at, favorite_color, file_trashed_at, original_path) VALUES ('{}', '{}', '/.recycle_bin', 'ghost.txt', '/.recycle_bin/ghost.txt', 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 0, CURRENT_TIMESTAMP, '/ghost.txt')",
+            "INSERT INTO yh_vfs_file_index (id, user_id, mount_id, parent_path, name, path, is_dir, size, row_created_at, row_updated_at, row_deleted_at, favorite_color, file_trashed_at, original_path) VALUES ('{}', '{}', '{}', '/disk/.recycle_bin', 'ghost.txt', '/disk/.recycle_bin/ghost.txt', 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 0, CURRENT_TIMESTAMP, '/disk/ghost.txt')",
             uuid::Uuid::now_v7(),
             escaped_user_id,
+            escaped_mount_id,
         ),
     }
 }
@@ -985,14 +992,14 @@ async fn web_api_smoke_handles_postgres_disconnect_and_recovery() -> Result<(), 
     client
         .post_json(
             "/api/v1/file/create-dir",
-            json!({ "path": "/db-disconnect-suite" }),
+            json!({ "path": "/disk/db-disconnect-suite" }),
         )
         .await?;
     client
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/db-disconnect-suite/before-outage.txt",
+                "path": "/disk/db-disconnect-suite/before-outage.txt",
                 "content": "created before postgres outage",
                 "is_base64": false,
             }),
@@ -1007,7 +1014,7 @@ async fn web_api_smoke_handles_postgres_disconnect_and_recovery() -> Result<(), 
         client.post_json_raw(
             "/api/v1/file/create",
             json!({
-                "path": "/db-disconnect-suite/during-outage.txt",
+                "path": "/disk/db-disconnect-suite/during-outage.txt",
                 "content": "should not hang forever when postgres is gone",
                 "is_base64": false,
             }),
@@ -1040,7 +1047,7 @@ async fn web_api_smoke_handles_postgres_disconnect_and_recovery() -> Result<(), 
         .post_json(
             "/api/v1/file/create",
             json!({
-                "path": "/db-disconnect-suite/after-recovery.txt",
+                "path": "/disk/db-disconnect-suite/after-recovery.txt",
                 "content": "created after postgres recovery",
                 "is_base64": false,
             }),
@@ -1048,7 +1055,7 @@ async fn web_api_smoke_handles_postgres_disconnect_and_recovery() -> Result<(), 
         .await?;
     assert_eq!(
         recovered_client
-            .download_file("/db-disconnect-suite/after-recovery.txt")
+            .download_file("/disk/db-disconnect-suite/after-recovery.txt")
             .await?,
         b"created after postgres recovery".to_vec()
     );

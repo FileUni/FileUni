@@ -33,8 +33,8 @@ async fn s3_multipart_smoke_covers_multipart_upload_and_abort_flow() -> Result<(
         .to_string();
 
     let s3 = build_s3_client(s3_port, &access_key, &secret_key).await;
-    let multipart_key = "s3-suite/multipart-large.bin";
-    let abort_key = "s3-suite/abort.txt";
+    let multipart_key = "disk/s3-suite/multipart-large.bin";
+    let abort_key = "disk/s3-suite/abort.txt";
     let part_one = build_marked_part(5 * 1024 * 1024 + 11, b'A', b'a');
     let part_two = build_marked_part(5 * 1024 * 1024 + 17, b'B', b'b');
     let part_three = build_marked_part(1024 * 1024 + 23, b'C', b'c');

@@ -5,7 +5,6 @@ import {
   ConnectorCard,
   ConnectorOptionFields,
   PolicyCard,
-  PoolCard,
   getStorageRootHint,
   getStorageRootPlaceholder,
 } from './VfsStorageDraftCards';
@@ -13,7 +12,6 @@ import {
   type ActiveTab,
   type ConnectorDraft,
   type PolicyDraft,
-  type PoolDraft,
   type VfsDriver,
   driverUsesSlashRoot,
   normalizeOptionsForDriver,
@@ -23,7 +21,6 @@ import { canPickRootForDriver } from './vfsStorageDraftModel';
 
 interface VfsStorageMainSectionProps {
   isDark: boolean;
-  mainPool: PoolDraft | null;
   mainConnector: ConnectorDraft | null;
   connectors: ConnectorDraft[];
   hasDirectoryPicker: boolean;
@@ -41,10 +38,10 @@ interface VfsStorageAdvancedSectionProps {
   showAllSections: boolean;
   tab: ActiveTab;
   connectors: ConnectorDraft[];
-  pools: PoolDraft[];
   policies: PolicyDraft[];
   connectorNames: string[];
-  poolNames: string[];
+  localMountWhitelist: string;
+  userLocalMountBases: string;
   hasDirectoryPicker: boolean;
   pickingConnectorId: string | null;
   onTabChange: (tab: ActiveTab) => void;
@@ -53,10 +50,8 @@ interface VfsStorageAdvancedSectionProps {
   onUpdateConnector: (id: string, updater: (prev: ConnectorDraft) => ConnectorDraft) => void;
   onRemoveConnector: (id: string) => void;
   onPickConnectorRoot: (id: string) => void;
-  onAddPool: () => void;
-  onRenamePool: (id: string, nextName: string) => void;
-  onUpdatePool: (id: string, updater: (prev: PoolDraft) => PoolDraft) => void;
-  onRemovePool: (id: string) => void;
+  onLocalMountWhitelistChange: (value: string) => void;
+  onUserLocalMountBasesChange: (value: string) => void;
   onAddPolicy: () => void;
   onUpdatePolicy: (id: string, updater: (prev: PolicyDraft) => PolicyDraft) => void;
   onRemovePolicy: (id: string) => void;
@@ -64,7 +59,6 @@ interface VfsStorageAdvancedSectionProps {
 
 export const VfsStorageMainSection: React.FC<VfsStorageMainSectionProps> = ({
   isDark,
-  mainPool,
   mainConnector,
   connectors,
   hasDirectoryPicker,
@@ -104,13 +98,13 @@ export const VfsStorageMainSection: React.FC<VfsStorageMainSectionProps> = ({
 
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <label className={cn('text-sm font-black', isDark ? 'text-slate-300' : 'text-slate-700')}>
-          {t('admin.config.storage.pools.primary')}
+          {t('admin.config.storage.connectors.connector')}
           <select
             className={cn(
               'mt-1 w-full h-10 rounded-lg border px-3 text-sm font-mono font-bold',
               isDark ? 'border-white/15 bg-black/30 text-white' : 'border-slate-300 bg-white text-slate-900',
             )}
-            value={mainPool?.primary_connector || ''}
+            value={mainConnector?.name || ''}
             onChange={(event) => onSelectPrimaryConnector(event.target.value)}
           >
             <option value="">{t('common.none')}</option>
@@ -237,7 +231,17 @@ export const VfsStorageMainSection: React.FC<VfsStorageMainSectionProps> = ({
               </div>
             </label>
 
-            <div className="md:col-span-2" />
+            <label className={cn('text-sm font-black', isDark ? 'text-slate-300' : 'text-slate-700')}>
+              {t('admin.config.storage.fields.enableRecycleBin')}
+              <div className="mt-1">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={mainConnector.enable_recycle_bin}
+                  onChange={(event) => onUpdateConnector(mainConnector.id, (prev) => ({ ...prev, enable_recycle_bin: event.target.checked }))}
+                />
+              </div>
+            </label>
           </div>
 
           <ConnectorOptionFields
@@ -261,10 +265,10 @@ export const VfsStorageAdvancedSection: React.FC<VfsStorageAdvancedSectionProps>
   showAllSections,
   tab,
   connectors,
-  pools,
   policies,
   connectorNames,
-  poolNames,
+  localMountWhitelist,
+  userLocalMountBases,
   hasDirectoryPicker,
   pickingConnectorId,
   onTabChange,
@@ -273,10 +277,8 @@ export const VfsStorageAdvancedSection: React.FC<VfsStorageAdvancedSectionProps>
   onUpdateConnector,
   onRemoveConnector,
   onPickConnectorRoot,
-  onAddPool,
-  onRenamePool,
-  onUpdatePool,
-  onRemovePool,
+  onLocalMountWhitelistChange,
+  onUserLocalMountBasesChange,
   onAddPolicy,
   onUpdatePolicy,
   onRemovePolicy,
@@ -288,9 +290,9 @@ export const VfsStorageAdvancedSection: React.FC<VfsStorageAdvancedSectionProps>
       {!showAllSections && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {([
-            { value: 'pools', icon: Layers, label: t('admin.config.storage.tabs.pools') },
             { value: 'connectors', icon: Database, label: t('admin.config.storage.tabs.connectors') },
             { value: 'policies', icon: Layers, label: t('admin.config.storage.tabs.policies') },
+            { value: 'localPaths', icon: Layers, label: t('admin.config.storage.tabs.localPaths') },
           ] as const).map(({ value, icon: Icon, label }) => (
             <button
               key={value}
@@ -341,32 +343,30 @@ export const VfsStorageAdvancedSection: React.FC<VfsStorageAdvancedSectionProps>
         </div>
       )}
 
-      {(showAllSections || tab === 'pools') && (
+      {(showAllSections || tab === 'localPaths') && (
         <div className="space-y-3">
-          {showAllSections && <div className={cn('text-sm font-black tracking-wide', isDark ? 'text-slate-100' : 'text-slate-900')}>{t('admin.config.storage.sections.pools')}</div>}
-          <div className="flex items-center justify-between">
-            <div className={cn('text-xs font-black tracking-widest opacity-60', isDark ? 'text-slate-300' : 'text-slate-600')}>
-              {t('admin.config.storage.pools.title')}
-            </div>
-            <button type="button" className={cn('h-9 px-3 rounded-lg border text-sm font-black inline-flex items-center gap-2 transition-colors', isDark ? 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10' : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50')} onClick={onAddPool}>
-              <Plus size={16} />
-              {t('admin.config.storage.actions.addPool')}
-            </button>
+          {showAllSections && <div className={cn('text-sm font-black tracking-wide', isDark ? 'text-slate-100' : 'text-slate-900')}>{t('admin.config.storage.sections.localPaths')}</div>}
+          <div className={cn('text-sm font-bold opacity-70', isDark ? 'text-slate-400' : 'text-slate-600')}>
+            {t('admin.config.storage.localPaths.hint')}
           </div>
-
-          {pools.map((pool, index) => (
-            <PoolCard
-              key={pool.id}
-              pool={pool}
-              index={index}
-              isDark={isDark}
-              allowDelete={pools.length > 1}
-              connectorNames={connectorNames}
-              onRenamePool={onRenamePool}
-              onUpdatePool={onUpdatePool}
-              onRemovePool={onRemovePool}
+          <label className={cn('block text-sm font-black', isDark ? 'text-slate-300' : 'text-slate-700')}>
+            {t('admin.config.storage.localPaths.whitelist')}
+            <textarea
+              className={cn('mt-1 w-full rounded-lg border px-3 py-2 text-sm font-mono font-bold', isDark ? 'border-white/15 bg-black/30 text-white' : 'border-slate-300 bg-white text-slate-900')}
+              rows={3}
+              value={localMountWhitelist}
+              onChange={(event) => onLocalMountWhitelistChange(event.target.value)}
             />
-          ))}
+          </label>
+          <label className={cn('block text-sm font-black', isDark ? 'text-slate-300' : 'text-slate-700')}>
+            {t('admin.config.storage.localPaths.userBases')}
+            <textarea
+              className={cn('mt-1 w-full rounded-lg border px-3 py-2 text-sm font-mono font-bold', isDark ? 'border-white/15 bg-black/30 text-white' : 'border-slate-300 bg-white text-slate-900')}
+              rows={3}
+              value={userLocalMountBases}
+              onChange={(event) => onUserLocalMountBasesChange(event.target.value)}
+            />
+          </label>
         </div>
       )}
 
@@ -399,7 +399,7 @@ export const VfsStorageAdvancedSection: React.FC<VfsStorageAdvancedSectionProps>
               policy={policy}
               index={index}
               isDark={isDark}
-              poolNames={poolNames}
+              connectorNames={connectorNames}
               onUpdatePolicy={onUpdatePolicy}
               onRemovePolicy={onRemovePolicy}
             />
