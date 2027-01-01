@@ -306,7 +306,7 @@ export const applyThumbnailDraft = (
 ): string => {
   const parsed = configAdapter.parse(content);
   if (!isRecord(parsed)) {
-    throw new Error("TOML root must be an object");
+    throw new Error("Config root must be an object");
   }
   const next = deepClone(parsed);
   const vfsStorageHub = ensureRecord(next, "vfs_storage_hub");
@@ -430,7 +430,7 @@ export const applyCompressionDraft = (
 ): string => {
   const parsed = configAdapter.parse(content);
   if (!isRecord(parsed)) {
-    throw new Error("TOML root must be an object");
+    throw new Error("Config root must be an object");
   }
   const next = deepClone(parsed);
   const vfsStorageHub = ensureRecord(next, "vfs_storage_hub");

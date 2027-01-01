@@ -217,7 +217,7 @@ export const parseVfsStorageDraftFromContent = (
   try {
     const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) {
-      return { ...buildDefaultVfsStorageState(), error: 'TOML root must be an object' };
+      return { ...buildDefaultVfsStorageState(), error: 'Config root must be an object' };
     }
 
     const vfsHub = isRecord(parsed["vfs_storage_hub"]) ? parsed["vfs_storage_hub"] : {};
@@ -392,7 +392,7 @@ export const applyVfsDraftToContent = ({
   try {
     const parsed = configAdapter.parse(content);
     if (!isRecord(parsed)) {
-      return { ok: false, reason: 'parse_root', message: 'TOML root must be an object' };
+      return { ok: false, reason: 'parse_root', message: 'Config root must be an object' };
     }
 
     const nextConfig = deepClone(parsed);

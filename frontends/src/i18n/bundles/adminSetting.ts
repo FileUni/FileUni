@@ -601,7 +601,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "Change Profile",
                 "dbDsn": "Database DSN",
                 "dsnNote": "Note: Manual edits to the DSN will override form values.",
-                "rawToml": "Configuration Preview (TOML)",
+                "rawToml": "Configuration Preview (YAML)",
                 "useTls": "Use Secure Connection (TLS/SSL)",
                 "dbType": "Database",
                 "host": "Host",
@@ -842,7 +842,7 @@ const adminSettingBundle = defineLocaleBundle({
                 },
                 "thumbnail": {
                     "title": "Thumbnail Settings",
-                    "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing TOML by hand.",
+                    "subtitle": "Configure the built-in image pipeline, desktop-only external tools, and video frame capture strategy without editing YAML by hand.",
                     "applied": "Thumbnail settings applied",
                     "imageEnabled": "Enable Image Thumbnails",
                     "thumbSizePx": "Thumbnail Edge Size (px)",
@@ -1143,7 +1143,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "At least 1 connector is required",
                         "minimumOnePool": "At least 1 pool is required",
                         "errors": {
-                            "parseRoot": "TOML root must be an object",
+                            "parseRoot": "Config root must be an object",
                             "parseFailed": "Failed to parse config: {{message}}",
                             "atLeastOneConnector": "At least 1 connector is required",
                             "connectorNamesUnique": "Connector names must be unique",
@@ -1546,7 +1546,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "重新选择画像",
                 "dbDsn": "数据库连接串 (DSN)",
                 "dsnNote": "提示：手动修改连接串会覆盖表单生成的内容。",
-                "rawToml": "配置文件预览 (TOML)",
+                "rawToml": "配置文件预览 (YAML)",
                 "useTls": "使用安全连接 (TLS/SSL)",
                 "dbType": "数据库",
                 "host": "主机地址 (IP)",
@@ -1787,7 +1787,7 @@ const adminSettingBundle = defineLocaleBundle({
                 },
                 "thumbnail": {
                     "title": "缩略图配置",
-                    "subtitle": "配置内置图片缩略图管线、桌面外部工具路径与视频截帧策略，无需手写 TOML。",
+                    "subtitle": "配置内置图片缩略图管线、桌面外部工具路径与视频截帧策略，无需手写 YAML。",
                     "applied": "缩略图设置已应用",
                     "imageEnabled": "启用图片缩略图",
                     "thumbSizePx": "缩略图边长（像素）",
@@ -2088,7 +2088,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "至少需要 1 个连接器",
                         "minimumOnePool": "至少需要 1 个存储池",
                         "errors": {
-                            "parseRoot": "TOML 根必须为对象",
+                            "parseRoot": "配置根必须为对象",
                             "parseFailed": "解析配置失败: {{message}}",
                             "atLeastOneConnector": "至少需要 1 个连接器",
                             "connectorNamesUnique": "连接器名称必须唯一",
@@ -2491,7 +2491,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "Change Profile",
                 "dbDsn": "Database DSN",
                 "dsnNote": "Note: Manual edits to the DSN will override form values.",
-                "rawToml": "Configuration Preview (TOML)",
+                "rawToml": "Configuration Preview (YAML)",
                 "useTls": "Use Secure Connection (TLS/SSL)",
                 "dbType": "Database",
                 "host": "Host",
@@ -3033,7 +3033,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "Se requiere al menos 1 conector",
                         "minimumOnePool": "Se requiere al menos 1 pool",
                         "errors": {
-                            "parseRoot": "La raíz TOML debe ser un objeto",
+                            "parseRoot": "La raíz de la configuración debe ser un objeto",
                             "parseFailed": "Error al parsear config: {{message}}",
                             "atLeastOneConnector": "Se requiere al menos 1 conector",
                             "connectorNamesUnique": "Los nombres de conectores deben ser únicos",
@@ -3061,8 +3061,8 @@ const adminSettingBundle = defineLocaleBundle({
                 "quickSettings": {
                     "title": "Ajustes rapidos",
                     "subtitle": "Configuración paso a paso de opciones comunes para completar la configuración inicial rápidamente.",
-                    "parseErrorTitle": "El TOML actual no puede parsearse en modo amigable.",
-                    "parseErrorHint": "Corrija el TOML en el editor de configuracion de la pagina y vuelva a abrir los ajustes rapidos.",
+                    "parseErrorTitle": "La configuración actual no puede parsearse en modo amigable.",
+                    "parseErrorHint": "Corrija la configuración en el editor de configuracion de la pagina y vuelva a abrir los ajustes rapidos.",
                     "setupHintTitle": "推荐：拿不准就保持默认",
                     "setupHintDesc": "默认方案已经适合大多数首次安装场景，后续随时都能再改。",
                     "steps": {
@@ -3436,7 +3436,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "Change Profile",
                 "dbDsn": "Database DSN",
                 "dsnNote": "Note: Manual edits to the DSN will override form values.",
-                "rawToml": "Configuration Preview (TOML)",
+                "rawToml": "Configuration Preview (YAML)",
                 "useTls": "Use Secure Connection (TLS/SSL)",
                 "dbType": "Database",
                 "host": "Host",
@@ -3677,7 +3677,7 @@ const adminSettingBundle = defineLocaleBundle({
                 },
                 "thumbnail": {
                     "title": "缩略图配置",
-                    "subtitle": "配置内置图片缩略图管线、桌面外部工具路径与视频截帧策略，无需手写 TOML。",
+                    "subtitle": "配置内置图片缩略图管线、桌面外部工具路径与视频截帧策略，无需手写 YAML。",
                     "applied": "缩略图设置已应用",
                     "imageEnabled": "启用图片缩略图",
                     "thumbSizePx": "缩略图边长（像素）",
@@ -3978,7 +3978,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "至少需要 1 个连接器",
                         "minimumOnePool": "至少需要 1 个存储池",
                         "errors": {
-                            "parseRoot": "TOML 根必须为对象",
+                            "parseRoot": "配置根必须为对象",
                             "parseFailed": "解析配置失败: {{message}}",
                             "atLeastOneConnector": "至少需要 1 个连接器",
                             "connectorNamesUnique": "连接器名称必须唯一",
@@ -4381,7 +4381,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "Change Profile",
                 "dbDsn": "Database DSN",
                 "dsnNote": "Note: Manual edits to the DSN will override form values.",
-                "rawToml": "Configuration Preview (TOML)",
+                "rawToml": "Configuration Preview (YAML)",
                 "useTls": "Use Secure Connection (TLS/SSL)",
                 "dbType": "Database",
                 "host": "Host",
@@ -4923,7 +4923,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "Au moins 1 connecteur est requis",
                         "minimumOnePool": "Au moins 1 pool est requis",
                         "errors": {
-                            "parseRoot": "La racine TOML doit être un objet",
+                            "parseRoot": "La racine de la configuration doit être un objet",
                             "parseFailed": "Échec du parsing de config : {{message}}",
                             "atLeastOneConnector": "Au moins 1 connecteur est requis",
                             "connectorNamesUnique": "Les noms de connecteurs doivent être uniques",
@@ -4951,8 +4951,8 @@ const adminSettingBundle = defineLocaleBundle({
                 "quickSettings": {
                     "title": "Parametres rapides",
                     "subtitle": "Configuration pas a pas des options courantes pour terminer rapidement la configuration initiale.",
-                    "parseErrorTitle": "Le TOML actuel ne peut pas être parsé en mode convivial.",
-                    "parseErrorHint": "Corrigez le TOML dans l'editeur de configuration de la page, puis rouvrez les parametres rapides.",
+                    "parseErrorTitle": "La configuration actuelle ne peut pas être parsée en mode convivial.",
+                    "parseErrorHint": "Corrigez la configuration dans l'editeur de configuration de la page, puis rouvrez les parametres rapides.",
                     "setupHintTitle": "推荐：拿不准就保持默认",
                     "setupHintDesc": "默认方案已经适合大多数首次安装场景，后续随时都能再改。",
                     "steps": {
@@ -5326,7 +5326,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "Change Profile",
                 "dbDsn": "Database DSN",
                 "dsnNote": "Note: Manual edits to the DSN will override form values.",
-                "rawToml": "Configuration Preview (TOML)",
+                "rawToml": "Configuration Preview (YAML)",
                 "useTls": "Use Secure Connection (TLS/SSL)",
                 "dbType": "Database",
                 "host": "Host",
@@ -5868,7 +5868,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "Требуется как минимум 1 коннектор",
                         "minimumOnePool": "Требуется как минимум 1 пул",
                         "errors": {
-                            "parseRoot": "Корень TOML должен быть объектом",
+                            "parseRoot": "Корень конфигурации должен быть объектом",
                             "parseFailed": "Не удалось распарсить config: {{message}}",
                             "atLeastOneConnector": "Требуется как минимум 1 коннектор",
                             "connectorNamesUnique": "Имена коннекторов должны быть уникальны",
@@ -5896,8 +5896,8 @@ const adminSettingBundle = defineLocaleBundle({
                 "quickSettings": {
                     "title": "Быстрые настройки",
                     "subtitle": "Пошаговая настройка основных параметров для быстрого завершения первоначальной конфигурации.",
-                    "parseErrorTitle": "Текущий TOML не может быть разобран в удобном режиме.",
-                    "parseErrorHint": "Исправьте TOML в редакторе конфигурации страницы, затем снова откройте быстрые настройки.",
+                    "parseErrorTitle": "Текущая конфигурация не может быть разобрана в удобном режиме.",
+                    "parseErrorHint": "Исправьте конфигурацию в редакторе конфигурации страницы, затем снова откройте быстрые настройки.",
                     "setupHintTitle": "推荐：拿不准就保持默认",
                     "setupHintDesc": "默认方案已经适合大多数首次安装场景，后续随时都能再改。",
                     "steps": {
@@ -6271,7 +6271,7 @@ const adminSettingBundle = defineLocaleBundle({
                 "changeProfile": "Change Profile",
                 "dbDsn": "Database DSN",
                 "dsnNote": "Note: Manual edits to the DSN will override form values.",
-                "rawToml": "Configuration Preview (TOML)",
+                "rawToml": "Configuration Preview (YAML)",
                 "useTls": "Use Secure Connection (TLS/SSL)",
                 "dbType": "Database",
                 "host": "Host",
@@ -6813,7 +6813,7 @@ const adminSettingBundle = defineLocaleBundle({
                         "minimumOneConnector": "少なくとも 1 つのコネクタが必要です",
                         "minimumOnePool": "少なくとも 1 つのプールが必要です",
                         "errors": {
-                            "parseRoot": "TOML の root はオブジェクトである必要があります",
+                            "parseRoot": "設定の root はオブジェクトである必要があります",
                             "parseFailed": "config の解析に失敗しました: {{message}}",
                             "atLeastOneConnector": "少なくとも 1 つのコネクタが必要です",
                             "connectorNamesUnique": "コネクタ名は一意である必要があります",
@@ -6841,8 +6841,8 @@ const adminSettingBundle = defineLocaleBundle({
                 "quickSettings": {
                     "title": "クイック設定",
                     "subtitle": "よく使う項目を順番に設定し、初期設定をすばやく完了できます。",
-                    "parseErrorTitle": "現在の TOML はフレンドリーモードで解析できません。",
-                    "parseErrorHint": "ページの設定エディターで TOML を修正してから、クイック設定を再度開いてください。",
+                    "parseErrorTitle": "現在の設定はフレンドリーモードで解析できません。",
+                    "parseErrorHint": "ページの設定エディターで設定を修正してから、クイック設定を再度開いてください。",
                     "setupHintTitle": "推荐：拿不准就保持默认",
                     "setupHintDesc": "默认方案已经适合大多数首次安装场景，后续随时都能再改。",
                     "steps": {

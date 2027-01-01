@@ -1447,12 +1447,12 @@ export const recommendedAllocatorPolicyForRuntime = (
 
 export const parseConfig = (
   content: string,
-  parseToml: (source: string) => unknown,
+  parseYaml: (source: string) => unknown,
 ): { value: ConfigObject | null; error: string | null } => {
   try {
-    const parsed = parseToml(content);
+    const parsed = parseYaml(content);
     if (!isRecord(parsed)) {
-      return { value: null, error: "TOML root must be an object" };
+      return { value: null, error: "Config root must be an object" };
     }
     return { value: parsed, error: null };
   } catch (error) {

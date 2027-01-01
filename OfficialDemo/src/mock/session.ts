@@ -83,7 +83,7 @@ export interface DemoSession {
   accessToken: string | null;
   refreshToken: string | null;
   configYaml: string;
-  appliedConfigToml: string;
+  appliedConfigYaml: string;
   userFileSettings: ReturnType<typeof defaultUserFileSettings>;
   draftFiles: Record<string, string>;
   s3Keys: ReturnType<typeof buildDemoS3Keys>;
@@ -272,7 +272,7 @@ const cloneSessionState = (id: string): DemoSession => ({
   accessToken: null,
   refreshToken: null,
   configYaml: DEFAULT_CONFIG_YAML,
-  appliedConfigToml: DEFAULT_CONFIG_YAML,
+  appliedConfigYaml: DEFAULT_CONFIG_YAML,
   userFileSettings: defaultUserFileSettings(),
   draftFiles: {},
   s3Keys: buildDemoS3Keys(id),

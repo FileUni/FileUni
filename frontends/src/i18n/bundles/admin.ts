@@ -745,7 +745,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "At least 1 connector is required",
                     "minimumOnePool": "At least 1 pool is required",
                     "errors": {
-                        "parseRoot": "TOML root must be an object",
+                        "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
                         "atLeastOneConnector": "At least 1 connector is required",
                         "connectorNamesUnique": "Connector names must be unique",
@@ -1739,7 +1739,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "至少需要 1 个连接器",
                     "minimumOnePool": "至少需要 1 个存储池",
                     "errors": {
-                        "parseRoot": "TOML 根必须为对象",
+                        "parseRoot": "配置根必须为对象",
                         "parseFailed": "解析配置失败: {{message}}",
                         "atLeastOneConnector": "至少需要 1 个连接器",
                         "connectorNamesUnique": "连接器名称必须唯一",
@@ -2733,7 +2733,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "At least 1 connector is required",
                     "minimumOnePool": "At least 1 pool is required",
                     "errors": {
-                        "parseRoot": "TOML root must be an object",
+                        "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
                         "atLeastOneConnector": "At least 1 connector is required",
                         "connectorNamesUnique": "Connector names must be unique",
@@ -3727,7 +3727,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "At least 1 connector is required",
                     "minimumOnePool": "At least 1 pool is required",
                     "errors": {
-                        "parseRoot": "TOML root must be an object",
+                        "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
                         "atLeastOneConnector": "At least 1 connector is required",
                         "connectorNamesUnique": "Connector names must be unique",
@@ -4721,7 +4721,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "At least 1 connector is required",
                     "minimumOnePool": "At least 1 pool is required",
                     "errors": {
-                        "parseRoot": "TOML root must be an object",
+                        "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
                         "atLeastOneConnector": "At least 1 connector is required",
                         "connectorNamesUnique": "Connector names must be unique",
@@ -5715,7 +5715,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "At least 1 connector is required",
                     "minimumOnePool": "At least 1 pool is required",
                     "errors": {
-                        "parseRoot": "TOML root must be an object",
+                        "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
                         "atLeastOneConnector": "At least 1 connector is required",
                         "connectorNamesUnique": "Connector names must be unique",
@@ -6709,7 +6709,7 @@ const adminBundle = defineLocaleBundle({
                     "minimumOneConnector": "At least 1 connector is required",
                     "minimumOnePool": "At least 1 pool is required",
                     "errors": {
-                        "parseRoot": "TOML root must be an object",
+                        "parseRoot": "Config root must be an object",
                         "parseFailed": "Failed to parse config: {{message}}",
                         "atLeastOneConnector": "At least 1 connector is required",
                         "connectorNamesUnique": "Connector names must be unique",
