@@ -43,3 +43,9 @@
 - 前端 typecheck 剩 5 个既有错误，都是 security 文案缺 `totpConfirmNotSaved`，与本次改动无关。
 - 未验证：保存系统配置、OfficialDemo、Tauri GUI。
 - 路由器没有部署新版，等明确指示。
+
+## 2027-01-02 构建脚本
+
+- 新增统一构建脚本 `script/build.sh`，以后编译都用它：`./script/build.sh [target]`，默认 aarch64-unknown-linux-musl、release。脚本先编前端，再用 zig 做交叉编译，包装脚本由它自己生成在 target 目录下，不再手工拼交叉编译命令。
+- Rust 一律用日更版，脚本里锁定 nightly-2027-01-01 并校验，不用稳定版，不跟进更新。
+- flake.nix 的 devShell 带上 zig（zigPackages），Rust 工具链说明锁定 nightly-2027-01-01。

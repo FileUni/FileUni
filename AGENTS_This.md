@@ -12,6 +12,11 @@ Rust (edition 2024, Axum 0.8, Tauri 2.10, SeaORM 1.1) plus Bun, Astro, React, an
 - `fileuni-extensions/`: plugin examples. Plugin base: `crates/yh-extension-manager-v2`.
 - `script/`: build and release scripts. `_TmpData/`: test data, test databases, and test configs.
 
+## Build
+
+- Build only through `./script/build.sh [target] [--release|--debug] [--skip-frontend]`. Default target is `aarch64-unknown-linux-musl`, default profile is release. The script builds the frontend first, then cross-compiles with zig (`zig cc`/`zig c++`/`zig ar` wrappers it generates under `target/`). Do not hand-assemble cross-compile commands or compiler wrappers.
+- Rust is nightly only, pinned to `nightly-2027-01-01` in the script. No stable toolchain, no `rustup update` to chase new versions.
+
 ## Commands That Do Not Exit
 
 - `vite build` and `typesafe-i18n` keep running after finishing. Never pipe them into `tail` or `head`; use `timeout` or redirect to a file. Manual `typesafe-i18n` calls need `--no-watch`.

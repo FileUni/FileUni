@@ -17,6 +17,7 @@
         desktopPackages
         android
         jsPackages
+        zigPackages
         ;
     in
     {
@@ -26,7 +27,8 @@
           ++ rustPackages.packages
           ++ desktopPackages.packages
           ++ android.packages
-          ++ jsPackages;
+          ++ jsPackages
+          ++ zigPackages;
 
         env = rustPackages.env // desktopPackages.env // android.env;
 
@@ -39,6 +41,7 @@
           echo "== FileUni devShell =="
           echo "  Rust 工具链由 rustup 管理，首次进入请执行："
           echo "    rustup toolchain install nightly-2027-01-01 && rustup default nightly-2027-01-01"
+          echo "  编译统一用 ./script/build.sh（zig 交叉编译，Rust nightly-2027-01-01）"
           echo "  bun 依赖："
           echo "    bun install"
           echo "==========================================================="
