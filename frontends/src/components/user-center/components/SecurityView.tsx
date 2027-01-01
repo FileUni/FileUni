@@ -16,6 +16,7 @@ import {
   whenNonEmptyString,
 } from '@/lib/api.ts';
 import { showApiErrorToast } from '@/lib/feedback.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { isPhoneInputValid, normalizeEmailInput, normalizePhoneInput } from '@/lib/contactNormalize.ts';
 import type { components } from '@/types/api.ts';
 import { CaptchaChallenge, type CaptchaPayload } from '@/components/common/CaptchaChallenge.tsx';
@@ -38,7 +39,7 @@ type SecurityUserResponse = UserResponse & {
 
 export const SecurityView = () => {
   const { t } = useTranslation();
-  const { currentUserData } = useAuthStore();
+  const { currentUserData, logout } = useAuthStore();
   const resolvedTheme = useResolvedTheme();
   const { addToast } = useToastStore();
   const { capabilities } = useConfigStore();
@@ -83,6 +84,24 @@ export const SecurityView = () => {
 
   useEffect(() => { fetchSecurity(); }, [fetchSecurity]);
 
+
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    if (!currentUserData?.user.id || deletingAccount) return;
+    setDeletingAccount(true);
+    try {
+      await extractData(client.DELETE('/api/v1/users/auth/{user_id}/delete-account', {
+        params: { path: { user_id: currentUserData.user.id } },
+        body: { password: await hashAccountPassword(deleteConfirm.password) },
+      }));
+      logout();
+    } catch (error) {
+      showApiErrorToast(addToast, t, error);
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const handleModalClose = () => {
     setActiveModal(null);
@@ -555,7 +574,7 @@ export const SecurityView = () => {
             placeholder={t('security.currentPassword')}
             inputClassName="border-red-500/20 bg-white text-center text-slate-900 placeholder:text-slate-500 shadow-sm focus:border-red-500 dark:bg-white/[0.03] dark:text-white dark:placeholder:text-white/30"
           />
-          <Button className="w-full h-14 bg-red-500 hover:bg-red-600 text-white shadow-red-500/20" disabled={deleteConfirm.phrase !== t('auth.deleteConfirmPhrase') || !deleteConfirm.password}>
+          <Button className="w-full h-14 bg-red-500 hover:bg-red-600 text-white shadow-red-500/20" disabled={deleteConfirm.phrase !== t('auth.deleteConfirmPhrase') || !deleteConfirm.password || deletingAccount} onClick={() => void handleDeleteAccount()}>
             {t('security.deleteEverything')}
           </Button>
           </div>

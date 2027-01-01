@@ -210,7 +210,7 @@ impl UserUpdateService {
             yhlog("warn", "Target user not found, password change failed");
             return Ok(false);
         };
-        if !password_policy::verify_user_password(
+        if !password_policy::verify_frontend_password_digest(
             &request.old_password,
             existing_user.password_type,
             &existing_user.password_hash,
@@ -228,7 +228,7 @@ impl UserUpdateService {
                 "New password must be at least 6 characters long".to_string(),
             ));
         }
-        let new_password_record = password_policy::hash_user_password(&request.new_password)
+        let new_password_record = password_policy::hash_frontend_password_digest(&request.new_password)
             .await
             .map_err(|e| {
                 sea_orm::DbErr::Custom(format!("New password encryption failed: {}", e))

@@ -14,6 +14,7 @@ import {
   Hash, RotateCcw, Cloud
 } from 'lucide-react';
 import { client, extractData } from '@/lib/api.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { normalizeEmailInput, normalizePhoneInput, isPhoneInputValid } from '@/lib/contactNormalize.ts';
 import type { components } from '@/types/api.ts';
 import { cn } from '@/lib/utils.ts';
@@ -259,7 +260,7 @@ export const AdminUserEditView = ({ userId: initialUserId }: { userId?: string }
     try {
       await client.POST('/api/v1/users/admin/users/{user_id}/reset-password', {
         params: { path: { user_id: userId } },
-        body: { new_password: newPassword }
+        body: { new_password: await hashAccountPassword(newPassword) }
       });
       addToast(t('admin.users.resetPwdSuccess'), 'success');
       setResetPwdOpen(false);

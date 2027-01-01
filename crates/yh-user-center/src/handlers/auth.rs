@@ -344,7 +344,14 @@ pub async fn register(
             let user_response = UserResponse::from(user);
             Ok(state.create_success_response_ctx(&ctx, user_response))
         }
-        Err(e) => Err(state.error(&ctx, ErrorCode::UserOperationFailed, e.to_string())),
+        Err(e) => {
+            let message = e.to_string();
+            if message.contains(crate::password_policy::FRONTEND_PASSWORD_DIGEST_ERROR) {
+                Err(state.error(&ctx, ErrorCode::InvalidParameter, message))
+            } else {
+                Err(state.error(&ctx, ErrorCode::UserOperationFailed, message))
+            }
+        }
     }
 }
 #[derive(serde::Deserialize, utoipa::IntoParams)]
@@ -587,6 +594,9 @@ pub async fn login(
         Ok(None) => Err(state.error(&ctx, ErrorCode::InvalidCredentials, "Invalid credentials")),
         Err(e) => {
             let error_msg = e.to_string();
+            if error_msg.contains(crate::password_policy::FRONTEND_PASSWORD_DIGEST_ERROR) {
+                return Err(state.error(&ctx, ErrorCode::InvalidParameter, error_msg));
+            }
             if error_msg.contains(crate::consts::ERR_MAX_DEVICES_EXCEEDED) {
                 return Err(state.error(&ctx, ErrorCode::MaxDevicesExceeded, error_msg));
             }

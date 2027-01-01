@@ -11,6 +11,7 @@ import {
   whenNonEmptyString,
 } from '@/lib/api.ts';
 import { normalizeEmailInput, normalizePhoneInput } from '@/lib/contactNormalize.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { Button } from '@/components/ui/Button.tsx';
 import { Input } from '@/components/ui/Input.tsx';
 import { useToastStore } from '@/stores/toast';
@@ -297,6 +298,7 @@ export const ForgotPasswordView = () => {
     if (!options) return;
     setLoading(true);
     try {
+      const newPasswordDigest = await hashAccountPassword(resetForm.newPassword);
       if (selectedMethod === 'question') {
 
         await extractData(client.POST('/api/v1/users/public/reset-password-by-security', {
@@ -305,7 +307,7 @@ export const ForgotPasswordView = () => {
             username_or_email_or_phone_or_uid: identifier,
             security_question: options.security_question ?? '',
             security_answer: verifyForm.answer,
-            new_password: resetForm.newPassword,
+            new_password: newPasswordDigest,
             captcha_token: captchaTokenForSubmit || null,
             captcha_code: isTurnstileCaptcha ? null : (captchaCode || null),
           }
@@ -316,7 +318,7 @@ export const ForgotPasswordView = () => {
 
         await extractData(client.POST('/api/v1/users/public/forgot-password/reset', {
           headers: { "X-No-Toast": "true" },
-          body: { user_id: options.user_id, token: resetForm.token, new_password: resetForm.newPassword }
+          body: { user_id: options.user_id, token: resetForm.token, new_password: newPasswordDigest }
         }));
         addToast(t('forgotPassword.resetSuccess'), 'success');
         window.location.hash = 'mod=public&page=login';

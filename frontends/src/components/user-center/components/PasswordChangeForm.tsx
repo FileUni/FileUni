@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button.tsx';
 import { useAuthStore } from '@/stores/auth.ts';
 import { client, extractData } from '@/lib/api.ts';
 import { showApiErrorToast } from '@/lib/feedback.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { useToastStore } from '@/stores/toast';
 import { Lock, Key, CheckCircle2, XCircle } from 'lucide-react';
 import { FormField } from '@/components/common/FormField.tsx';
@@ -41,11 +42,15 @@ export const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({
     setLoading(true);
     try {
       if (!currentUserData?.user.id) return;
+      const [oldPasswordDigest, newPasswordDigest] = await Promise.all([
+        hashAccountPassword(oldPassword),
+        hashAccountPassword(newPassword),
+      ]);
       await extractData(client.POST('/api/v1/users/auth/{user_id}/change-password', {
         params: { path: { user_id: currentUserData.user.id } },
         body: {
-          old_password: oldPassword,
-          new_password: newPassword,
+          old_password: oldPasswordDigest,
+          new_password: newPasswordDigest,
         }
       }));
 

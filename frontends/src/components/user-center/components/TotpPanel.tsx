@@ -4,6 +4,7 @@ import '@/lib/i18n';
 import { QRCodeSVG } from 'qrcode.react';
 import { Copy, Download, HelpCircle, ShieldCheck } from 'lucide-react';
 import { client, extractData } from '@/lib/api.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { copyTextWithToast, showApiErrorToast } from '@/lib/feedback.ts';
 import { useToastStore } from '@/stores/toast';
 import { Badge } from '@/components/ui/Badge.tsx';
@@ -78,7 +79,7 @@ export const TotpPanel = () => {
         return;
       }
       const next = await extractData<TotpBeginResponse>(
-        client.POST('/api/v1/users/me/totp/begin', { body: { password } }),
+        client.POST('/api/v1/users/me/totp/begin', { body: { password: await hashAccountPassword(password) } }),
       );
       setPassword('');
       setCode('');

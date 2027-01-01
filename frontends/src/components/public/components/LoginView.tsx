@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button.tsx";
 import { Input } from "@/components/ui/Input.tsx";
 import { useNavigationStore } from "@/stores/navigation.ts";
 import { cn } from "@/lib/utils.ts";
+import { hashAccountPassword } from "@/lib/accountPassword.ts";
 import { showApiErrorToast } from '@/lib/feedback.ts';
 import { whenDefined, whenNonEmptyString } from '@/lib/api.ts';
 import { PublicCenteredCard } from "./public-ui/PublicCenteredCard.tsx";
@@ -144,11 +145,12 @@ export const LoginView = () => {
         setTurnstileToken("");
       }
 
+      const passwordDigest = await hashAccountPassword(password);
       const loginData = await extractData<components["schemas"]["LoginResponse"]>(
         client.POST("/api/v1/users/public/login", {
           body: {
             username_or_email_or_phone_or_uid: identifier,
-            password: password,
+            password: passwordDigest,
             captcha_token: captchaTokenForSubmit || null,
             captcha_code: isTurnstileCaptcha ? null : (captchaCode || null),
             ...(submittedTotpCode ? { totp_code: submittedTotpCode } : {}),
@@ -250,11 +252,12 @@ export const LoginView = () => {
   const fetchPublicSessions = async (submittedTotpCode?: string) => {
     try {
       const sessionTotpCode = submittedTotpCode || totpCode.trim();
+      const passwordDigest = await hashAccountPassword(password);
       const resData = await extractData<components["schemas"]["SessionListResponse"]>(
         client.POST("/api/v1/users/public/sessions/list", {
           body: {
             username_or_email_or_phone_or_uid: identifier,
-            password: password,
+            password: passwordDigest,
             ...(sessionTotpCode ? { totp_code: sessionTotpCode } : {}),
           },
         })
@@ -272,12 +275,13 @@ export const LoginView = () => {
 
   const handleRevokeSession = async (sessionId: string) => {
     try {
+      const passwordDigest = await hashAccountPassword(password);
       await extractData(client.POST(
         "/api/v1/users/public/sessions/delete",
         {
           body: {
             username_or_email_or_phone_or_uid: identifier,
-            password: password,
+            password: passwordDigest,
             session_id: sessionId,
             ...(totpCode.trim() ? { totp_code: totpCode.trim() } : {}),
           },
@@ -604,12 +608,13 @@ export const LoginView = () => {
                   className="w-full border-red-500/20 bg-white/[0.03] text-red-400 hover:bg-red-500 hover:text-white"
                   onClick={async () => {
                     if (!confirm(t("sessions.revokeConfirm"))) return;
+                    const passwordDigest = await hashAccountPassword(password);
                     const { data } = await client.POST(
                       "/api/v1/users/public/sessions/delete-all",
                       {
                         body: {
                           username_or_email_or_phone_or_uid: identifier,
-                          password: password,
+                          password: passwordDigest,
                           ...(totpCode.trim() ? { totp_code: totpCode.trim() } : {}),
                         },
                       },

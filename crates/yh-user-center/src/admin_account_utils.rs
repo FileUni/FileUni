@@ -97,7 +97,7 @@ async fn hash_admin_password(password: &str) -> DbResult<yh_password_hash::Passw
             "Admin password must be at least 8 characters long".to_string(),
         ));
     }
-    password_policy::hash_user_password(password)
+    password_policy::hash_plain_account_password(password)
         .await
         .map_err(|e| sea_orm::DbErr::Custom(format!("Password encryption failed: {}", e)))
 }
@@ -293,7 +293,7 @@ pub async fn reset_admin_password(
             .await;
         }
     };
-    let password_record = password_policy::hash_user_password(&new_password)
+    let password_record = password_policy::hash_plain_account_password(&new_password)
         .await
         .map_err(|e| sea_orm::DbErr::Custom(format!("Password encryption failed: {}", e)))?;
     let mut admin_active: ActiveModel = admin.into();

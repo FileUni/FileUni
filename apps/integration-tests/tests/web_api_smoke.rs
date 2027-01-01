@@ -3,6 +3,7 @@ mod common;
 use bytes::Bytes;
 use common::{
     ADMIN_USERNAME, INITIAL_ADMIN_PASSWORD, TestServer, UPDATED_ADMIN_PASSWORD, expect_error,
+    frontend_password_digest,
 };
 use futures::StreamExt;
 use futures::stream;
@@ -80,8 +81,8 @@ async fn web_api_smoke_covers_auth_and_basic_file_lifecycle() -> Result<(), Stri
         .post_json(
             &change_password_path,
             json!({
-                "old_password": initial_password,
-                "new_password": UPDATED_ADMIN_PASSWORD,
+                "old_password": frontend_password_digest(&initial_password),
+                "new_password": frontend_password_digest(UPDATED_ADMIN_PASSWORD),
             }),
         )
         .await?;

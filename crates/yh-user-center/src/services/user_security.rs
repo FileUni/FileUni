@@ -34,7 +34,7 @@ impl UserSecurityService {
     ) -> DbResult<bool> {
         yhlog("info", &format!("Update security question, ID: {}", id));
         if let Some(existing_user) = Entity::find_by_id(id).one(db).await? {
-            let answer_record = password_policy::hash_user_password(answer)
+            let answer_record = password_policy::hash_security_answer(answer)
                 .await
                 .map_err(|e| {
                     sea_orm::DbErr::Custom(format!("Security answer encryption failed: {}", e))
@@ -91,7 +91,7 @@ impl UserSecurityService {
             if user.security_question.as_ref() == Some(&question.to_string())
                 && let Some(ref stored_answer) = user.security_answer
                 && let Some(stored_answer_type) = user.security_answer_type
-                && password_policy::verify_user_password(answer, stored_answer_type, stored_answer)
+                && password_policy::verify_security_answer(answer, stored_answer_type, stored_answer)
                     .await
                     .map_err(|e| {
                         sea_orm::DbErr::Custom(format!("Password verification failed: {}", e))
@@ -101,7 +101,7 @@ impl UserSecurityService {
                 let password_config = password_policy::current_password_hash_config()
                     .await
                     .map_err(sea_orm::DbErr::Custom)?;
-                let verification = password_policy::verify_user_password_with_config(
+                let verification = password_policy::verify_security_answer_with_config(
                     answer,
                     stored_answer_type,
                     stored_answer,
@@ -112,7 +112,7 @@ impl UserSecurityService {
                     sea_orm::DbErr::Custom(format!("Password verification failed: {}", e))
                 })?;
                 if password_config.auto_upgrade && verification.needs_rehash {
-                    match password_policy::hash_user_password_with_config(answer, &password_config)
+                    match password_policy::hash_security_answer_with_config(answer, &password_config)
                         .await
                     {
                         Ok(record) => {
@@ -183,7 +183,7 @@ impl UserSecurityService {
                     "New password must be at least 6 characters long".to_string(),
                 ));
             }
-            let new_password_record = password_policy::hash_user_password(new_password)
+            let new_password_record = password_policy::hash_frontend_password_digest(new_password)
                 .await
                 .map_err(|e| {
                     sea_orm::DbErr::Custom(format!("New password encryption failed: {}", e))
@@ -212,7 +212,7 @@ impl UserSecurityService {
         }
         if let Some(user) = Entity::find_by_id(user_id).one(db).await? {
 
-            let new_password_record = password_policy::hash_user_password(new_password)
+            let new_password_record = password_policy::hash_frontend_password_digest(new_password)
                 .await
                 .map_err(|e| {
                     sea_orm::DbErr::Custom(format!("New password encryption failed: {}", e))

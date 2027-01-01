@@ -155,7 +155,7 @@ const adminRecord: DemoAdminUserRecord = {
   last_login_at: null,
   email_verified: true,
   phone_verified: false,
-  password: 'fileuni888',
+  password: '60558d4c9267fc2c6dce880d74f73e077f7eee8d6ef3684c5c1744c44262d977',
 };
 
 const userRecords = new Map<string, DemoAdminUserRecord>([
@@ -179,7 +179,7 @@ const userRecords = new Map<string, DemoAdminUserRecord>([
       last_login_at: '2026-04-05T10:00:00.000Z',
       email_verified: true,
       phone_verified: false,
-      password: 'showcase888',
+      password: '1c31cc7a2d94e41654f8b79b10bce9aeb775ea09d07d7e98aa9d8fd7242cab19',
     },
   ],
 ]);
@@ -615,7 +615,7 @@ export const createDemoUser = (payload: Record<string, unknown>) => {
     last_login_at: null,
     email_verified: false,
     phone_verified: false,
-    password: typeof payload.password === 'string' && payload.password.length > 0 ? payload.password : 'fileuni888',
+    password: typeof payload.password === 'string' && payload.password.length > 0 ? payload.password : '60558d4c9267fc2c6dce880d74f73e077f7eee8d6ef3684c5c1744c44262d977',
   };
   userRecords.set(id, record);
   fileSettingsStore.set(id, defaultUserFileSettings());

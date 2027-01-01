@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import "@/lib/i18n";
 import { configYamlAdapter } from "@/lib/configYamlAdapter";
 import { client, extractData, handleApiError } from "@/lib/api.ts";
+import { hashAccountPassword } from "@/lib/accountPassword.ts";
 import type { components } from "@/lib/api.ts";
 import type {
   ZeroTierGenerateKeypairResponse,
@@ -452,7 +453,7 @@ export const SystemConfigAdmin = () => {
           extractData(
             client.POST("/api/v1/users/admin/users/{user_id}/reset-password", {
               params: { path: { user_id: currentUserData.user.id } },
-              body: { new_password: trimmedPendingAdminPassword },
+              body: { new_password: await hashAccountPassword(trimmedPendingAdminPassword) },
             }),
           ),
           20_000,

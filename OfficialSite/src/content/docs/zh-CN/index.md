@@ -26,6 +26,7 @@ order: 0
 - [访问方式与文件操作](./file-management/)
 - [安装为系统服务](./install-service/)
 - [重置管理员密码](./get-admin-passwd/)
+- [账号密码哈希](./password-security/)
 
 ## 当前文档范围
 

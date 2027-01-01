@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import '@/lib/i18n';
 import { Copy, KeyRound, Trash2 } from 'lucide-react';
 import { client, extractData, isApiError } from '@/lib/api.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { copyTextWithToast, showApiErrorToast } from '@/lib/feedback.ts';
 import { useToastStore } from '@/stores/toast';
 import { Button } from '@/components/ui/Button.tsx';
@@ -88,7 +89,7 @@ export const ClientPasswordPanel = () => {
       const next = await extractData<ClientPasswordCreatedResponse>(
         client.POST('/api/v1/users/me/client-passwords', {
           headers: NO_TOAST_HEADERS,
-          body: { name: trimmedName, password },
+          body: { name: trimmedName, password: await hashAccountPassword(password) },
         }),
       );
       setItems((current) => [

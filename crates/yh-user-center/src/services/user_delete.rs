@@ -71,7 +71,7 @@ impl UserDeleteService {
             yhlog("warn", "User account is already deleted");
             return Ok(false);
         }
-        if !password_policy::verify_user_password(password, user.password_type, &user.password_hash)
+        if !password_policy::verify_frontend_password_digest(password, user.password_type, &user.password_hash)
             .await
             .map_err(|e| sea_orm::DbErr::Custom(format!("Password verification failed: {}", e)))?
             .valid

@@ -439,7 +439,7 @@ impl TotpService {
         if Self::is_enabled(db, user.id).await? {
             return Err(TotpError::AlreadyEnabled);
         }
-        let verification = crate::password_policy::verify_user_password(
+        let verification = crate::password_policy::verify_frontend_password_digest(
             password,
             user.password_type,
             &user.password_hash,

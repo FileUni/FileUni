@@ -42,11 +42,12 @@ impl CheckUserByPasswordService {
         identifier: &str,
         password: &str,
     ) -> Result<Option<Model>, DbErr> {
+        password_policy::require_frontend_password_digest(password).map_err(DbErr::Custom)?;
         let user = Self::find_user_by_identifier(db, identifier).await?;
         let Some(user_model) = user else {
             return Ok(None);
         };
-        Self::verify_account_password(db, &user_model, password).await
+        Self::verify_account_password_digest(db, &user_model, password).await
     }
 
     pub(crate) async fn find_user_by_identifier(
@@ -107,7 +108,7 @@ impl CheckUserByPasswordService {
         Ok(user)
     }
 
-    pub(crate) async fn verify_account_password(
+    pub(crate) async fn verify_account_password_digest(
         db: &DatabaseConnection,
         user_model: &Model,
         password: &str,
@@ -126,7 +127,7 @@ impl CheckUserByPasswordService {
         let password_config = password_policy::current_password_hash_config()
             .await
             .map_err(|e| DbErr::Custom(format!("Password config load failed: {}", e)))?;
-        match password_policy::verify_user_password_with_config(
+        match password_policy::verify_frontend_password_digest_with_config(
             password,
             user_model.password_type,
             &user_model.password_hash,
@@ -139,7 +140,7 @@ impl CheckUserByPasswordService {
                     yh_console_log::yhlog("info", "Password verification successful");
                     let upgrade_record =
                         if password_config.auto_upgrade && verification.needs_rehash {
-                            match password_policy::hash_user_password_with_config(
+                            match password_policy::hash_frontend_password_digest_with_config(
                                 password,
                                 &password_config,
                             )
@@ -201,6 +202,23 @@ impl CheckUserByPasswordService {
                 )))
             }
         }
+    }
+
+    pub(crate) async fn verify_account_password_protocol(
+        db: &DatabaseConnection,
+        user_model: &Model,
+        password: &str,
+    ) -> Result<Option<Model>, DbErr> {
+        let digest = password_policy::derive_frontend_password_digest_async(password)
+            .await
+            .map_err(DbErr::Custom)?;
+        if let Some(user) = Self::verify_account_password_digest(db, user_model, &digest).await? {
+            return Ok(Some(user));
+        }
+        if password_policy::is_frontend_password_digest(password) {
+            return Self::verify_account_password_digest(db, user_model, password).await;
+        }
+        Ok(None)
     }
 
     pub async fn get_user_by_id(

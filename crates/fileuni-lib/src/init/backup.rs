@@ -10,6 +10,8 @@ pub async fn register_backup_entities() -> Result<(), String> {
     register_entity::<yh_user_center::models::role_permissions::Entity>().await;
     register_entity::<yh_user_center::models::user_permissions::Entity>().await;
     register_entity::<yh_user_center::models::blacklist::Entity>().await;
+    register_entity::<yh_user_center::models::account_totp::Entity>().await;
+    register_entity::<yh_user_center::models::client_passwords::Entity>().await;
 
     register_entity::<yh_filemanager_vfs_storage_hub::business::entities::user_settings::Entity>()
         .await;

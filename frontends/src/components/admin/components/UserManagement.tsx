@@ -16,6 +16,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { client, extractData } from '@/lib/api.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import type { components } from '@/types/api.ts';
 import { cn } from '@/lib/utils.ts';
 import { PasswordInput } from '@/components/common/PasswordInput.tsx';
@@ -146,7 +147,7 @@ export const UserManagement = () => {
     try {
       await client.POST('/api/v1/users/admin/users/{user_id}/reset-password', {
         params: { path: { user_id: resetPwdUser.id } },
-        body: { new_password: newPassword }
+        body: { new_password: await hashAccountPassword(newPassword) }
       });
       addToast(t('admin.users.resetPwdSuccess'), 'success');
       setResetPwdUser(null);

@@ -19,6 +19,10 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 pub const ADMIN_USERNAME: &str = "admin";
+
+pub fn frontend_password_digest(password: &str) -> String {
+    yh_user_center::password_policy::derive_frontend_password_digest(password)
+}
 pub const INITIAL_ADMIN_PASSWORD: &str = "Admin12345!";
 pub const UPDATED_ADMIN_PASSWORD: &str = "Admin12345!updated";
 pub const FALLBACK_ADMIN_PASSWORD: &str = "admin888";
@@ -677,7 +681,7 @@ impl TestServer {
             .post(self.url("/api/v1/users/public/login"))
             .json(&json!({
                 "username_or_email_or_phone_or_uid": identifier,
-                "password": password,
+                "password": frontend_password_digest(password),
             }))
             .send()
             .await
@@ -690,7 +694,7 @@ impl TestServer {
             .post(self.url("/api/v1/users/public/register"))
             .json(&json!({
                 "username": username,
-                "password": password,
+                "password": frontend_password_digest(password),
             }))
             .send()
             .await
@@ -737,7 +741,7 @@ impl TestServer {
             .post(self.url("/api/v1/users/public/register"))
             .json(&json!({
                 "username": username,
-                "password": password,
+                "password": frontend_password_digest(password),
             }))
             .send()
             .await
@@ -972,7 +976,7 @@ impl AuthenticatedClient {
             .post(self.url("/api/v1/users/public/login"))
             .json(&json!({
                 "username_or_email_or_phone_or_uid": self.identifier,
-                "password": self.password,
+                "password": frontend_password_digest(&self.password),
             }))
             .send()
             .await

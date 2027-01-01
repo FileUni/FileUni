@@ -11,6 +11,7 @@ import {
   whenNonEmptyString,
 } from '@/lib/api.ts';
 import { normalizeEmailInput, normalizePhoneInput } from '@/lib/contactNormalize.ts';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { Button } from '@/components/ui/Button.tsx';
 import { Input } from '@/components/ui/Input.tsx';
 import {
@@ -330,11 +331,12 @@ export const RegisterView = () => {
         return;
       }
 
+      const passwordDigest = await hashAccountPassword(password);
       await extractData(
         client.POST('/api/v1/users/public/register', {
           body: {
             method,
-            password,
+            password: passwordDigest,
             username: method === 'username' ? username.trim() : null,
             email: method === 'email' ? normalizedEmail : null,
             phone: method === 'phone' ? normalizedPhone : null,

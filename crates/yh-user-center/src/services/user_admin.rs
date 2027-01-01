@@ -289,7 +289,7 @@ impl UserAdminService {
                     "New password must be at least 6 characters long".to_string(),
                 ));
             }
-            let new_password_record = password_policy::hash_user_password(new_password)
+            let new_password_record = password_policy::hash_frontend_password_digest(new_password)
                 .await
                 .map_err(|e| {
                     sea_orm::DbErr::Custom(format!("New password encryption failed: {}", e))
@@ -367,7 +367,7 @@ impl UserAdminService {
             }
             if let Some(answer) = answer {
                 let answer_record =
-                    password_policy::hash_user_password(&answer)
+                    password_policy::hash_security_answer(&answer)
                         .await
                         .map_err(|e| {
                             sea_orm::DbErr::Custom(format!(

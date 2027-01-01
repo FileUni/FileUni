@@ -26,6 +26,7 @@ FileUni is a Rust-based file platform with:
 - [Access and File Operations](./file-management/)
 - [Install as Service](./install-service/)
 - [Reset Admin Password](./get-admin-passwd/)
+- [Account Password Hashing](./password-security/)
 
 ## Current Documentation Scope
 

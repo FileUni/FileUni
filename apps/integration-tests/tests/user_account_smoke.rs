@@ -1,6 +1,6 @@
 mod common;
 
-use common::{TestServer, expect_error};
+use common::{TestServer, expect_error, frontend_password_digest};
 use fileuni_lib::apply_settings_center;
 use reqwest::StatusCode;
 use sea_orm::{ConnectionTrait, Database, Statement};
@@ -234,7 +234,7 @@ async fn user_account_smoke_covers_registration_identity_and_recovery() -> Resul
                     json!({
                         "username": original_username,
                         "email": null,
-                        "password": INITIAL_PASSWORD,
+                        "password": frontend_password_digest(INITIAL_PASSWORD),
                         "full_name": original_username,
                         "nickname": null,
                         "bio": null,
@@ -324,8 +324,8 @@ async fn user_account_smoke_covers_registration_identity_and_recovery() -> Resul
         .post_json(
             &format!("/api/v1/users/auth/{}/change-password", user_id),
             json!({
-                "old_password": INITIAL_PASSWORD,
-                "new_password": CHANGED_PASSWORD,
+                "old_password": frontend_password_digest(INITIAL_PASSWORD),
+                "new_password": frontend_password_digest(CHANGED_PASSWORD),
             }),
         )
         .await?;
@@ -420,7 +420,7 @@ async fn user_account_smoke_covers_registration_identity_and_recovery() -> Resul
             json!({
                 "user_id": user_id.clone(),
                 "token": reset_token,
-                "new_password": RESET_PASSWORD,
+                "new_password": frontend_password_digest(RESET_PASSWORD),
             }),
         )
         .await?;
@@ -480,7 +480,7 @@ async fn user_hash_upgrade_smoke_covers_same_algorithm_parameter_changes() -> Re
                     json!({
                         "username": username,
                         "email": null,
-                        "password": INITIAL_PASSWORD,
+                        "password": frontend_password_digest(INITIAL_PASSWORD),
                         "full_name": username,
                         "nickname": null,
                         "bio": null,
@@ -590,7 +590,7 @@ async fn user_hash_upgrade_smoke_covers_same_algorithm_parameter_changes() -> Re
             json!({
                 "user_id": user_id,
                 "token": reset_token,
-                "new_password": RESET_PASSWORD,
+                "new_password": frontend_password_digest(RESET_PASSWORD),
             }),
         )
         .await?;
@@ -632,7 +632,7 @@ async fn user_hash_upgrade_smoke_covers_pbkdf2_iteration_changes() -> Result<(),
                     json!({
                         "username": username,
                         "email": null,
-                        "password": INITIAL_PASSWORD,
+                        "password": frontend_password_digest(INITIAL_PASSWORD),
                         "full_name": username,
                         "nickname": null,
                         "bio": null,
@@ -743,7 +743,7 @@ async fn user_hash_upgrade_smoke_covers_pbkdf2_iteration_changes() -> Result<(),
             json!({
                 "user_id": user_id,
                 "token": reset_token,
-                "new_password": RESET_PASSWORD,
+                "new_password": frontend_password_digest(RESET_PASSWORD),
             }),
         )
         .await?;
@@ -785,7 +785,7 @@ async fn user_hash_upgrade_smoke_covers_argon2_parameter_changes() -> Result<(),
                     json!({
                         "username": username,
                         "email": null,
-                        "password": INITIAL_PASSWORD,
+                        "password": frontend_password_digest(INITIAL_PASSWORD),
                         "full_name": username,
                         "nickname": null,
                         "bio": null,
@@ -987,7 +987,7 @@ async fn user_hash_upgrade_smoke_covers_argon2_parameter_changes() -> Result<(),
             json!({
                 "user_id": user_id,
                 "token": reset_token,
-                "new_password": RESET_PASSWORD,
+                "new_password": frontend_password_digest(RESET_PASSWORD),
             }),
         )
         .await?;
@@ -1026,7 +1026,7 @@ async fn user_hash_upgrade_smoke_respects_auto_upgrade_disabled() -> Result<(), 
                     json!({
                         "username": username,
                         "email": null,
-                        "password": INITIAL_PASSWORD,
+                        "password": frontend_password_digest(INITIAL_PASSWORD),
                         "full_name": username,
                         "nickname": null,
                         "bio": null,
@@ -1136,7 +1136,7 @@ async fn user_hash_upgrade_smoke_respects_auto_upgrade_disabled() -> Result<(), 
             json!({
                 "user_id": user_id,
                 "token": reset_token,
-                "new_password": RESET_PASSWORD,
+                "new_password": frontend_password_digest(RESET_PASSWORD),
             }),
         )
         .await?;

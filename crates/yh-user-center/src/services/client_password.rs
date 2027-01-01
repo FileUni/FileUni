@@ -120,7 +120,7 @@ impl ClientPasswordService {
         account_password: &str,
     ) -> Result<CreatedClientPassword, ClientPasswordError> {
         let name = validate_name(name)?;
-        let verification = crate::password_policy::verify_user_password(
+        let verification = crate::password_policy::verify_frontend_password_digest(
             account_password,
             user.password_type,
             &user.password_hash,
@@ -284,7 +284,7 @@ impl ClientPasswordService {
             );
             return Ok(None);
         }
-        CheckUserByPasswordService::verify_account_password(db, &user, password).await
+        CheckUserByPasswordService::verify_account_password_protocol(db, &user, password).await
     }
 }
 

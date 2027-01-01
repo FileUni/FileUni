@@ -3342,6 +3342,7 @@ dependencies = [
  "yh-config-infra",
  "yh-filemanager-vfs-storage-hub",
  "yh-rust-crypto",
+ "yh-user-center",
 ]
 
 [[package]]

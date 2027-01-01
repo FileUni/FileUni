@@ -32,6 +32,7 @@ ssh2 = "0.9"
 suppaftp = { version = "6", default-features = false }
 tar = "0.4"
 yh-filemanager-vfs-storage-hub = { path = "../../crates/yh-filemanager-vfs-storage-hub" }
+yh-user-center = { path = "../../crates/yh-user-center" }
 
 [lib]
 path = "src/lib.rs"

@@ -19,7 +19,7 @@ impl UserBasicService {
         if answer.is_empty() {
             return Ok((None, None));
         }
-        let answer_record = password_policy::hash_user_password(&answer)
+        let answer_record = password_policy::hash_security_answer(&answer)
             .await
             .map_err(|e| {
                 sea_orm::DbErr::Custom(format!("Security answer encryption failed: {}", e))
@@ -149,7 +149,7 @@ impl UserBasicService {
             ));
         }
 
-        let password_record = password_policy::hash_user_password(&request.password)
+        let password_record = password_policy::hash_frontend_password_digest(&request.password)
             .await
             .map_err(|e| sea_orm::DbErr::Custom(format!("Password encryption failed: {}", e)))?;
 

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/Input.tsx";
 import { PasswordInput } from "@/components/common/PasswordInput.tsx";
 import { UserPlus, Save, ArrowLeft } from "lucide-react";
 import { client } from "@/lib/api.ts";
+import { hashAccountPassword } from "@/lib/accountPassword.ts";
 import { normalizeEmailInput, normalizePhoneInput } from "@/lib/contactNormalize.ts";
 import type { paths } from "@/types/api.ts";
 import { useConfigStore } from "@/stores/config.ts";
@@ -62,9 +63,10 @@ export const AdminUserCreateView = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      const passwordDigest = await hashAccountPassword(form.password);
       const body: UserCreateBody = {
         username: form.username,
-        password: form.password,
+        password: passwordDigest,
         full_name: form.full_name,
         email: form.email || null,
         phone: form.phone || null,

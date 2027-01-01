@@ -9,6 +9,7 @@ import { IconInput } from '@/components/common/IconInput';
 import { PasswordInput } from '@/components/common/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
+import { hashAccountPassword } from '@/lib/accountPassword.ts';
 import { useNavigationStore } from '@/stores/navigation';
 import { useAuthStore } from '@/stores/auth';
 import { SavedAccountsShortcut, normalizeLoginIdentifierInput } from './login-shared';
@@ -71,6 +72,7 @@ export const NextcloudLoginView: React.FC = () => {
     setSubmitting(true);
     setError('');
     try {
+      const passwordDigest = await hashAccountPassword(password);
       const response = await fetch(submitUrl, {
         method: 'POST',
         headers: {
@@ -79,7 +81,7 @@ export const NextcloudLoginView: React.FC = () => {
         },
         body: new URLSearchParams({
           user: username,
-          password,
+          password: passwordDigest,
         }),
       });
 
