@@ -42,7 +42,7 @@ import { OfficeLitePage } from "./officeLitePage.tsx";
 import { OfficeOpenModal } from "./officeOpenModal.tsx";
 import { FileIcon } from "./FileIcon.tsx";
 import { getPreviewKind, PREVIEW_KIND_NONE, PREVIEW_KIND_OFFICE, resolvePreviewKindFromName } from '../utils/previewKind.ts';
-import { isMountRootEntry, isMountedEntry, summarizeMountedSelection } from "../utils/mounts.ts";
+import { isMountRootEntry, summarizeMountedSelection } from "../utils/mounts.ts";
 import { shouldUsePermanentDeleteForPath } from '../utils/protectedStorage.ts';
 
 const FILE_MANAGER_MODES: readonly FileManagerMode[] = ['files', 'recent', 'trash', 'favorites', 'shares'];
@@ -145,6 +145,7 @@ export const FileManagerView = () => {
   >(() => undefined);
 
   useEffect(() => {
+    setContextMenu(null);
     isSyncingRef.current = true;
     const page = isFileManagerMode(params['page']) ? params['page'] : 'files';
     const path = params['path'];
@@ -415,7 +416,6 @@ export const FileManagerView = () => {
     setContextMenu(null);
     const paths = selectedIds.size > 0 ? selectedFilePaths() : target ? [target.path] : [];
     const selectionSummary = summarizeMountedSelection(paths, files);
-    const mountedTarget = target && isMountedEntry(target);
     const mountRootTarget = target && isMountRootEntry(target);
 
     if (paths.length === 0 && !["refresh", "empty_trash", "new_file", "new_folder", "upload", "paste", "clear_history"].includes(action)) return;
@@ -425,10 +425,6 @@ export const FileManagerView = () => {
       return;
     }
 
-    if ((action === 'toggle_favorite' || action.startsWith('favorite_')) && mountedTarget) {
-      addToast(t('filemanager.messages.mountFavoriteUnsupported') || 'This action is not available for remote mount entries yet.', 'error');
-      return;
-    }
 
     switch (action) {
       case "open":
@@ -536,8 +532,12 @@ export const FileManagerView = () => {
       case "refresh": loadFiles(); break;
       case "upload": setShowUploadModal(true); break;
       case "rename": if (target) openActionModal("rename", t("filemanager.actions.rename"), target.name, target.path); break;
-      case "new_file": openActionModal("create_file", t("filemanager.newFile"), "NewFile.md"); break;
-      case "new_folder": openActionModal("create_dir", t("filemanager.newFolder"), "NewFolder"); break;
+      case "new_file":
+        if (currentPath === '/') { addToast(t('filemanager.mounts.virtualRootNotice'), 'error'); break; }
+        openActionModal("create_file", t("filemanager.newFile"), "NewFile.md"); break;
+      case "new_folder":
+        if (currentPath === '/') { addToast(t('filemanager.mounts.virtualRootNotice'), 'error'); break; }
+        openActionModal("create_dir", t("filemanager.newFolder"), "NewFolder"); break;
       case "thumb_clear_dir": if (target) clearThumbnailCache(target.path); break;
       case "thumb_clear_all": clearThumbnailCache(); break;
       case "thumb_clear_all_users": clearThumbnailCacheAllUsers(); break;
@@ -793,9 +793,18 @@ export const FileManagerView = () => {
           )}>
             <FileManagerToolbar
               embedded
-              onUpload={() => setShowUploadModal(true)}
-              onNewFile={() => openActionModal("create_file", t("filemanager.newFile"), "NewFile.md")}
-              onNewFolder={() => openActionModal("create_dir", t("filemanager.newFolder"), "NewFolder")}
+              onUpload={() => {
+                if (currentPath === '/') { addToast(t('filemanager.mounts.virtualRootNotice'), 'error'); return; }
+                setShowUploadModal(true);
+              }}
+              onNewFile={() => {
+                if (currentPath === '/') { addToast(t('filemanager.mounts.virtualRootNotice'), 'error'); return; }
+                openActionModal("create_file", t("filemanager.newFile"), "NewFile.md");
+              }}
+              onNewFolder={() => {
+                if (currentPath === '/') { addToast(t('filemanager.mounts.virtualRootNotice'), 'error'); return; }
+                openActionModal("create_dir", t("filemanager.newFolder"), "NewFolder");
+              }}
             />
             {fmMode === "files" && !isMinimal && <FileManagerNavigationBar />}
           </div>
@@ -891,7 +900,7 @@ export const FileManagerView = () => {
         onSubmit={handleDestructiveSubmit}
         title={actionModal.title}
         message={actionModal.defaultValue}
-        confirmLabel={actionModal.confirmLabel || (fmMode === 'files' ? t('filemanager.actions.delete') : t('filemanager.actions.deletePhysical'))}
+        confirmLabel={actionModal.confirmLabel || ((actionModal.mode ?? fmMode) === 'files' ? t('filemanager.actions.delete') : t('filemanager.actions.deletePhysical'))}
         mode={actionModal.mode}
         isModeSpecific={actionModal.type === 'mode_delete_confirm'}
       />

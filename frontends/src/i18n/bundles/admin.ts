@@ -696,7 +696,7 @@ const adminBundle = defineLocaleBundle({
                     "hint": "Each user group (role_id) lists the storage backends it may use, its mount limit and the default quota per mount. The root directory is virtual and only holds mounts.",
                     "empty": "No user groups currently (group_storage_backends = []).",
                     "policy": "Policy",
-                    "roleId": "Role ID",
+                    "roleId": "用户组编号（role_id）",
                     "backendNames": "Storage backends (comma separated)",
                     "maxMounts": "Max mounts",
                     "defaultQuotaBytes": "Default quota per mount (bytes)"
@@ -1383,16 +1383,16 @@ const adminBundle = defineLocaleBundle({
             "deleteAdminWarning": "注意：您正在尝试删除一名系统管理员。这可能会导致管理权限缺失或系统风险。"
         },
         "mounts": {
-            "title": "远程挂载",
-            "subtitle": "查看并管理所有用户的远程挂载与同步规则",
+            "title": "挂载管理",
+            "subtitle": "查看并管理所有用户的挂载，同步是手动的",
             "search": "搜索用户或挂载路径",
-            "empty": "暂无远程挂载",
-            "emptyDesc": "当前还没有用户配置远程挂载。",
+            "empty": "暂无挂载",
+            "emptyDesc": "当前还没有用户配置挂载。",
             "role": "角色",
             "count": "挂载数",
             "limit": "上限",
             "manage": "管理",
-            "manageTitle": "远程挂载：{{user}}",
+            "manageTitle": "挂载：{{user}}",
             "enabled": "已启用",
             "disabled": "已禁用"
         },
@@ -1618,12 +1618,12 @@ const adminBundle = defineLocaleBundle({
                 },
                 "tabs": {
                     "connectors": "储存后端",
-                    "policies": "策略",
+                    "policies": "用户组",
                     "localPaths": "本地路径"
                 },
                 "sections": {
                     "connectors": "储存后端",
-                    "policies": "角色策略",
+                    "policies": "用户组可用储存后端",
                     "localPaths": "本地挂载路径",
                     "cache": "读写缓存加速",
                     "archive": "在线解压"
@@ -1674,7 +1674,7 @@ const adminBundle = defineLocaleBundle({
                     "title": "用户组可用储存后端",
                     "hint": "每个用户组（role_id）设置能用的储存后端、挂载数量上限和每个挂载的默认配额。根目录是虚拟的，只放挂载点。",
                     "empty": "当前没有用户组（group_storage_backends = []）。",
-                    "policy": "策略",
+                    "policy": "用户组",
                     "roleId": "Role ID",
                     "backendNames": "能用的储存后端（逗号分隔）",
                     "maxMounts": "挂载数量上限",
@@ -1687,7 +1687,7 @@ const adminBundle = defineLocaleBundle({
                 },
                 "actions": {
                     "addConnector": "添加储存后端",
-                    "addPolicy": "添加策略",
+                    "addPolicy": "添加用户组",
                     "addOption": "添加选项",
                     "pickDirectory": "选择目录",
                     "resetLocal": "重置为本地存储默认值",

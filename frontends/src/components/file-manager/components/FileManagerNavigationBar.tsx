@@ -506,18 +506,20 @@ export const FileManagerNavigationBar = () => {
             {mountContext.last_sync_status && (
               <span className="flex items-center gap-1 text-xs font-black tracking-wide opacity-80">
                 <RefreshCw size={12} />
-                {mountContext.last_sync_status}
+                {mountContext.last_sync_status === 'success'
+                  ? t('filemanager.mounts.messages.synced')
+                  : mountContext.last_sync_status === 'failed'
+                    ? t('filemanager.batch.status_failed')
+                    : mountContext.last_sync_status}
               </span>
             )}
           </div>
-          <div className="mt-2 flex items-start gap-2 text-amber-50/90">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-            <span>
-              {currentPath === mountContext.mount_dir
-                ? (t('filemanager.mounts.rootBlockedNotice') || 'This directory is a remote mount mapping. Rename, move, or delete it from Mounts instead of handling it like a normal folder here.')
-                : (t('filemanager.mounts.remoteDeleteNotice') || 'Deleting here removes remote objects immediately and does not use the recycle bin.')}
-            </span>
-          </div>
+          {currentPath === mountContext.mount_dir && (
+            <div className="mt-2 flex items-start gap-2 text-amber-50/90">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+              <span>{t('filemanager.mounts.rootBlockedNotice')}</span>
+            </div>
+          )}
           {mountContext.last_error && (
             <div className="mt-2 text-xs leading-5 text-rose-100/90">{mountContext.last_error}</div>
           )}

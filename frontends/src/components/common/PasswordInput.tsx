@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   PasswordInput as SharedPasswordInput,
@@ -22,8 +23,15 @@ const FRONTEND_INPUT_CLASSNAME = [
   'transition-[background-color,border-color,box-shadow,color] duration-200 ease-out',
 ].join(' ');
 
-export const PasswordInput: React.FC<Props> = ({ inputClassName, ...props }) => (
-  <SharedPasswordInput {...props} inputClassName={cn(FRONTEND_INPUT_CLASSNAME, inputClassName)} />
-);
+export const PasswordInput: React.FC<Props> = ({ inputClassName, toggleLabels, ...props }) => {
+  const { t } = useTranslation();
+  return (
+    <SharedPasswordInput
+      {...props}
+      toggleLabels={toggleLabels ?? { show: t('common.show'), hide: t('common.hide') }}
+      inputClassName={cn(FRONTEND_INPUT_CLASSNAME, inputClassName)}
+    />
+  );
+};
 
 export type { PasswordToggleLabels };

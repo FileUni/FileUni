@@ -471,7 +471,12 @@ export const useFileStore = create<FileState>()(
       })),
       removeFiles: (paths) => set((state) => {
         const pathSet = new Set(paths);
-        return { files: state.files.filter(f => !pathSet.has(f.path)) };
+        const files = state.files.filter(f => !pathSet.has(f.path));
+        const removed = state.files.length - files.length;
+        return {
+          files,
+          pagination: { ...state.pagination, total: Math.max(0, state.pagination.total - removed) },
+        };
       }),
 
       addTab: (path, title) => {

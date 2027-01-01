@@ -262,7 +262,7 @@ export const RemoteMountAdmin = () => {
                     </div>
                     <div className="mt-3 space-y-1 text-sm opacity-80">
                       <div>{t('filemanager.mounts.mountDir') || 'Mount Directory'}: <span className="font-mono">{mount.mount_dir}</span></div>
-                      <div>{t('filemanager.mounts.quotaBytes')}: <span className="font-mono">{mount.storage_used} / {mount.quota_bytes || '∞'}</span></div>
+                      <div>{t('filemanager.mounts.usedQuotaBytes')}: <span className="font-mono">{mount.storage_used} / {mount.quota_bytes || '∞'}</span></div>
                       <div>{t('filemanager.mounts.status') || 'Status'}: {mount.last_sync_status || '-'}</div>
                       <div>{t('filemanager.mounts.lastSyncAt') || 'Last Sync'}: {formatDateTime(mount.last_sync_at)}</div>
                     </div>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GlassModalShell } from '@fileuni/ts-shared/modal-shell';
 import { Cloud, FolderSync, HardDrive, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -78,6 +78,7 @@ export const RemoteMountManagerModal: React.FC<{
   const [editingId, setEditingId] = useState<string | null>(null);
   const [syncSourceId, setSyncSourceId] = useState('');
   const [syncTargetId, setSyncTargetId] = useState('');
+  const autoSelectedRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -106,14 +107,18 @@ export const RemoteMountManagerModal: React.FC<{
   }, [addToast, t, targetUserId]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      autoSelectedRef.current = false;
+      return;
+    }
     void refreshMounts();
   }, [isOpen, refreshMounts]);
 
   useEffect(() => {
     if (!isOpen || loading) return;
     const firstMount = mounts[0] ?? null;
-    if (firstMount && editingId === null) {
+    if (firstMount && editingId === null && !autoSelectedRef.current) {
+      autoSelectedRef.current = true;
       setEditingId(firstMount.id);
       setDraft(mountToDraft(firstMount));
     }
@@ -173,7 +178,14 @@ export const RemoteMountManagerModal: React.FC<{
       await refreshMounts();
       onChanged?.();
     } catch (error) {
-      addToast(handleApiError(error, t), 'error');
+      const message = handleApiError(error, t);
+      if (message.includes('not in the whitelist')) {
+        addToast(t('filemanager.mounts.messages.localPathNotWhitelisted'), 'error');
+      } else if (message.includes('Normal users may only mount')) {
+        addToast(t('filemanager.mounts.messages.normalUserLocalPathOnly'), 'error');
+      } else {
+        addToast(message, 'error');
+      }
     } finally {
       setSaving(false);
     }

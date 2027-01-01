@@ -86,7 +86,7 @@ export const FileSidebar = () => {
       {}
       <nav className="flex-1 space-y-1">
         <p className="px-4 text-sm font-black tracking-[0.2em] text-gray-500 dark:text-gray-400 mb-4">
-          Library
+          {t('filemanager.library')}
         </p>
         {navItems.map((item) => {
           const isActive = mod === 'file-manager' && page === item.id;
@@ -129,8 +129,7 @@ export const FileSidebar = () => {
             />
           </div>
           <p className="text-[14px] font-bold text-gray-600 dark:text-gray-300 text-center tracking-tighter">
-            {formatSize(used)} of{" "}
-            {isUnlimited ? t("admin.edit.unlimited") : formatSize(quota)} Used
+            {t('filemanager.storageUsed', { used: formatSize(used), quota: isUnlimited ? t("admin.edit.unlimited") : formatSize(quota) })}
           </p>
         </div>
       )}

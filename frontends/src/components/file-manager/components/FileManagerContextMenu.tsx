@@ -12,7 +12,7 @@ import {
 import { cn } from '@/lib/utils.ts';
 import type { FileInfo } from '../types/index.ts';
 import { useTranslation } from 'react-i18next';
-import { isMountRootEntry, isMountedEntry, isRemoteDirectDelete, summarizeMountedSelection } from '../utils/mounts.ts';
+import { isMountRootEntry, isRemoteDirectDelete, summarizeMountedSelection } from '../utils/mounts.ts';
 import { shouldDisableThumbnailForPath, shouldUsePermanentDeleteForPath } from '../utils/protectedStorage.ts';
 import { getPreviewKind, isPreviewSupported } from '../utils/previewKind.ts';
 
@@ -171,7 +171,6 @@ export const FileManagerContextMenu = ({ x, y, target, onClose, onAction }: Prop
     && selectionItems.length > 0
     && selectionItems.every((item) => item.is_dir || getPreviewKind(item) === 'video');
   const selectionSummary = summarizeMountedSelection(selectionPaths, files);
-  const mountedTarget = target ? isMountedEntry(target) : false;
   const mountRootTarget = target ? isMountRootEntry(target) : false;
   const usesPermanentDelete = selectionPaths.length > 0
     && selectionPaths.every((path) => shouldUsePermanentDeleteForPath(path, protectedStatus));
@@ -248,10 +247,10 @@ export const FileManagerContextMenu = ({ x, y, target, onClose, onAction }: Prop
       <div className="max-h-[80vh] overflow-y-auto custom-scrollbar px-1">
         {target && (
           <div className={cn("px-2 py-2 mb-1 rounded-xl mx-1", isDark ? "bg-white/[0.03]" : "bg-gray-50")}>
-            <MarqueeTitle text={isBatch ? `${selectedIds.size} ${t('common.items') || 'Items'}` : target.name} />
+            <MarqueeTitle text={isBatch ? `${selectedIds.size} ${t('common.items') || 'Items'}` : (target.original_path ? target.original_path.split('/').filter(Boolean).pop() || target.name : target.name)} />
           </div>
         )}
-        {target && (mountedTarget || selectionSummary.hasRemoteDirectDelete) && fmMode === 'files' && (
+        {target && (mountRootTarget || selectionSummary.hasRemoteDirectDelete) && fmMode === 'files' && (
           <div className={cn(
             'mx-1 mb-2 rounded-xl border px-3 py-2 text-sm',
             isDark ? 'border-amber-500/20 bg-amber-500/10 text-amber-200' : 'border-amber-200 bg-amber-50 text-amber-900',
@@ -325,7 +324,6 @@ export const FileManagerContextMenu = ({ x, y, target, onClose, onAction }: Prop
                           hasSub={true}
                           active={target.favorite_color > 0}
                           className="text-orange-400"
-                          disabled={mountedTarget || selectionSummary.hasMountedEntries}
                         />
                         {showFavoriteSub && (
                           <div data-testid="favorite-submenu" className={cn("py-1 animate-in slide-in-from-top-1 rounded-xl mx-1 my-1", isDark ? "bg-white/5" : "bg-gray-50")}>

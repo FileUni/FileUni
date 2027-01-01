@@ -176,7 +176,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:gap-2">
               <Button
                 onClick={onUpload}
-                aria-label="Open upload dialog"
+                aria-label={t('filemanager.upload')}
                 data-testid="fm-open-upload"
                 className="bg-primary hover:bg-primary/90 text-white h-10 px-3 md:px-4 rounded-xl font-bold text-sm flex items-center gap-2 shadow-lg shadow-primary/20 transition-all active:scale-95 shrink-0"
               >
@@ -188,7 +188,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                 <Button
                   variant="ghost"
                   onClick={() => setShowNewMenu(!showNewMenu)}
-                  aria-label="Open new menu"
+                  aria-label={t('common.new')}
                   data-testid="fm-open-new-menu"
                   className="bg-white/5 border border-white/5 hover:bg-white/10 h-10 px-2 md:px-3 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all shrink-0"
                 >
@@ -269,7 +269,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
           <Button
             variant="ghost"
             onClick={() => setShowSearchModal(true)}
-            aria-label="Open search dialog"
+            aria-label={t('filemanager.search')}
             data-testid="fm-open-search"
             title={t('filemanager.search')}
             className={cn(
@@ -286,7 +286,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             <Button
               variant="ghost"
               onClick={() => setShowProtectedStorage(true)}
-              aria-label="Open protected storage"
+              aria-label={t('filemanager.protectedStorage.title')}
               title={t('filemanager.protectedStorage.title') || 'Protected Storage'}
               className={cn(
                 "p-2 h-10 w-10 rounded-xl border transition-all shrink-0",
@@ -307,7 +307,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             <Button
               variant="ghost"
               onClick={() => setShowFileManagerSettings(true)}
-              aria-label="Open file manager settings"
+              aria-label={t('filemanager.thumbnail.settingsTitle')}
               title={t('filemanager.thumbnail.settingsTitle') || 'File Management Settings'}
               className="p-2 h-10 w-10 rounded-xl border border-white/5 transition-all opacity-40 hover:opacity-100 shrink-0"
             >
@@ -322,7 +322,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               <Button
                 variant="ghost"
                 onClick={togglePasswordFilter}
-                aria-label="Toggle password filter"
+                aria-label={t('filemanager.shares.filterPassword')}
                 title={t('filemanager.shares.filterPassword')}
                 className={cn(
                   "p-2 h-10 w-10 rounded-lg transition-all",
@@ -335,7 +335,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
               <Button
                 variant="ghost"
                 onClick={toggleDirectFilter}
-                aria-label="Toggle direct filter"
+                aria-label={t('filemanager.shares.filterDirect')}
                 title={t('filemanager.shares.filterDirect')}
                 className={cn(
                   "p-2 h-10 w-10 rounded-lg transition-all",
@@ -352,7 +352,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             <Button
               variant="ghost"
               onClick={toggleShareStatus}
-              aria-label="Toggle share status"
+              aria-label={t('filemanager.showShareStatus')}
               title={t('filemanager.showShareStatus')}
               className={cn(
                 "p-2 h-10 w-10 rounded-xl border border-white/5 transition-all shrink-0",
@@ -367,7 +367,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             <Button
               variant="ghost"
               onClick={() => setViewMode('grid')}
-              aria-label="Switch to grid view"
+              aria-label={t('filemanager.gridView')}
               data-testid="fm-grid-view"
               className={cn("p-2 h-10 w-10 rounded-lg", viewMode === 'grid' ? 'bg-primary text-white shadow-lg' : 'opacity-40 hover:opacity-100')}
               title={t('filemanager.gridView')}
@@ -377,7 +377,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
             <Button
               variant="ghost"
               onClick={() => setViewMode('list')}
-              aria-label="Switch to list view"
+              aria-label={t('filemanager.listView')}
               data-testid="fm-list-view"
               className={cn("p-2 h-10 w-10 rounded-lg", viewMode === 'list' ? 'bg-primary text-white shadow-lg' : 'opacity-40 hover:opacity-100')}
               title={t('filemanager.listView')}
@@ -393,7 +393,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                   variant="ghost"
                   className="p-2 h-10 w-10 rounded-none border-r border-white/5"
                   onClick={handleRefresh}
-                  aria-label="Refresh files"
+                  aria-label={t('filemanager.refresh')}
                   data-testid="fm-refresh"
                   title={t('filemanager.refresh')}
                 >
@@ -403,7 +403,7 @@ export const FileManagerToolbar = ({ embedded = false, onUpload, onNewFile, onNe
                   variant="ghost"
                   className="p-1 h-10 w-10 rounded-none opacity-30 hover:opacity-100"
                   onClick={() => setShowRefreshMenu(!showRefreshMenu)}
-                  aria-label="Open refresh menu"
+                  aria-label={t('filemanager.refresh')}
                   data-testid="fm-open-refresh-menu"
                 >
                   <ChevronDown size={18} />

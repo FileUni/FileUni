@@ -510,6 +510,7 @@ impl VfsStorage for MountedUserStorage {
             let entries = runtime.storage.list(&remote_path).await?;
             return Ok(entries
                 .into_iter()
+                .filter(|info| &*info.name != ".recycle_bin" && &*info.name != ".protected")
                 .map(|info| Self::map_remote_info(runtime, info))
                 .collect());
         }

@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlassModalShell } from '@fileuni/ts-shared/modal-shell';
 import { Button } from '@/components/ui/Button.tsx';
@@ -27,25 +26,6 @@ export const ConfirmDestructiveModal = ({
   isModeSpecific = false
 }: ConfirmDestructiveModalProps) => {
   const { t } = useTranslation();
-  const [countdown, setCountdown] = useState(10);
-
-  useEffect(() => {
-    if (isOpen) {
-      setCountdown(10);
-      const timer = setInterval(() => {
-        setCountdown(prev => {
-          if (prev <= 1) {
-            clearInterval(timer);
-            onClose();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-      return () => clearInterval(timer);
-    }
-    return undefined;
-  }, [isOpen, onClose]);
 
   const handleAction = (type: 'physical_delete' | 'mode_remove') => {
     onSubmit(type);
@@ -59,7 +39,6 @@ export const ConfirmDestructiveModal = ({
   return (
     <GlassModalShell
       title={title}
-      subtitle={message}
       icon={<AlertTriangle size={24} />}
       onClose={onClose}
       compact="all"
@@ -79,9 +58,6 @@ export const ConfirmDestructiveModal = ({
         <div className="relative">
           <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-2">
             <AlertTriangle className="text-red-500" size={32} />
-          </div>
-          <div className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-primary text-white text-sm font-black flex items-center justify-center animate-pulse">
-            {countdown}s
           </div>
         </div>
 
@@ -130,7 +106,7 @@ export const ConfirmDestructiveModal = ({
           )}
 
           <Button variant="ghost" onClick={onClose} className="rounded-xl w-full">
-            {t('common.cancel')} ({countdown}s)
+            {t('common.cancel')}
           </Button>
         </div>
       </div>

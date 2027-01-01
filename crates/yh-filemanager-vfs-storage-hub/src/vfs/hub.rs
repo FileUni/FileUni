@@ -20,6 +20,7 @@ pub struct VfsStorageHub {
     pub task_handler: Option<Arc<dyn crate::vfs::task::VfsTaskHandler>>,
     pub wal_manager: Option<Arc<crate::vfs::wal::VfsWalManager>>,
     settings_cache: dashmap::DashMap<String, Arc<crate::business::entities::user_settings::Model>>,
+    settings_init_lock: tokio::sync::Mutex<()>,
 }
 impl VfsStorageHub {
     pub async fn new(config: VfsHubConfigGuard, db: Arc<DatabaseConnection>) -> VfsResult<Self> {
@@ -115,6 +116,7 @@ impl VfsStorageHub {
             task_handler: None,
             wal_manager: None,
             settings_cache: dashmap::DashMap::new(),
+            settings_init_lock: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -162,6 +164,10 @@ impl VfsStorageHub {
         user_id: &str,
         role_id: &str,
     ) -> VfsResult<Arc<crate::business::entities::user_settings::Model>> {
+        if let Some(s) = self.settings_cache.get(user_id) {
+            return Ok(Arc::clone(s.value()));
+        }
+        let _init_guard = self.settings_init_lock.lock().await;
         if let Some(s) = self.settings_cache.get(user_id) {
             return Ok(Arc::clone(s.value()));
         }

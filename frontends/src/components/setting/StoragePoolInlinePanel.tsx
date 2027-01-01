@@ -38,6 +38,21 @@ type PoolItem = {
   options: Record<string, string>;
 };
 
+type GroupPolicy = {
+  id: string;
+  roleId: string;
+  backendNames: string;
+  maxMounts: string;
+  defaultQuotaBytes: string;
+};
+
+type StorageDraft = {
+  items: PoolItem[];
+  policies: GroupPolicy[];
+  whitelist: string;
+  userBases: string;
+};
+
 interface Props {
   configAdapter: ConfigAdapter;
   content: string;
@@ -221,7 +236,7 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
   );
 
   const createDraft = useCallback(
-    (source: string): PoolItem[] => {
+    (source: string): StorageDraft => {
       const parsed = configAdapter.parse(source);
       const root = asRecord(parsed);
       const hub = asRecord(root["vfs_storage_hub"]);
@@ -256,7 +271,7 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
           ),
         };
       });
-      return nextItems.length > 0
+      const items = nextItems.length > 0
         ? nextItems
         : [
             {
@@ -269,12 +284,33 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
               options: {},
             },
           ];
+      const policiesRaw = Array.isArray(hub["group_storage_backends"])
+        ? hub["group_storage_backends"].filter(isRecord)
+        : [];
+      const policies: GroupPolicy[] = policiesRaw.map((policy, index) => ({
+        id: `${index}-${String(policy["role_id"] ?? "")}`,
+        roleId: String(policy["role_id"] ?? ""),
+        backendNames: Array.isArray(policy["backend_names"])
+          ? policy["backend_names"].map((name) => String(name)).join(", ")
+          : "",
+        maxMounts: String(policy["max_mounts"] ?? 8),
+        defaultQuotaBytes: String(policy["default_quota_bytes"] ?? 0),
+      }));
+      const lines = (value: unknown): string =>
+        Array.isArray(value) ? value.map((entry) => String(entry)).join("\n") : "";
+      return {
+        items,
+        policies,
+        whitelist: lines(hub["local_mount_whitelist"]),
+        userBases: lines(hub["user_local_mount_bases"]),
+      };
     },
     [defaultDriver, isSupportedDriver, configAdapter],
   );
 
   const buildContent = useCallback(
-    (source: string, nextItems: PoolItem[]) => {
+    (source: string, draft: StorageDraft) => {
+      const nextItems = draft.items;
       const parsed = configAdapter.parse(source);
       const root: ConfigObject = isRecord(parsed) ? parsed : {};
       const hub = ensureRecord(root, "vfs_storage_hub");
@@ -290,13 +326,20 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
         enable_recycle_bin: item.enableRecycleBin,
         options: item.options,
       }));
-      if (!Array.isArray(hub["local_mount_whitelist"]) || hub["local_mount_whitelist"].length === 0) {
-        hub["local_mount_whitelist"] = ["{RUNTIMEDIR}"];
-      }
-      if (!Array.isArray(hub["user_local_mount_bases"]) || hub["user_local_mount_bases"].length === 0) {
-        hub["user_local_mount_bases"] = ["{RUNTIMEDIR}/user-mounts"];
-      }
-      if (!Array.isArray(hub["group_storage_backends"]) || hub["group_storage_backends"].length === 0) {
+      const splitLines = (value: string): string[] =>
+        value.split("\n").map((entry) => entry.trim()).filter((entry) => entry.length > 0);
+      const whitelist = splitLines(draft.whitelist);
+      hub["local_mount_whitelist"] = whitelist.length > 0 ? whitelist : ["{RUNTIMEDIR}"];
+      const userBases = splitLines(draft.userBases);
+      hub["user_local_mount_bases"] = userBases.length > 0 ? userBases : ["{RUNTIMEDIR}/user-mounts"];
+      if (draft.policies.length > 0) {
+        hub["group_storage_backends"] = draft.policies.map((policy) => ({
+          role_id: policy.roleId.trim(),
+          backend_names: policy.backendNames.split(",").map((name) => name.trim()).filter((name) => name.length > 0),
+          max_mounts: Number.parseInt(policy.maxMounts, 10) || 0,
+          default_quota_bytes: Number.parseInt(policy.defaultQuotaBytes, 10) || 0,
+        }));
+      } else if (!Array.isArray(hub["group_storage_backends"]) || hub["group_storage_backends"].length === 0) {
         const backendNames = nextItems.map((item) => item.name).filter((name) => name.trim().length > 0);
         hub["group_storage_backends"] = [
           { role_id: "100", backend_names: backendNames, max_mounts: 8, default_quota_bytes: 0 },
@@ -308,17 +351,22 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
     [configAdapter],
   );
 
-  const { draft: items, setDraft: setItems } = useConfigDraftBinding<
-    PoolItem[]
-  >({
+  const { draft, setDraft } = useConfigDraftBinding<StorageDraft>({
     content,
     onContentChange,
     createDraft,
     buildContent,
   });
 
+  const items = draft.items;
   const patch = (updater: (prev: PoolItem[]) => PoolItem[]) => {
-    setItems((prev) => updater(prev));
+    setDraft((prev) => ({ ...prev, items: updater(prev.items) }));
+  };
+  const patchPolicy = (id: string, updater: (prev: GroupPolicy) => GroupPolicy) => {
+    setDraft((prev) => ({
+      ...prev,
+      policies: prev.policies.map((policy) => (policy.id === id ? updater(policy) : policy)),
+    }));
   };
 
   const inputClass = cn(
@@ -641,6 +689,134 @@ export const StoragePoolInlinePanel: React.FC<Props> = ({
             ) : null}
           </div>
         ))}
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className={cn("text-sm font-black", isDark ? "text-slate-100" : "text-slate-900")}>
+            {t("admin.config.storage.policies.title")}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setDraft((prev) => ({
+                ...prev,
+                policies: [
+                  ...prev.policies,
+                  {
+                    id: makeId(),
+                    roleId: "",
+                    backendNames: items.map((item) => item.name).filter(Boolean).join(", "),
+                    maxMounts: "8",
+                    defaultQuotaBytes: "0",
+                  },
+                ],
+              }))
+            }
+            className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-black"
+          >
+            <Plus size={16} />
+            {t("admin.config.storage.actions.addPolicy")}
+          </button>
+        </div>
+        <div className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+          {t("admin.config.storage.policies.hint")}
+        </div>
+        {draft.policies.length === 0 && (
+          <div className="text-sm text-slate-600 dark:text-slate-400">
+            {t("admin.config.storage.policies.empty")}
+          </div>
+        )}
+        {draft.policies.map((policy) => (
+          <div
+            key={policy.id}
+            className={cn(
+              "rounded-2xl border p-4",
+              isDark ? "border-white/10 bg-white/[0.03]" : "border-slate-200 bg-white shadow-sm",
+            )}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className={cn("text-sm font-black", isDark ? "text-slate-100" : "text-slate-900")}>
+                {t("admin.config.storage.policies.policy")} {policy.roleId}
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    policies: prev.policies.filter((entry) => entry.id !== policy.id),
+                  }))
+                }
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border text-rose-600"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <label className="text-sm font-black text-slate-700 dark:text-slate-200">
+                {t("admin.config.storage.policies.roleId")}
+                <input
+                  className={inputClass}
+                  value={policy.roleId}
+                  onChange={(e) => patchPolicy(policy.id, (prev) => ({ ...prev, roleId: e.target.value }))}
+                />
+              </label>
+              <label className="text-sm font-black text-slate-700 dark:text-slate-200">
+                {t("admin.config.storage.policies.backendNames")}
+                <input
+                  className={inputClass}
+                  value={policy.backendNames}
+                  onChange={(e) => patchPolicy(policy.id, (prev) => ({ ...prev, backendNames: e.target.value }))}
+                />
+              </label>
+              <label className="text-sm font-black text-slate-700 dark:text-slate-200">
+                {t("admin.config.storage.policies.maxMounts")}
+                <input
+                  className={inputClass}
+                  type="number"
+                  value={policy.maxMounts}
+                  onChange={(e) => patchPolicy(policy.id, (prev) => ({ ...prev, maxMounts: e.target.value }))}
+                />
+              </label>
+              <label className="text-sm font-black text-slate-700 dark:text-slate-200">
+                {t("admin.config.storage.policies.defaultQuotaBytes")}
+                <input
+                  className={inputClass}
+                  type="number"
+                  value={policy.defaultQuotaBytes}
+                  onChange={(e) => patchPolicy(policy.id, (prev) => ({ ...prev, defaultQuotaBytes: e.target.value }))}
+                />
+              </label>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-3">
+        <div className={cn("text-sm font-black", isDark ? "text-slate-100" : "text-slate-900")}>
+          {t("admin.config.storage.sections.localPaths")}
+        </div>
+        <div className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+          {t("admin.config.storage.localPaths.hint")}
+        </div>
+        <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+          {t("admin.config.storage.localPaths.whitelist")}
+          <textarea
+            className={cn(inputClass, "h-auto py-2 font-mono")}
+            rows={3}
+            value={draft.whitelist}
+            onChange={(e) => setDraft((prev) => ({ ...prev, whitelist: e.target.value }))}
+          />
+        </label>
+        <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+          {t("admin.config.storage.localPaths.userBases")}
+          <textarea
+            className={cn(inputClass, "h-auto py-2 font-mono")}
+            rows={3}
+            value={draft.userBases}
+            onChange={(e) => setDraft((prev) => ({ ...prev, userBases: e.target.value }))}
+          />
+        </label>
       </div>
     </div>
   );
