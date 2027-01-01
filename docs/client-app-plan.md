@@ -46,13 +46,52 @@
 6. 构建发布：五平台构建矩阵已有基础。应用商店暂时不上架，但包名、签名这些要适当准备好：包名按域名 fileuni.com 倒写，定为 com.fileuni.app，和内嵌服务端版现有的 com.fileuni.ui 分开；安卓 applicationId、iOS bundle id、桌面标识统一用 com.fileuni.app。包名全小写、域名倒写、与备案主体域名 fileuni.com 一致，符合应用商店和备案对包名的规则；签名用的私钥和公钥先生成好；开发者账号、隐私清单和隐私政策、商店介绍文字和截图、演示账号等上架资料一并备齐，以后要上架时不用临时补。签名私钥绝不上传仓库，仓库是公开的；私钥只放在本机和 L 自己的保管处，仓库里只放公钥和签名配置的说明，构建时从本机读取私钥。桌面三平台的安装包格式和自动更新逐项定。iOS 构建需要 macOS 环境。
 7. 离线缓存和自动同步（已定：需要）：客户端要能把文件缓存到本机，没网时能看；有网时自动同步本机和后端的变化。可能会需要做客户端和服务器端的文件同步，和离线缓存自动同步是一件事的两面：离线缓存是把服务器文件存到客户端本地，文件同步是客户端本地文件和服务器文件互相同步，本地改了传上去、服务器改了拉下来。要定清：缓存和同步哪些文件、占多大空间、同步冲突时以哪边为准、切到后台同步是否继续、切换后端或账号时各份缓存和同步状态怎么分开。
 
+## 仓库目录设计（2027-01-02 设计，尚未建目录）
+
+实查的现有结构：apps/ 下有三个应用，apps/cli 是服务端命令行程序（包名 fileuni），apps/gui 是内嵌服务端版界面（包名 fileuni-gui，Tauri 配置三份：tauri.conf.json、tauri.android.conf.json、tauri.ios.conf.json，图标在 icons/，Rust 代码在 src/），apps/integration-tests 是集成测试。frontends/ 是网页前端一份，服务端和 apps/gui 共用。crates/ 放的是库。根目录 Cargo.toml 是 Cargo workspace，成员逐个列明，apps/cli、apps/gui、apps/integration-tests 都在成员列表里。script/build.sh 现在只编服务端程序：先编 frontends，再用 zig 交叉编译 fileuni 二进制。发布流程 .github/workflows/release-publish.yml 的构建矩阵文件 .github/build_matrix.jsonc 不在本仓库，流程运行时从另一个 community 仓库读，矩阵按 cli 和 gui 分组（gui_tauri、gui_android、gui_ios）。
+
+客户端目录定为 apps/client，和 apps/gui 平级分开。理由：
+
+- apps/ 放的都是能单独运行的应用，客户端是单独的应用，放 apps/ 和现有结构对齐；crates/ 放库，客户端不是库，不放 crates/；不在仓库根目录另起一个 client/，免得应用散在两处。
+- 和 apps/gui 分开，两个应用互不影响：apps/gui 继续是启动器加内嵌服务端，apps/client 只连用户填的后端，不带服务端代码。客户端的 Cargo 依赖不引入 fileuni-lib 和服务端那些 crates，包体积小，安卓和 iOS 编译也不用背服务端依赖。
+
+apps/client 里放这些：
+
+- Cargo.toml：包名 fileuni-client，版本号和仓库统一版本一致、自己写一份。库类型和 apps/gui 一样写 staticlib、cdylib、rlib，移动端要用。发布配置和 apps/gui 一样标 dist = false，不走 cargo-dist。
+- build.rs：Tauri 构建脚本，和 apps/gui 一样。
+- tauri.conf.json、tauri.android.conf.json、tauri.ios.conf.json：三份 Tauri 配置，写法照 apps/gui 的三份改。桌面三平台共用 tauri.conf.json，安卓、iOS 各一份。Info.ios.plist 放 iOS 的说明项，照 apps/gui 的放法。
+- src/：Rust 侧代码。main.rs 和 lib.rs 是入口，commands/ 下放给前端调用的命令：请求转发（前端请求经 Rust 侧发到用户填的后端，解决跨域）、文件同步和离线缓存（本地文件与服务器文件互相同步、缓存管理）、后端和账号保存的读写。运行场景判断也由 Rust 侧告诉前端：客户端里显示切换后端按钮，靠这个判断和内嵌服务端版区分。
+- icons/：应用图标，和 apps/gui 的 icons/ 同样放法，五平台共用一份源图生成各尺寸。客户端图标和内嵌服务端版要能一眼分开。
+- gen/：Tauri 生成的安卓和 iOS 工程（gen/android、gen/apple）以及权限清单。生成后提交进仓库，因为应用商店和签名相关的配置要改这些工程里的文件；生成文件里不许放私钥。
+- store/：应用商店资料，介绍文字、截图、隐私政策和隐私清单、演示账号说明。暂时不上架，资料先备齐放这里。
+- signing/：签名公钥和签名配置说明。私钥绝不进仓库，仓库是公开的；私钥只放本机和 L 自己的保管处，构建时从本机读。apps/client 的 .gitignore 挡住私钥文件（安卓 keystore、iOS 和 macOS 的证书文件、Windows 代码签名证书），防止误提交。
+- LICENSE：和 apps/gui 一样放一份。
+
+前端不复制，复用 frontends/ 同一份：
+
+- apps/client 的 tauri.conf.json 里 frontendDist 指向 ../../frontends/dist，和 apps/gui 的写法一样；开发时 beforeDevCommand 同样起 frontends 的开发服务。两个应用构建时用的是同一份前端产物，界面只维护一份。
+- 前端靠运行场景判断区分：跑在 apps/client 里显示切换后端按钮并允许配后端地址，跑在 apps/gui 或服务端自带网页里隐藏。判断依据由 Rust 侧给出，不靠平台猜。
+
+Cargo workspace、构建脚本、发布流程怎么加：
+
+- 根目录 Cargo.toml 的 workspace 成员列表加一行 "apps/client"，排在 "apps/gui" 后面。其他成员不动。
+- script/build.sh 加客户端目标，现有用法不变：不带 client 时照旧编服务端程序。带 client 时编客户端，例如 ./script/build.sh client（当前机器的桌面版）、./script/build.sh client android、./script/build.sh client ios。脚本里已有的检查复用：Rust 锁定 nightly-2027-01-01 并校验、前端只编一次供两个应用共用。客户端的桌面和移动端安装包用 Tauri 自己的打包方式出，不走 zig 交叉编译那条路；zig 只继续用于服务端程序的交叉编译。签名私钥构建时从本机读，不从仓库读。
+- 发布流程 .github/workflows/release-publish.yml：构建目标选项现在是 cli / gui / cli+gui，加 client 选项；矩阵文件在 community 仓库的 .github/build_matrix.jsonc 里，照 gui 的分组加 client.tauri、client.android、client.ios 三组，流程里对应加 client 的输出和判断。先出安卓和 Linux 验证，再把其余平台加进矩阵。
+
+包名 com.fileuni.app 在各平台写在哪：
+
+- tauri.conf.json 的 identifier 写 com.fileuni.app，这是桌面三平台的应用标识，也是安卓和 iOS 的基础标识。apps/gui 的 identifier 是 com.fileuni.ui，两边分开。
+- 安卓 applicationId 由 Tauri 按 identifier 生成，写在 gen/android 的工程配置里，生成后核对是 com.fileuni.app；要改也只改这一处并和 identifier 保持一致。
+- iOS bundle id 同样来自 identifier，写在 gen/apple 的工程配置里，核对是 com.fileuni.app；Info.ios.plist 放 iOS 的权限说明项。
+- Windows 和 macOS 的安装包标识用同一个 identifier，不另起名字。macOS 公证、Windows 代码签名用的证书私钥不进仓库，放本机，signing/ 里只放公钥和说明。
+
 ## 分步实施计划
 
 1. 前端接口地址可配置：抽出统一的后端地址配置，网页版默认相对路径不变，客户端可注入地址。逐处排查拼地址的地方。
 2. 客户端登录流程：新增填后端地址的入口，登录前先探活后端（请求一个公开接口确认是 FileUni 且版本可用），再走现有登录页。
 3. 会话保存：JWT token 存客户端缓存，按后端和账号分开存，支持切换后端、切换账号；多个后端多个账号都已登录时来回切换不用重新登录，退出登录只清当前账号。切换服务器后端按钮点开模态框，模态框里输入后端地址、在多个已保存服务器之间切换。
 4. Rust 转发落地并在路由器后端上实测登录、列文件、上传、下载、预览。
-5. Tauri 客户端工程：单独建工程，复用前端界面和 apps/gui 的图标等配置，不带内嵌服务端。先出安卓和 Linux 两个平台验证，再补 Windows、macOS、iOS。
+5. Tauri 客户端工程：按上面的目录设计在 apps/client 单独建工程，复用 frontends/ 前端界面，不带内嵌服务端。先出安卓和 Linux 两个平台验证，再补 Windows、macOS、iOS。
 6. 离线缓存和自动同步：先做文件缓存和手动触发同步，验证后再做自动同步；客户端和服务器端的文件同步（本地文件与服务器文件互相同步）随这一步一起做。
 7. 构建发布接入现有 release 流程，五平台产物齐全后发版。应用商店暂不上架，包名按域名 fileuni.com 倒写定为 com.fileuni.app（安卓 applicationId、iOS bundle id、桌面标识统一用这个，与内嵌服务端版 com.fileuni.ui 分开），签名私钥公钥先生成（私钥不进仓库，只放本机和 L 自己的保管处），上架资料和配置一并备齐。
 
